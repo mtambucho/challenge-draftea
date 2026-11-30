@@ -6,9 +6,15 @@ abstract final class DisplayFormat {
   /// The Pokédex number as a label: `25` → `#025`.
   static String pokedexNumber(int number) => '#${paddedNumber(number)}';
 
-  /// An API name with its first letter in upper case: `mr-mime` → `Mr-mime`.
+  /// An API name with each hyphen-separated part capitalised:
+  /// `mr-mime` → `Mr-Mime`, `pikachu` → `Pikachu`.
   static String name(String apiName) {
-    if (apiName.isEmpty) return apiName;
-    return apiName[0].toUpperCase() + apiName.substring(1);
+    return apiName
+        .split('-')
+        .map(
+          (part) =>
+              part.isEmpty ? part : part[0].toUpperCase() + part.substring(1),
+        )
+        .join('-');
   }
 }
