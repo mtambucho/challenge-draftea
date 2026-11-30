@@ -24,17 +24,29 @@
 
 | Verificación | Resultado |
 |---|---|
-| `make check` | Pasa: formato sin cambios, análisis sin observaciones. Tests: 83 de la app, 23 del cliente y 10 del repositorio |
+| `make check` | Pasa: formato sin cambios, análisis sin observaciones. Tests: 85 de la app, 24 del cliente y 10 del repositorio |
 | `flutter build web --release` | Compila |
+| `flutter build apk --release` | Compila; el APK declara el permiso `INTERNET` |
 | App en Chrome headless (build de release, API real) | Capturas a 390, 700 y 1440 dp: 2, 4 y 6 columnas, sprites reales y contenido centrado a 1280 dp en 1440. Con `pokeapi.co` bloqueado, la pantalla muestra "Can't reach the server" con "Retry" |
 | Tests contra mutaciones | Sin el chequeo de generación ni la deduplicación, fallan 4 tests del Cubit |
 
 - Los fixtures son respuestas reales del 30/11/2026, recortadas: página 0, última página (`offset=1320`, `next: null`, ids 10324 a 10326) y una página a la que le falta una `url`.
 - La captura a 700 dp mostró que el sprite a 2x pisaba el número en las cards angostas. Se corrigió: la celda nunca baja de los 212 dp de la card de teléfono. Lo cubre un test.
 
+## Revisión del PR
+
+Revisaron el PR Martín y un agente independiente, de solo lectura, con el skill `pr-review`. Se corrigió:
+
+- **Permiso de Internet en Android release.** Estaba solo en los manifests de `debug` y `profile` (heredado de la entrega 0); un build de release no tenía red. Se agregó al manifest principal.
+- **Refresh repetido sin listado.** Mientras cargaba la primera página o en el estado de error, cada clic en el botón de refresh lanzaba otro pedido. Ahora esa carga queda marcada como refresh y los clics siguientes se ignoran. Lo cubre un test.
+- **`next` ausente.** El parser aceptaba una respuesta sin la clave `next` como última página y cortaba la paginación. Ahora es un error de formato; `null` sigue siendo el final. Lo cubre un test con un fixture real sin esa clave.
+- **`bodyLarge` del tema.** Se había cambiado a Inter 600 para un solo título; eso afectaba a cualquier widget de Material que lo lea. Volvió a su valor y el título usa `AppTextStyle.bodyStrong`.
+
+Se dejó como está, a conciencia: una carga de página invalidada por un refresh no se cancela en la red, solo se descarta su respuesta (el spec pide eso). Cancelarla con un `CancelToken` se puede evaluar con la caché.
+
 ## Qué no se verificó
 
-- No se corrió en Android ni en iOS (ni dispositivo ni simulador). Tampoco se compiló para esas plataformas en esta entrega.
+- No se corrió en Android ni en iOS (ni dispositivo ni simulador). Para Android se compiló el APK de release; iOS no se compiló en esta entrega.
 - En Chrome no se probó a mano el scroll hasta la página siguiente, el pull-to-refresh, el hover ni el teclado. Esos comportamientos los cubren tests de widgets, no una prueba en el navegador.
 - Texto al 200 %, lector de pantalla real y landscape: son de la entrega 4.
 
@@ -46,13 +58,12 @@ Ninguna cambia el spec. Se proponen para `decisiones.md` si Martín lo considera
 - **Después de un error de página no hay reintento automático al scrollear.** Así el pie no parpadea entre error y carga sin red.
 - **Estado del listado como una clase, no `sealed`.** Los ítems sobreviven a errores de página y a refreshes, así que todos los estados llevan los mismos datos (CLAUDE.md pide `sealed` solo cuando difieren).
 - **Un 404 en el listado se muestra como "error del servidor".** El "not found" es de F2. El repositorio igual traduce el 404 a `PokemonNotFoundException`, de forma uniforme.
-- **Refresh sin listado visible** (cargando o en error): reinicia la carga de la primera página con skeletons, e invalida la carga anterior.
+- **Refresh sin listado visible** (cargando o en error): reinicia la carga de la primera página con skeletons e invalida la anterior. Queda marcado como refresh, así que los clics repetidos se ignoran hasta que termina.
 - **Texto del vacío:** "This patch of grass is empty. Refresh to check again." El diseño decía "Pull down", que en Web no aplica.
 - **Textos al pie y en el aviso de refresh** distinguen "sin respuesta" de "error del servidor", como pide F3 para los errores, y ninguno dice "Offline".
 - **Sin animaciones:** la imagen no hace fade (`fadeInDuration: 0`); presión y hover cambian color y borde, sin escala ni desplazamiento (eso es P7).
 - **Header grande fijo, que scrollea con el contenido.** El colapso es P6.
 - **Celda de la grilla:** proporción 173 × 212 con 212 dp de alto mínimo.
-- **`bodyLarge` del tema pasa a Inter 600**, para el título del aviso al pie. Es la única ranura del tema que cambia de valor.
 
 ## Fuera de esta entrega
 
