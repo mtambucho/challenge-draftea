@@ -1,0 +1,43 @@
+packages/pokemon_cache/test/pokemon_cache_web_test.dart
+  9890a1d006dd8383 13-15,24,29,36-47
+packages/pokemon_cache/test/helpers/entries.dart
+  9890a1d006dd8383 24-25
+packages/pokemon_cache/lib/src/pokemon_cache.dart
+  9890a1d006dd8383 25-35,37,49-52,63,67,90,94,107-108,128-129,150-151,158-162
+packages/pokemon_cache/lib/src/platform/database_factory_io.dart
+  9890a1d006dd8383 1,6-11
+docs/decisiones.md
+  9890a1d006dd8383 49
+docs/features/03-offline-cache.md
+  9890a1d006dd8383 3,12,14,22-24,27,31,33-35,37,46-59,65
+packages/pokemon_cache/test/pokemon_cache_io_test.dart
+  9890a1d006dd8383 24-26,34-41,43-45,51-53,62-64,69-71
+docs/spec.md
+  9890a1d006dd8383 52
+packages/pokemon_cache/lib/src/models/cached_detail.dart
+  9890a1d006dd8383 9-10,22-24
+packages/pokemon_cache/lib/src/platform/database_factory_web.dart
+  9890a1d006dd8383 5-11
+packages/pokemon_cache/test/pokemon_cache_test.dart
+  9890a1d006dd8383 81,134,293-331
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "5be4242602b233cc3cf19160c1fe66859d441e1f",
+  "prompts": {
+    "9890a1d006dd8383": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a1c742a6-e843-4fc0-835e-683cd83ce373",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 166,
+      "total_deletions": 44,
+      "accepted_lines": 166,
+      "overriden_lines": 0
+    }
+  }
+}
