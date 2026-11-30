@@ -1,0 +1,27 @@
+test/pokedex/view/pokedex_view_test.dart
+  54c88b25efa85781 124
+lib/design_system/formatting/display_format.dart
+  54c88b25efa85781 9-10,12-18
+test/design_system/display_format_test.dart
+  54c88b25efa85781 1-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "7c1975c046df5ed3c99e5dd06dfcaf50e95a111b",
+  "prompts": {
+    "54c88b25efa85781": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2403df10-2bd1-4cf4-8c8e-79cd49da8efc",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 44,
+      "total_deletions": 4,
+      "accepted_lines": 44,
+      "overriden_lines": 0
+    }
+  }
+}
