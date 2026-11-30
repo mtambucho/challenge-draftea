@@ -1,0 +1,35 @@
+{
+  "id": 25,
+  "name": "pikachu",
+  "height": 4,
+  "weight": 60,
+  "types": [
+    {
+      "slot": 1,
+      "type": {
+        "name": "electric"
+      }
+    }
+  ],
+  "abilities": [
+    {
+      "is_hidden": false,
+      "ability": {
+        "name": "static"
+      }
+    },
+    {
+      "is_hidden": true,
+      "ability": {
+        "name": "lightning-rod"
+      }
+    }
+  ],
+  "sprites": {
+    "other": {
+      "official-artwork": {
+        "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png"
+      }
+    }
+  }
+}

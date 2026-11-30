@@ -50,6 +50,58 @@ void main() {
       );
     }
 
+    group('getPokemon', () {
+      test('requests the id path and parses the detail', () async {
+        answer(
+          () async => Response(
+            requestOptions: requestOptions,
+            statusCode: 200,
+            data: fixtureText('pokemon_detail_one_type.json'),
+          ),
+        );
+        final detail = await client.getPokemon(25);
+        expect(detail.name, 'pikachu');
+        verify(
+          () => dio.get<String>('pokemon/25/', options: any(named: 'options')),
+        ).called(1);
+      });
+      for (final status in [404, 500, 429]) {
+        test('preserves detail HTTP status $status', () {
+          fail(DioExceptionType.badResponse, statusCode: status);
+          expect(
+            client.getPokemon(25),
+            throwsA(
+              isA<PokemonApiHttpException>().having(
+                (e) => e.statusCode,
+                'statusCode',
+                status,
+              ),
+            ),
+          );
+        });
+      }
+      test('translates connection failure', () {
+        fail(DioExceptionType.connectionTimeout);
+        expect(
+          client.getPokemon(25),
+          throwsA(isA<PokemonApiConnectionException>()),
+        );
+      });
+      test('rejects malformed detail JSON', () {
+        answer(
+          () async => Response(
+            requestOptions: requestOptions,
+            statusCode: 200,
+            data: fixtureText('pokemon_detail_invalid.json'),
+          ),
+        );
+        expect(
+          client.getPokemon(25),
+          throwsA(isA<PokemonApiFormatException>()),
+        );
+      });
+    });
+
     group('getPokemonList', () {
       test('requests the pokemon path with limit and offset', () async {
         answer(
