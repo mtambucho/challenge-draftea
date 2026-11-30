@@ -1,6 +1,12 @@
 /// Component sizes from `design/tokens.json` (`components`) and the focus
 /// ring from `design/README.md`, in logical pixels.
 abstract final class AppSizes {
+  /// Type pill minimum height (`components.pill`).
+  static const double typePill = 36;
+
+  /// Static stat bar thickness (`components.statBar`).
+  static const double statBar = 12;
+
   /// Minimum size of anything that can be tapped.
   static const double minTouchTarget = 48;
 

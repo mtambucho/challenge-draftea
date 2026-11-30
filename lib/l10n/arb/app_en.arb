@@ -72,8 +72,55 @@
   "@pokemonCardLabel": {
     "description": "Accessible label of a list card.",
     "placeholders": {
-      "name": { "type": "String", "example": "Pikachu" },
-      "number": { "type": "int", "example": "25" }
+      "name": {
+        "type": "String",
+        "example": "Pikachu"
+      },
+      "number": {
+        "type": "int",
+        "example": "25"
+      }
     }
-  }
+  },
+  "detailErrorTitle": "This one got away",
+  "detailErrorMessage": "We couldn't load this Pokémon. Try again in a moment.",
+  "notFoundTitle": "Pokémon not found",
+  "notFoundMessage": "We couldn't find that Pokémon. Head back to the Pokédex to choose another.",
+  "backToPokedex": "Back to Pokédex",
+  "artworkUnavailable": "Artwork unavailable",
+  "heightLabel": "HEIGHT",
+  "weightLabel": "WEIGHT",
+  "heightValue": "{value} m",
+  "@heightValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "weightValue": "{value} kg",
+  "@weightValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "baseStatsTitle": "Base stats",
+  "totalStats": "Total {value}",
+  "@totalStats": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "abilitiesTitle": "Abilities",
+  "hiddenAbility": "Hidden",
+  "statHp": "HP",
+  "statAttack": "ATK",
+  "statDefense": "DEF",
+  "statSpecialAttack": "SP. ATK",
+  "statSpecialDefense": "SP. DEF",
+  "statSpeed": "SPEED"
 }
