@@ -56,7 +56,7 @@ abstract final class AppTheme {
     titleMedium: AppTextStyle.barValue,
     titleSmall: AppTextStyle.cardName,
     labelLarge: AppTextStyle.button,
-    bodyLarge: AppTextStyle.bodyStrong,
+    bodyLarge: AppTextStyle.body,
     bodyMedium: AppTextStyle.body,
     bodySmall: AppTextStyle.caption,
     labelMedium: AppTextStyle.label,
