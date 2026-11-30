@@ -1,0 +1,23 @@
+android/app/src/main/AndroidManifest.xml
+  54c88b25efa85781 2-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "15388e3eab87b4ebbd069220bc47edf482185d8e",
+  "prompts": {
+    "54c88b25efa85781": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2403df10-2bd1-4cf4-8c8e-79cd49da8efc",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 2,
+      "total_deletions": 0,
+      "accepted_lines": 2,
+      "overriden_lines": 0
+    }
+  }
+}
