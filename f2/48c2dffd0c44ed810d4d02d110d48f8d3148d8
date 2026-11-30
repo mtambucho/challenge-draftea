@@ -1,0 +1,27 @@
+docs/features/03b-design-v2-states.md
+  80aedb6b110f2363 1-50
+docs/spec.md
+  80aedb6b110f2363 80,152,184-194,273,276-278,308,324,341,354
+docs/decisiones.md
+  80aedb6b110f2363 61-63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "f248c2dffd0c44ed810d4d02d110d48f8d3148d8",
+  "prompts": {
+    "80aedb6b110f2363": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8d3324ca-7745-4b7a-9d91-2472424866b1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 74,
+      "total_deletions": 8,
+      "accepted_lines": 74,
+      "overriden_lines": 0
+    }
+  }
+}
