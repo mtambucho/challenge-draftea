@@ -84,7 +84,11 @@ class PokedexFooter extends StatelessWidget {
                   children: [
                     Text(
                       l10n.pokedexLoadMoreErrorTitle,
-                      style: textTheme.bodyLarge,
+                      // Not a theme slot: remapping bodyLarge would restyle
+                      // every Material widget that reads it.
+                      style: AppTextStyle.bodyStrong.copyWith(
+                        color: palette.text,
+                      ),
                     ),
                     Text(
                       state.nextPageFailure == PokedexFailure.noResponse
