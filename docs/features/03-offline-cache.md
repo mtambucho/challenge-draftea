@@ -1,67 +1,86 @@
 # Entrega 3 — Offline y caché
 
-**Rama:** `feat/offline-cache` · **Spec:** F3 · **Estado:** etapa 1 de 2 (paquete `pokemon_cache`). La entrega **no está completa**: falta la integración (etapa 2), que va en esta misma rama. El PR #5 queda como borrador hasta entonces, así que se mantiene una rama y un PR por entrega y nada incompleto entra a `main`.
+**Rama:** `feat/offline-cache` · **PR:** #5 (toda la entrega, en dos etapas) · **Spec:** F3; el estado "offline" de F1 y F2.
 
-## Etapa 1: qué se hizo
+## Qué se hizo
 
-`packages/pokemon_cache/`, sin Flutter y sin depender del repositorio ni del cliente HTTP. Depende de `sembast`, `sembast_web`, `path` y `equatable`.
+**Etapa 1 — `packages/pokemon_cache/`** (sin Flutter y sin depender del repositorio):
 
-- **`PokemonCache`** con dos stores separados: `pages` (clave = offset) y `details` (clave = id). Operaciones: `readPage`, `writePage`, `deletePage`, `readDetail`, `writeDetail`, `deleteDetail`, `clear` y `close`.
-- **`CachedPage`**: offset, ítems `{id, name}`, `hasMore` y `fetchedAt`. **`CachedDetail`**: id, `fields` y `fetchedAt`. `fetchedAt` se guarda en milisegundos y se lee en UTC.
-- **El detalle se guarda como un mapa opaco** (`fields`, valores compatibles con JSON). El paquete no conoce `PokemonDetail`: no se duplica el modelo de la entrega 2 y el repositorio decide la forma de los campos.
-- **Apertura por plataforma:** `PokemonCache.open(directory:)` recibe una función que resuelve el directorio y elige la plataforma con un import condicional. En mobile guarda el archivo `pokemon_cache.db` dentro de ese directorio; en Web usa IndexedDB con ese nombre y nunca llama a la función. Así `main` no distingue plataformas. `PokemonCache.openInMemory()` es para los tests del repositorio (D5).
-- **Versión de esquema:** `PokemonCache.schemaVersion = 1`. Si la versión guardada difiere, en cualquier sentido, se borran todas las entradas al abrir (D17). Una base nueva no borra nada.
-- **Errores:** toda falla del almacenamiento sale como `PokemonCacheException`, así el repositorio puede atraparla y mostrar igual la respuesta remota. Una entrada guardada con forma inesperada, que no es un mapa o con una fecha fuera del rango de `DateTime`, se lee como ausente. Un offset negativo o un id no positivo hacen fallar el `Future` con `ArgumentError` (error de programación). `clear` borra los dos stores en una sola transacción.
-- **El paquete no aplica política:** no conoce el TTL, ni la red, ni el tamaño de página. Solo guarda y devuelve con la fecha.
+- Dos stores de `sembast` separados: páginas por offset (`{id, name}`, `hasMore`, `fetchedAt`) y detalles por id (`fields` opacos, `fetchedAt`). Lectura, escritura y borrado por entrada, `clear` en una transacción y `close`.
+- `PokemonCache.open(directory:)`: archivo en mobile e IndexedDB en Web, con import condicional; en Web la función del directorio nunca se llama (D25). `openInMemory()` para tests y como respaldo (D26).
+- `schemaVersion = 1`: si la versión guardada difiere, se borra todo al abrir (D17).
+- Las fallas salen como `PokemonCacheException`. Una entrada malformada, que no es un mapa o con una fecha fuera de rango se lee como ausente.
+
+**Etapa 2 — integración:**
+
+- **`PokemonRepository`**, cache-first con TTL de 24 h. Devuelve `Fetched<T>`: el dato y, si es uno guardado que no se pudo actualizar, la falla (`staleBecause`).
+  - Dato vigente: no usa la red.
+  - Dato vencido o ausente: va a la red con un timeout total de 10 s, que se suma a los de conexión y recepción del cliente.
+  - Si la red falla sin respuesta, con un 5xx o con una respuesta inválida, devuelve el dato guardado aunque esté vencido. Otros 4xx no usan el dato guardado, como pide F3 literalmente.
+  - `forceRefresh` no lee la caché ni recurre a ella.
+  - Un 404 del detalle borra la entrada y lanza "no encontrado".
+  - Si la caché falla al leer, se trata como un dato ausente; si falla al escribir o borrar, se ignora.
+  - El detalle se guarda como `fields` (`CacheMapping`), con los números leídos como `num`.
+- **`NetworkStatus`** (`lib/app/`, `connectivity_plus`; en Web, `navigator.onLine`). Los dos Cubits lo consultan solo después de una falla sin respuesta. Responde "offline" solo si el sistema no informa ninguna red; si no puede consultar, responde que hay red.
+- **Cubits:**
+  - Listado: `PokedexFailure.offline` y el aviso `PokedexSavedData` (`offline` / `couldNotUpdate`). Lo pone cualquier página guardada y lo quita un refresh exitoso.
+  - Detalle: `PokemonDetailFailure` y `PokemonDetailSavedData`.
+  - La generación del refresh se vuelve a comprobar después de consultar la red.
+- **Vistas:**
+  - Estados "No signal in the tall grass" y "Not in your saved Pokédex".
+  - `NoticeBanner` ámbar con "Offline — showing saved data" o "Showing saved data — couldn't update".
+  - "You're offline." al pie y en el aviso de refresh fallido.
+- **Imágenes mobile:** `CacheManager` con 2.000 archivos y 30 días para el sprite y el artwork; en Web, el del navegador (D6, D18).
+- **`main`:** abre la caché con `path_provider`, crea `NetworkStatus` y usa la caché en memoria si la base no abre (D26).
+- **`StateView`:** el `ConstrainedBox(maxWidth: 290)` del mensaje no limitaba el ancho al medir la altura intrínseca. `SliverFillRemaining` dejaba el estado 44 px más corto y desbordaba cuando no entraba en pantalla, por ejemplo en landscape. Ahora lo resuelve una caja propia, `_MaxWidthBox`, con un test que antes fallaba.
 
 ## Cómo se verificó
 
 | Verificación | Resultado |
 |---|---|
-| `fvm dart analyze --fatal-infos` en el paquete | Sin observaciones |
-| `fvm dart test` (VM) | 33 tests: 28 con la base en memoria y 5 sobre un archivo real en un directorio temporal |
-| `fvm dart test -p chrome` (dart2js y `-c dart2wasm`) | 31 tests en cada compilador: los 28 en memoria y 3 sobre IndexedDB real. Los de archivo se omiten (`@TestOn('vm')`) |
-| `make check` después del rebase sobre `main` con la entrega 2 | Pasa: formato, análisis y tests (app 117, cliente 71, caché 33, repositorio 17) |
-| Tests contra mutaciones | Sin el borrado por cambio de versión, o sin borrar el store de páginas, fallan tests |
+| `make check` | Pasa: formato, análisis y tests (app 151, cliente 71, caché 33, repositorio 44) |
+| `fvm dart test -p chrome` en `pokemon_cache`, dart2js y dart2wasm | 31 en cada uno, 3 contra IndexedDB real. No está en `make check` |
+| Mutaciones en el repositorio y el Cubit | Fallan tests al cambiar `<` por `<=` en el TTL, al ignorar el futuro, al quitar el borrado por 404, al aceptar 4xx como respaldo, al quitar el timeout, al ignorar `forceRefresh` y al quitar la comprobación de generación después de consultar la red |
+| `flutter build web --release` y `build apk --release` | Compilan (APK de 51,7 MB) |
+| Chrome headless contra el build de release y la API real, por DevTools Protocol | Ver abajo |
 
-Casos cubiertos: lectura de lo no guardado, ida y vuelta de páginas y detalles (incluidos una última página vacía y un id mayor a 10000), reemplazo, separación de claves (offset 40 contra id 40, también al borrar), borrado individual y total, persistencia al cerrar y reabrir (archivo e IndexedDB), un borrado que persiste, versión igual que conserva, versión que sube o baja que borra, escritura normal después del cambio, entrada malformada, que no es un mapa o con una fecha fuera de rango leída como ausente, directorio que no se resuelve, Web sin llamar al directorio, un `double` entero en los campos, y fallas de almacenamiento (base cerrada, valor no guardable) como `PokemonCacheException`.
+En Chrome, con un perfil nuevo:
 
-`make check` corre los tests en la VM: los de IndexedDB necesitan `fvm dart test -p chrome` y no están en el comando único. Se corrieron a mano.
+1. La primera visita pide la página 0. Al recargar, **no hay pedidos a la API**: los datos salen de IndexedDB.
+2. Se abre el detalle 25 (un pedido). Con "Offline" emulado, el 25 se ve sin pedidos y el 1 muestra "Not in your saved Pokédex".
+3. Con `Date.now` adelantado 25 h y `pokeapi.co/api` bloqueado, con red: el listado y el 25 muestran el aviso "Showing saved data — couldn't update"; el 4, no visitado, muestra "Can't reach the server".
+4. Con el reloj adelantado y sin red, el 25 muestra "Offline — showing saved data".
 
-## Interfaz para la integración
+Las capturas se revisaron una por una.
 
-- **`main`:** `PokemonCache.open(directory: () async => (await getApplicationSupportDirectory()).path)`, igual en todas las plataformas. Pasa la instancia al repositorio. Requiere `path_provider` y `pokemon_cache` en el `pubspec.yaml` raíz.
-- **Repositorio:** recibe `PokemonCache` por constructor, con un reloj inyectable para el TTL. Mapea `PokemonPage` ↔ `CachedPage` y `PokemonDetail` ↔ `CachedDetail.fields`. Los números de `fields` se leen como `num` (`(x as num).toDouble()`): con dart2wasm, un `double` entero vuelve de IndexedDB como `int`. Si cambia la forma de `fields` en forma incompatible, se sube `schemaVersion`.
-- **Quién abre la base (aprobado por Martín el 30/11/2026):** la sección 3 del spec decía que `main` abre la base y los paquetes la reciben ya abierta. Ahora `main` solo pasa cómo resolver el directorio y el paquete abre la base, para que la versión de esquema y su migración vivan en un solo lugar y `main` no pueda abrirla sin ellas. Se actualizó la sección 3 del spec y se registró como D25.
+## Qué no se verificó
 
-## Pendiente de la entrega 3 (etapa 2)
+- No se corrió en Android ni en iOS (ni dispositivo ni simulador); iOS tampoco se compiló. La persistencia en archivo, `connectivity_plus` nativo y la caché de imágenes sin red quedan para el QA manual de la entrega 6.
+- El límite de la caché de imágenes se verifica con las constantes y con que el sprite use ese `CacheManager`; la configuración interna de `flutter_cache_manager` no es accesible.
 
-- Cache-first con TTL de 24 h y timeout de red de 10 s en `PokemonRepository`; refresh que fuerza la red para la primera página.
-- Respaldo con el dato vencido ante transporte, 5xx y respuesta inválida, con la señal de "dato guardado" hacia los Cubits.
-- Respuesta remota válida aunque falle la escritura (`PokemonCacheException` atrapada).
-- 404 del detalle con precedencia: lanza "no encontrado" y llama a `deleteDetail`.
-- Servicio de estado de red en `lib/app/` (`connectivity_plus`), consultado solo después de una falla sin respuesta, y los mensajes "offline" y "Showing saved data" en ambos Cubits.
-- Caché de imágenes mobile de `cached_network_image` con 2.000 archivos y 30 días.
-- Tests del repositorio (sección 7, prioridad 1) y de los Cubits (prioridades 2 y 3).
-- Decidir qué pasa si falla la apertura de la base (IndexedDB no disponible, permisos): hoy `main` no arrancaría. El spec no lo cubre.
+## Decisiones tomadas en esta entrega
 
-## Revisión del PR
+- **D25:** `pokemon_cache` abre la base. **D26:** si no abre, la app usa la caché en memoria.
+- `Fetched<T>` en vez de agregar estado de caché a los modelos de dominio. Cambió la firma de `fetchPage` y `fetchPokemon`.
+- El aviso de dato guardado del listado queda hasta un refresh exitoso.
+- Respaldo solo ante 5xx entre los errores HTTP, como pide F3 literalmente: un 429 con un dato vencido muestra el error.
+- Textos de apoyo de los estados offline: el diseño solo define los títulos.
+- `crear-feature` decía "La app nunca afirma Offline". Se ajustó a D19.
 
-Revisaron el PR un agente independiente, de solo lectura, con el skill `pr-review`, y una segunda revisión que trajo Martín. Ninguna encontró nada bloqueante. Se corrigió:
+## Revisión del PR (etapa 1)
 
-- **En Web, `directory` se usaba en el nombre de la base**, aunque la documentación decía que se ignoraba: con otro directorio, lo guardado parecía perdido. Además, D25 prometía que `main` no distinguiría plataformas, pero la interfaz lo obligaba a hacerlo. Ahora `directory` es una función que Web nunca llama.
-- **Un registro que no es un mapa lanzaba excepción** en vez de leerse como ausente (lo encontraron las dos revisiones).
-- **Una fecha fuera del rango de `DateTime`** (por ejemplo, `fetchedAt: 8640000000000001`) lanzaba `RangeError` fuera de `PokemonCacheException`. Ahora la entrada se lee como ausente.
-- **`clear` no era atómico:** ahora corre en una transacción.
-- **Los `ArgumentError` de escritura** salen como un `Future` fallido, igual que el resto de los errores.
-- **Documentación:** la copia superficial de `fields`, la lectura de números como `num`, la falla de apertura como pendiente y las etapas en un solo PR en borrador.
+Revisaron el PR un agente independiente con `pr-review` y una segunda revisión que trajo Martín. Nada bloqueante. Se corrigieron:
 
-Se dejó como está: la lectura y el borrado no validan argumentos (no escriben nada inválido) y los ids de `CachedPageItem` no se validan (los valida el parser del cliente).
+- `directory` en Web;
+- registros que no son mapas;
+- fechas fuera de rango;
+- `clear` atómico;
+- los `ArgumentError` como `Future` fallido.
 
 ## Esfuerzo real
 
 | Tipo | Tiempo |
 |---|---|
-| Ejecución automática del agente (etapa 1) | Unos 5 minutos de reloj (17:26 a 17:31 del 30/11/2026), sin contar la lectura previa del spec; más la revisión del PR (unos 3 minutos) y sus correcciones |
+| Ejecución automática del agente | Etapa 1: unos 5 min (17:26 a 17:31), más la revisión (unos 3 min) y sus correcciones. Etapa 2: unos 20 min (19:10 a 19:30), incluidas compilaciones y la prueba en Chrome. Todo el 30/11/2026 |
 | Trabajo humano (revisión) | A completar por Martín |
 | Esperas | A completar |
