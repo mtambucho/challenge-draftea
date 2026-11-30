@@ -121,7 +121,7 @@ void main() {
       expect(find.text('#025'), findsOneWidget);
       expect(find.text('Pikachu'), findsOneWidget);
       expect(find.text('#10001'), findsOneWidget);
-      expect(find.text('Deoxys-attack'), findsOneWidget);
+      expect(find.text('Deoxys-Attack'), findsOneWidget);
     });
 
     testWidgets('announces each card with its name and number', (tester) async {
