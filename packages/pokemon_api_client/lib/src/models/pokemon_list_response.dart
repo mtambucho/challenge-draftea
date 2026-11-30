@@ -13,6 +13,11 @@ final class PokemonListResponse {
     if (json is! Map<String, Object?>) {
       throw const PokemonApiFormatException('List body is not an object');
     }
+    // `next: null` marks the last page; a missing key is a malformed body,
+    // not the end of the list.
+    if (!json.containsKey('next')) {
+      throw const PokemonApiFormatException('List body has no "next"');
+    }
     final next = json['next'];
     if (next != null && next is! String) {
       throw const PokemonApiFormatException('"next" is not a string or null');
