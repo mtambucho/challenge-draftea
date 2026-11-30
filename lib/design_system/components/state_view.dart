@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pokedex/design_system/components/primary_button.dart';
 import 'package:pokedex/design_system/theme/app_palette.dart';
@@ -80,8 +81,8 @@ class StateView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: _messageMaxWidth),
+            _MaxWidth(
+              maxWidth: _messageMaxWidth,
               child: Text(
                 message,
                 textAlign: TextAlign.center,
@@ -122,4 +123,48 @@ class _Disc extends StatelessWidget {
       child: child,
     );
   }
+}
+
+/// Limits its child to [maxWidth], also when asked for its intrinsic height.
+///
+/// A `ConstrainedBox(maxWidth:)` measures its child's intrinsic height at
+/// the full incoming width, so a `SliverFillRemaining` sized from it is too
+/// short for a message that wraps more in [maxWidth], and the state
+/// overflows instead of scrolling.
+class _MaxWidth extends SingleChildRenderObjectWidget {
+  const new({required this.maxWidth, required super.child});
+
+  final double maxWidth;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMaxWidth(maxWidth);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderMaxWidth renderObject) {
+    renderObject.maxWidth = maxWidth;
+  }
+}
+
+class _RenderMaxWidth extends RenderConstrainedBox {
+  new(double maxWidth)
+    : super(additionalConstraints: BoxConstraints(maxWidth: maxWidth));
+
+  double get maxWidth => additionalConstraints.maxWidth;
+
+  set maxWidth(double value) {
+    additionalConstraints = BoxConstraints(maxWidth: value);
+  }
+
+  double _clamp(double width) => width.isFinite
+      ? additionalConstraints.constrainWidth(width)
+      : additionalConstraints.maxWidth;
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      super.computeMinIntrinsicHeight(_clamp(width));
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      super.computeMaxIntrinsicHeight(_clamp(width));
 }
