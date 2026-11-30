@@ -83,15 +83,40 @@
     }
   },
   "detailErrorTitle": "This one got away",
+  "@detailErrorTitle": {
+    "description": "Title of the detail error when the server answered with an error or invalid data."
+  },
   "detailErrorMessage": "We couldn't load this Pokémon. Try again in a moment.",
+  "@detailErrorMessage": {
+    "description": "Copy under detailErrorTitle."
+  },
   "notFoundTitle": "Pokémon not found",
+  "@notFoundTitle": {
+    "description": "Title shown for a 404, an invalid id or an unknown route. Not in the design (D22)."
+  },
   "notFoundMessage": "We couldn't find that Pokémon. Head back to the Pokédex to choose another.",
+  "@notFoundMessage": {
+    "description": "Copy under notFoundTitle. There is no Retry: the only way out is back to the list."
+  },
   "backToPokedex": "Back to Pokédex",
+  "@backToPokedex": {
+    "description": "Tooltip of the detail back button and label of the not found link. Always leads to the list."
+  },
   "artworkUnavailable": "Artwork unavailable",
+  "@artworkUnavailable": {
+    "description": "Placeholder when the artwork is null or its download failed."
+  },
   "heightLabel": "HEIGHT",
+  "@heightLabel": {
+    "description": "Label of the height measure. Upper case as in the design."
+  },
   "weightLabel": "WEIGHT",
+  "@weightLabel": {
+    "description": "Label of the weight measure. Upper case as in the design."
+  },
   "heightValue": "{value} m",
   "@heightValue": {
+    "description": "Height in metres, with one decimal.",
     "placeholders": {
       "value": {
         "type": "String"
@@ -100,6 +125,7 @@
   },
   "weightValue": "{value} kg",
   "@weightValue": {
+    "description": "Weight in kilograms, with one decimal.",
     "placeholders": {
       "value": {
         "type": "String"
@@ -107,8 +133,12 @@
     }
   },
   "baseStatsTitle": "Base stats",
+  "@baseStatsTitle": {
+    "description": "Title of the base stats section."
+  },
   "totalStats": "Total {value}",
   "@totalStats": {
+    "description": "Sum of the six base stats.",
     "placeholders": {
       "value": {
         "type": "int"
@@ -116,11 +146,35 @@
     }
   },
   "abilitiesTitle": "Abilities",
+  "@abilitiesTitle": {
+    "description": "Title of the abilities section."
+  },
   "hiddenAbility": "Hidden",
+  "@hiddenAbility": {
+    "description": "Tag next to a hidden ability."
+  },
   "statHp": "HP",
+  "@statHp": {
+    "description": "Short label of the HP stat, as in the design."
+  },
   "statAttack": "ATK",
+  "@statAttack": {
+    "description": "Short label of the Attack stat, as in the design."
+  },
   "statDefense": "DEF",
+  "@statDefense": {
+    "description": "Short label of the Defense stat, as in the design."
+  },
   "statSpecialAttack": "SP. ATK",
+  "@statSpecialAttack": {
+    "description": "Short label of the Special Attack stat, as in the design."
+  },
   "statSpecialDefense": "SP. DEF",
-  "statSpeed": "SPEED"
+  "@statSpecialDefense": {
+    "description": "Short label of the Special Defense stat, as in the design."
+  },
+  "statSpeed": "SPEED",
+  "@statSpeed": {
+    "description": "Short label of the Speed stat, as in the design."
+  }
 }
