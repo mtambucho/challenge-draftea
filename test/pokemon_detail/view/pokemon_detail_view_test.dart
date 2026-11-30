@@ -1,4 +1,5 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -92,6 +93,38 @@ void main() {
       expect(find.text('Artwork unavailable'), findsOneWidget);
       expect(find.text('Pikachu'), findsOneWidget);
       expect(find.text('Retry'), findsNothing);
+    });
+    group('artwork', () {
+      const url = 'https://example.com/official-artwork/25.png';
+
+      testWidgets('requests the artwork URL instead of the placeholder', (
+        tester,
+      ) async {
+        await pump(
+          tester,
+          PokemonDetailLoaded(pokemonDetailFixture(artworkUrl: url)),
+        );
+        final image = tester.widget<CachedNetworkImage>(
+          find.byType(CachedNetworkImage),
+        );
+        expect(image.imageUrl, url);
+        expect(find.text('Artwork unavailable'), findsNothing);
+      });
+
+      testWidgets('a failed download shows the placeholder', (tester) async {
+        await pump(
+          tester,
+          PokemonDetailLoaded(pokemonDetailFixture(artworkUrl: url)),
+        );
+        final image = tester.widget<CachedNetworkImage>(
+          find.byType(CachedNetworkImage),
+        );
+        final context = tester.element(find.byType(CachedNetworkImage));
+        await tester.pumpApp(
+          image.errorWidget!(context, url, Exception('download failed')),
+        );
+        expect(find.text('Artwork unavailable'), findsOneWidget);
+      });
     });
     testWidgets('fits at 390 dp and 200 percent text without overlap', (
       tester,
