@@ -138,6 +138,28 @@ void main() {
         verify: (_) => verifyNever(networkStatus.hasNetworkInterface),
       );
 
+      late Completer<bool> firstPageNetwork;
+      blocTest<PokedexCubit, PokedexState>(
+        'drops a first-page failure still being classified when a refresh '
+        'replaces the load',
+        setUp: () {
+          firstPageNetwork = Completer();
+          answerPage(0, () => Future.error(const PokemonNoResponseException()));
+          answerPage(0, () async => _page0, forceRefresh: true);
+          when(networkStatus.hasNetworkInterface)
+              .thenAnswer((_) => firstPageNetwork.future);
+        },
+        build: build,
+        act: (cubit) async {
+          final load = cubit.load();
+          await Future<void>.delayed(Duration.zero);
+          await cubit.refresh();
+          firstPageNetwork.complete(true);
+          await load;
+        },
+        verify: (cubit) => expect(cubit.state, _loaded(_page0.items)),
+      );
+
       blocTest<PokedexCubit, PokedexState>(
         'emits a no-response failure when nothing answered',
         setUp: () => answerPage(

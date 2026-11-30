@@ -105,6 +105,26 @@ void main() {
         ],
         verify: (_) => verify(() => repository.fetchPokemon(25)).called(1),
       );
+      test(
+        'does not emit after closing while the failure is classified',
+        () async {
+          final network = Completer<bool>();
+          when(() => repository.fetchPokemon(25))
+              .thenThrow(const PokemonNoResponseException());
+          when(networkStatus.hasNetworkInterface)
+              .thenAnswer((_) => network.future);
+          final cubit = build();
+          final states = <PokemonDetailState>[];
+          final subscription = cubit.stream.listen(states.add);
+          final load = cubit.load();
+          await Future<void>.delayed(Duration.zero);
+          await cubit.close();
+          network.complete(false);
+          await load;
+          await subscription.cancel();
+          expect(states, [const PokemonDetailLoading()]);
+        },
+      );
       test('does not emit after closing during a request', () async {
         final completer = Completer<PokemonDetail>();
         when(() => repository.fetchPokemon(25))

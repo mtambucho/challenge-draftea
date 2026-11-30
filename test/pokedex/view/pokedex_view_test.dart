@@ -341,7 +341,16 @@ void main() {
       final semantics = tester.ensureSemantics();
       await pumpView(tester, _loaded(_items(2)), showRefreshButton: true);
 
-      expect(find.bySemanticsLabel('Refresh'), findsOneWidget);
+      expect(
+        tester.getSemantics(find.byType(IconButton)),
+        isSemantics(
+          label: 'Refresh',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
       await tester.tap(find.byIcon(Icons.refresh));
       semantics.dispose();
 
@@ -376,7 +385,15 @@ void main() {
 
       final button = find.byType(IconButton);
       expect(tester.widget<IconButton>(button).onPressed, isNull);
-      expect(find.bySemanticsLabel('Refreshing'), findsOneWidget);
+      expect(
+        tester.getSemantics(find.byType(IconButton)),
+        isSemantics(
+          label: 'Refreshing',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+        ),
+      );
       expect(find.byIcon(Icons.refresh), findsNothing);
       final spinner = find.descendant(
         of: button,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -25,9 +27,20 @@ void main() {
         expect(await status.hasNetworkInterface(), isFalse);
       });
 
-      test('is false when the system reports no interface at all', () async {
+      test('is true when the system reports nothing, since it did not say '
+          'there is no network', () async {
         reports([]);
-        expect(await status.hasNetworkInterface(), isFalse);
+        expect(await status.hasNetworkInterface(), isTrue);
+      });
+
+      testWidgets('is true when the system does not answer in time', (
+        tester,
+      ) async {
+        when(connectivity.checkConnectivity)
+            .thenAnswer((_) => Completer<List<ConnectivityResult>>().future);
+        final answer = status.hasNetworkInterface();
+        await tester.pump(const Duration(seconds: 3));
+        expect(await answer, isTrue);
       });
 
       for (final result in [

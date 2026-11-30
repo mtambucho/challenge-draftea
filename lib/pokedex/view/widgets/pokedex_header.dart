@@ -110,14 +110,17 @@ class _RefreshButton extends StatelessWidget {
       (cubit) => cubit.state.isRefreshing,
     );
     final label = isRefreshing ? l10n.refreshingLabel : l10n.refreshTooltip;
-    // The label is set on the button itself so a screen reader also reads
-    // it while the button is disabled; the tooltip only shows it.
-    return Semantics(
-      label: label,
-      child: Tooltip(
-        message: label,
-        excludeFromSemantics: true,
-        child: _button(context, isRefreshing: isRefreshing),
+    // The label is merged into the button's own node, so a screen reader
+    // reads one control with its name, also while it is disabled; the
+    // tooltip only shows it.
+    return MergeSemantics(
+      child: Semantics(
+        label: label,
+        child: Tooltip(
+          message: label,
+          excludeFromSemantics: true,
+          child: _button(context, isRefreshing: isRefreshing),
+        ),
       ),
     );
   }

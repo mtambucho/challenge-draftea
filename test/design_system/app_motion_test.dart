@@ -107,19 +107,35 @@ void main() {
         tester,
       ) async {
         debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
         await openPage(tester);
         expect(isAtRest(tester, find.byKey(page)), isFalse);
-        debugDefaultTargetPlatformOverride = null;
       });
 
       testWidgets('shows the page at once on ${platform.name} with reduce '
           'motion', (tester) async {
         debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
         reduceMotion(tester);
         await openPage(tester);
         expect(isAtRest(tester, find.byKey(page)), isTrue);
         expect(tester.getTopLeft(find.byKey(page)), Offset.zero);
-        debugDefaultTargetPlatformOverride = null;
+      });
+
+      testWidgets('keeps the ${platform.name} durations of the platform '
+          'transition', (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        await openPage(tester);
+        final route = ModalRoute.of(tester.element(find.byKey(page)))!;
+        final platformDefault =
+            const PageTransitionsTheme().builders[platform]!;
+        expect(route.transitionDuration, platformDefault.transitionDuration);
+        expect(
+          route.reverseTransitionDuration,
+          platformDefault.reverseTransitionDuration,
+        );
+        await tester.pumpAndSettle();
       });
     }
   });

@@ -18,14 +18,21 @@ class NetworkStatus {
   /// Whether the system reports at least one network interface.
   ///
   /// A network does not guarantee Internet access, so `true` never means the
-  /// server is reachable. If the system cannot answer, it returns `true`:
-  /// the app must not claim to be offline without the system saying so.
+  /// server is reachable. Only an explicit "none" from the system gives
+  /// `false`: if the system fails, takes longer than [_timeout] or reports
+  /// nothing, it returns `true`, because the app must not claim to be offline
+  /// without the system saying so.
   Future<bool> hasNetworkInterface() async {
     try {
-      final results = await _connectivity.checkConnectivity();
+      final results = await _connectivity.checkConnectivity().timeout(_timeout);
+      if (results.isEmpty) return true;
       return results.any((result) => result != ConnectivityResult.none);
     } on Object {
       return true;
     }
   }
+
+  /// The check runs after a failed request, before the user sees the error,
+  /// so it must not hang the screen on its loading state.
+  static const _timeout = Duration(seconds: 2);
 }
