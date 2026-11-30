@@ -63,6 +63,9 @@ abstract final class AppTextStyle {
     return _display(size, size, trackingEm: -0.05);
   }
 
+  /// Decorative phone hero number (`typeScale.heroNumber`).
+  static final TextStyle heroNumber = _display(188, 188, trackingEm: -0.06);
+
   /// Body copy.
   static const body = TextStyle(
     fontFamily: bodyFamily,

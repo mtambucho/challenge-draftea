@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pokedex/app/app_router.dart';
 import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/l10n/l10n.dart';
 import 'package:pokedex/pokedex/pokedex.dart';
@@ -10,10 +12,25 @@ import 'package:pokemon_repository/pokemon_repository.dart';
 /// The app. Expects a [PokemonRepository] above it (see `main`).
 ///
 /// The [PokedexCubit] is created here, once and above [MaterialApp], so the
-/// list keeps its items across navigation (spec, F2). When the router
-/// arrives it stays above it. The list page consumes this instance.
-class App extends StatelessWidget {
-  const new({super.key});
+/// list keeps its items across navigation (spec, F2). The list page consumes
+/// this instance.
+class App extends StatefulWidget {
+  const new({this.router, super.key});
+
+  final GoRouter? router;
+
+  @override
+  State<App> createState() => _AppState();
+}
+
+class _AppState extends State<App> {
+  late final GoRouter _router = widget.router ?? createAppRouter();
+
+  @override
+  void dispose() {
+    if (widget.router == null) _router.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -25,13 +42,13 @@ class App extends StatelessWidget {
         unawaited(cubit.load());
         return cubit;
       },
-      child: MaterialApp(
+      child: MaterialApp.router(
+        routerConfig: _router,
         onGenerateTitle: (context) => context.l10n.appTitle,
         debugShowCheckedModeBanner: false,
         theme: AppTheme.dark,
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const PokedexPage(),
       ),
     );
   }
