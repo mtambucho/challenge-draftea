@@ -21,7 +21,7 @@
 
 | Verificación | Resultado |
 |---|---|
-| `make check` | Pasa: formato sin cambios, análisis sin observaciones, 26 tests |
+| `make check` | Pasa: formato sin cambios, análisis sin observaciones, 31 tests |
 | `flutter build web --release` | Compila |
 | `flutter build apk --debug` | Compila |
 | `flutter build ios --simulator --debug` | Compila |
@@ -31,6 +31,17 @@
 Los tests cubren la regla de columnas en cada ancho (con y sin texto grande), el layout del detalle por ancho, el ciclo de tintes (incluidos los ids altos), los 18 tipos con su color de texto y el respaldo para un tipo desconocido, y que la app arranca con el tema y los textos.
 
 La prueba de persistencia fue una verificación temprana de riesgo con código descartable, que no queda en el repo. `sembast` se agrega como dependencia en la entrega 3.
+
+## Revisión del PR
+
+Un agente independiente, de solo lectura, revisó la rama con el skill `pr-review`. No encontró bloqueos. Se corrigió:
+
+- `make check` fallaba en un clon limpio, porque el código de localización se genera con `flutter pub get`. Ahora `check` empieza por `get`.
+- El texto de cuerpo heredaba el espaciado entre letras por defecto de Material. Ahora es cero, como en el diseño.
+- El id personal del equipo de Apple (`DEVELOPMENT_TEAM`) quedaba en el proyecto de iOS. Se quitó: quien compile para un dispositivo pone el suyo.
+- Los tests de la paleta eran débiles. Ahora un test compara todos los colores, los tintes y los 18 tipos contra `design/tokens.json`.
+
+Se dejó como está, a conciencia: los tokens que todavía no usa ninguna pantalla (anillo de foco, velo del hero, medidas de animación) se agregan en la entrega que los estrena.
 
 ## Qué no se verificó
 
