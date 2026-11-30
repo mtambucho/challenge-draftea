@@ -1,4 +1,5 @@
 export 'components/image_unavailable.dart';
+export 'components/notice_snack_bar.dart';
 export 'components/pressable_card.dart';
 export 'components/primary_button.dart';
 export 'components/responsive_sliver_grid.dart';
@@ -9,6 +10,7 @@ export 'components/type_pill.dart';
 export 'formatting/display_format.dart';
 export 'theme/app_palette.dart';
 export 'theme/app_theme.dart';
+export 'theme/reduced_motion_page_transitions_builder.dart';
 export 'tokens/app_breakpoints.dart';
 export 'tokens/app_motion.dart';
 export 'tokens/app_radius.dart';
