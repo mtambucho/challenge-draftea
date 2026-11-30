@@ -1,4 +1,3 @@
-import 'package:path/path.dart' as p;
 import 'package:pokemon_cache/src/models/cached_detail.dart';
 import 'package:pokemon_cache/src/models/cached_page.dart';
 import 'package:pokemon_cache/src/platform/database_factory.dart';
@@ -23,12 +22,19 @@ class PokemonCache {
 
   /// Opens the database for the current platform.
   ///
-  /// On iOS and Android it is a file inside [directory], which the app takes
-  /// from `path_provider`. On Web it is IndexedDB and [directory] is ignored.
-  static Future<PokemonCache> open({String? directory}) {
-    return openPokemonCache(
+  /// On iOS and Android it is a file inside the directory that [directory]
+  /// resolves (the app passes `path_provider`). On Web it is IndexedDB and
+  /// [directory] is never called, so the app does not need to check the
+  /// platform.
+  static Future<PokemonCache> open({
+    required Future<String> Function() directory,
+  }) async {
+    final path = await _guard(
+      () => platformDatabasePath(directory, databaseName),
+    );
+    return await openPokemonCache(
       databaseFactory: platformDatabaseFactory,
-      path: directory == null ? databaseName : p.join(directory, databaseName),
+      path: path,
     );
   }
 
@@ -40,10 +46,10 @@ class PokemonCache {
     );
   }
 
-  static final StoreRef<int, Map<String, Object?>> _pages = intMapStoreFactory
-      .store('pages');
-  static final StoreRef<int, Map<String, Object?>> _details = intMapStoreFactory
-      .store('details');
+  // Values are read as Object? so that a record that is not a map reads as
+  // missing instead of failing a cast.
+  static final StoreRef<int, Object?> _pages = StoreRef('pages');
+  static final StoreRef<int, Object?> _details = StoreRef('details');
 
   final Database _database;
 
@@ -54,11 +60,11 @@ class PokemonCache {
   }
 
   /// Saves [page], replacing any page at the same offset.
-  Future<void> writePage(CachedPage page) {
+  Future<void> writePage(CachedPage page) async {
     if (page.offset < 0) {
       throw ArgumentError.value(page.offset, 'offset', 'must not be negative');
     }
-    return _guard(
+    await _guard(
       () => _pages.record(page.offset).put(_database, {
         'items': [
           for (final item in page.items) {'id': item.id, 'name': item.name},
@@ -81,11 +87,11 @@ class PokemonCache {
   }
 
   /// Saves [detail], replacing any detail with the same id.
-  Future<void> writeDetail(CachedDetail detail) {
+  Future<void> writeDetail(CachedDetail detail) async {
     if (detail.id <= 0) {
       throw ArgumentError.value(detail.id, 'id', 'must be positive');
     }
-    return _guard(
+    await _guard(
       () => _details.record(detail.id).put(_database, {
         'fields': detail.fields,
         'fetchedAt': detail.fetchedAt.millisecondsSinceEpoch,
@@ -98,8 +104,8 @@ class PokemonCache {
     return _guard(() => _details.record(id).delete(_database));
   }
 
-  /// Deletes every page and detail.
-  Future<void> clear() => _guard(() => _clearStores(_database));
+  /// Deletes every page and detail, both or neither.
+  Future<void> clear() => _guard(() => _database.transaction(_clearStores));
 
   /// Closes the database. The cache cannot be used afterwards.
   Future<void> close() => _guard(_database.close);
@@ -119,7 +125,8 @@ class PokemonCache {
     }
   }
 
-  static CachedPage? _decodePage(int offset, Map<String, Object?> value) {
+  static CachedPage? _decodePage(int offset, Object value) {
+    if (value is! Map<String, Object?>) return null;
     final items = value['items'];
     final hasMore = value['hasMore'];
     final fetchedAt = _decodeTime(value['fetchedAt']);
@@ -140,14 +147,19 @@ class PokemonCache {
     );
   }
 
-  static CachedDetail? _decodeDetail(int id, Map<String, Object?> value) {
+  static CachedDetail? _decodeDetail(int id, Object value) {
+    if (value is! Map<String, Object?>) return null;
     final fields = value['fields'];
     final fetchedAt = _decodeTime(value['fetchedAt']);
     if (fields is! Map<String, Object?> || fetchedAt == null) return null;
     return CachedDetail(id: id, fields: fields, fetchedAt: fetchedAt);
   }
 
-  static DateTime? _decodeTime(Object? value) => value is int
+  /// The largest distance from the epoch a [DateTime] can hold.
+  static const _maxMilliseconds = 8640000000000000;
+
+  static DateTime? _decodeTime(Object? value) =>
+      value is int && value.abs() <= _maxMilliseconds
       ? DateTime.fromMillisecondsSinceEpoch(value, isUtc: true)
       : null;
 }

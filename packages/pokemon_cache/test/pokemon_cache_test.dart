@@ -78,7 +78,7 @@ void main() {
       });
 
       test('rejects a negative offset', () {
-        expect(() => cache.writePage(pageAt(-40)), throwsArgumentError);
+        expect(cache.writePage(pageAt(-40)), throwsArgumentError);
       });
     });
 
@@ -131,7 +131,7 @@ void main() {
       });
 
       test('rejects an id that is not positive', () {
-        expect(() => cache.writeDetail(detailOf(0)), throwsArgumentError);
+        expect(cache.writeDetail(detailOf(0)), throwsArgumentError);
       });
     });
 
@@ -288,6 +288,47 @@ void main() {
 
       expect(await reopened.readPage(40), pageAt(40));
       await reopened.close();
+    });
+
+    test('reads an entry that is not a map as missing', () async {
+      final database = await factory.openDatabase(
+        'cache.db',
+        version: PokemonCache.schemaVersion,
+      );
+      await StoreRef<int, Object?>('pages').record(0).put(database, 'garbage');
+      await StoreRef<int, Object?>('details').record(1).put(database, 42);
+      await database.close();
+
+      final cache = await openAt(PokemonCache.schemaVersion);
+
+      expect(await cache.readPage(0), isNull);
+      expect(await cache.readDetail(1), isNull);
+      await cache.close();
+    });
+
+    test('reads an entry with a fetch time out of range as missing', () async {
+      // One millisecond past the largest time a DateTime can hold.
+      const outOfRange = 8640000000000001;
+      final database = await factory.openDatabase(
+        'cache.db',
+        version: PokemonCache.schemaVersion,
+      );
+      await StoreRef<int, Object?>('pages').record(0).put(database, {
+        'items': const <Object?>[],
+        'hasMore': false,
+        'fetchedAt': outOfRange,
+      });
+      await StoreRef<int, Object?>('details').record(1).put(database, {
+        'fields': const <String, Object?>{},
+        'fetchedAt': -outOfRange,
+      });
+      await database.close();
+
+      final cache = await openAt(PokemonCache.schemaVersion);
+
+      expect(await cache.readPage(0), isNull);
+      expect(await cache.readDetail(1), isNull);
+      await cache.close();
     });
 
     test('reads an entry with an unexpected shape as missing', () async {

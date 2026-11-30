@@ -21,7 +21,9 @@ void main() {
     tearDown(() => directory.delete(recursive: true));
 
     test('open creates the database file inside the directory', () async {
-      final cache = await PokemonCache.open(directory: directory.path);
+      final cache = await PokemonCache.open(
+        directory: () async => directory.path,
+      );
       await cache.writePage(pageAt(0));
       await cache.close();
 
@@ -29,14 +31,26 @@ void main() {
       expect(file.existsSync(), isTrue);
     });
 
+    test('a directory that cannot be resolved throws '
+        'PokemonCacheException', () async {
+      await expectLater(
+        PokemonCache.open(directory: () async => throw StateError('no dir')),
+        throwsA(isA<PokemonCacheException>()),
+      );
+    });
+
     test('entries survive closing and reopening the database', () async {
-      final first = await PokemonCache.open(directory: directory.path);
+      final first = await PokemonCache.open(
+        directory: () async => directory.path,
+      );
       await first.writePage(pageAt(0));
       await first.writePage(pageAt(40, hasMore: false));
       await first.writeDetail(detailOf(25));
       await first.close();
 
-      final second = await PokemonCache.open(directory: directory.path);
+      final second = await PokemonCache.open(
+        directory: () async => directory.path,
+      );
 
       expect(await second.readPage(0), pageAt(0));
       expect(await second.readPage(40), pageAt(40, hasMore: false));
@@ -45,12 +59,16 @@ void main() {
     });
 
     test('a deletion survives closing and reopening the database', () async {
-      final first = await PokemonCache.open(directory: directory.path);
+      final first = await PokemonCache.open(
+        directory: () async => directory.path,
+      );
       await first.writeDetail(detailOf(25));
       await first.deleteDetail(25);
       await first.close();
 
-      final second = await PokemonCache.open(directory: directory.path);
+      final second = await PokemonCache.open(
+        directory: () async => directory.path,
+      );
 
       expect(await second.readDetail(25), isNull);
       await second.close();

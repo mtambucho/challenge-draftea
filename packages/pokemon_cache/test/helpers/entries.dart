@@ -21,6 +21,8 @@ CachedDetail detailOf(int id, {DateTime? at}) {
     fields: {
       'name': 'pokemon-$id',
       'heightMetres': 0.7,
+      // A whole double: dart2wasm reads it back from IndexedDB as an int.
+      'weightKilograms': 1.0,
       'types': const ['grass', 'poison'],
       'stats': const {'hp': 45, 'attack': 49},
       'abilities': const [
