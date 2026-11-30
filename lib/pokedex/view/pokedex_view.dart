@@ -1,0 +1,179 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pokedex/design_system/design_system.dart';
+import 'package:pokedex/l10n/l10n.dart';
+import 'package:pokedex/pokedex/cubit/pokedex_cubit.dart';
+import 'package:pokedex/pokedex/view/widgets/pokedex_footer.dart';
+import 'package:pokedex/pokedex/view/widgets/pokedex_header.dart';
+import 'package:pokedex/pokedex/view/widgets/pokemon_card.dart';
+import 'package:pokedex/pokedex/view/widgets/pokemon_card_skeleton.dart';
+
+/// The list screen: header, grid and the states of spec F1.
+class PokedexView extends StatelessWidget {
+  const new({this.showRefreshButton = kIsWeb, super.key});
+
+  /// Whether the header shows a refresh button. On Web there is no
+  /// pull-to-refresh gesture with a mouse, so the button replaces it.
+  final bool showRefreshButton;
+
+  /// How close to the end of the list, in logical pixels, the next page is
+  /// requested.
+  static const double loadMoreExtent = 800;
+
+  static const int _skeletonCount = 12;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return BlocListener<PokedexCubit, PokedexState>(
+      listenWhen: (previous, current) =>
+          previous.isRefreshing &&
+          !current.isRefreshing &&
+          current.refreshFailure != null,
+      listener: (context, state) {
+        final l10n = context.l10n;
+        final message = switch (state.refreshFailure!) {
+          PokedexFailure.noResponse => l10n.pokedexRefreshNoResponse,
+          PokedexFailure.badResponse => l10n.pokedexRefreshError,
+        };
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(message)));
+      },
+      child: Scaffold(
+        body: SafeArea(
+          bottom: false,
+          child: RefreshIndicator(
+            color: palette.accent,
+            backgroundColor: palette.surface2,
+            onRefresh: () => context.read<PokedexCubit>().refresh(),
+            child: _LoadMoreTrigger(
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: PokedexHeader(showRefreshButton: showRefreshButton),
+                  ),
+                  const _PokedexBody(),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Asks the Cubit for the next page when the user nears the end, and when
+/// the content changes size and does not fill the viewport (for example,
+/// a first page on a very tall window). The Cubit ignores the extra calls.
+class _LoadMoreTrigger extends StatelessWidget {
+  const new({required this.child});
+
+  final Widget child;
+
+  bool _check(BuildContext context, ScrollMetrics metrics) {
+    if (metrics.axis == Axis.vertical &&
+        metrics.extentAfter < PokedexView.loadMoreExtent) {
+      unawaited(context.read<PokedexCubit>().loadMore());
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (notification) =>
+          notification.depth == 0 && _check(context, notification.metrics),
+      child: NotificationListener<ScrollUpdateNotification>(
+        onNotification: (notification) =>
+            notification.depth == 0 && _check(context, notification.metrics),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _PokedexBody extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<PokedexCubit>().state;
+    final l10n = context.l10n;
+    final palette = context.palette;
+
+    switch (state.status) {
+      case PokedexStatus.initial:
+      case PokedexStatus.loading:
+        return ResponsiveSliverGrid(
+          itemCount: PokedexView._skeletonCount,
+          childAspectRatio: PokemonCard.aspectRatio,
+          minChildHeight: PokemonCard.minHeight,
+          itemBuilder: (context, index) {
+            final skeleton = PokemonCardSkeleton(index: index);
+            // One label for the whole grid; the blocks themselves are
+            // decorative.
+            if (index > 0) return skeleton;
+            return Semantics(label: l10n.pokedexLoadingLabel, child: skeleton);
+          },
+        );
+      case PokedexStatus.failure:
+        final noResponse = state.failure == PokedexFailure.noResponse;
+        return SliverFillRemaining(
+          hasScrollBody: false,
+          child: StateView(
+            icon: noResponse
+                ? Icons.cloud_off_rounded
+                : Icons.warning_amber_rounded,
+            color: noResponse ? palette.info : palette.error,
+            title: noResponse
+                ? l10n.errorNoResponseTitle
+                : l10n.pokedexErrorTitle,
+            message: noResponse
+                ? l10n.errorNoResponseMessage
+                : l10n.pokedexErrorMessage,
+            action: (
+              label: l10n.retryButton,
+              icon: Icons.refresh_rounded,
+              onPressed: context.read<PokedexCubit>().retry,
+            ),
+          ),
+        );
+      case PokedexStatus.success when state.items.isEmpty:
+        return SliverFillRemaining(
+          hasScrollBody: false,
+          child: StateView(
+            icon: Icons.search_rounded,
+            // Violet, as in the design of this state.
+            color: palette.listTints[4],
+            title: l10n.pokedexEmptyTitle,
+            message: l10n.pokedexEmptyMessage,
+          ),
+        );
+      case PokedexStatus.success:
+        final items = state.items;
+        return SliverMainAxisGroup(
+          slivers: [
+            ResponsiveSliverGrid(
+              itemCount: items.length,
+              childAspectRatio: PokemonCard.aspectRatio,
+              minChildHeight: PokemonCard.minHeight,
+              itemBuilder: (context, index) => PokemonCard(
+                key: ValueKey(items[index].id),
+                pokemon: items[index],
+                // Navigation to the detail arrives with the router
+                // (delivery 2). The card already takes focus and reacts.
+                onTap: () {},
+              ),
+            ),
+            const SliverToBoxAdapter(child: PokedexFooter()),
+          ],
+        );
+    }
+  }
+}

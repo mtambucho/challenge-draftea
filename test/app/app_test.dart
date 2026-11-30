@@ -1,20 +1,62 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:pokedex/app/app.dart';
 import 'package:pokedex/design_system/design_system.dart';
+import 'package:pokedex/pokedex/pokedex.dart';
+import 'package:pokemon_repository/pokemon_repository.dart';
+
+class _MockPokemonRepository extends Mock implements PokemonRepository;
 
 void main() {
   group(App, () {
-    testWidgets('renders the app title from the localizations', (tester) async {
-      await tester.pumpWidget(const App());
-      await tester.pump();
+    late PokemonRepository repository;
 
+    setUp(() {
+      repository = _MockPokemonRepository();
+      when(
+        () => repository.fetchPage(
+          offset: any(named: 'offset'),
+          forceRefresh: any(named: 'forceRefresh'),
+        ),
+      ).thenAnswer(
+        (_) async => const PokemonPage(
+          items: [PokemonListItem(id: 25, name: 'pikachu')],
+          hasMore: false,
+        ),
+      );
+    });
+
+    Future<void> pumpApp(WidgetTester tester) async {
+      await tester.pumpWidget(
+        RepositoryProvider.value(value: repository, child: const App()),
+      );
+      await tester.pump();
+    }
+
+    testWidgets('opens on the list and loads its first page', (tester) async {
+      await pumpApp(tester);
+
+      expect(find.byType(PokedexPage), findsOneWidget);
       expect(find.text('Pokédex'), findsOneWidget);
+      expect(find.text('Pikachu'), findsOneWidget);
+      verify(() => repository.fetchPage(offset: 0)).called(1);
+    });
+
+    testWidgets('provides one list Cubit above the MaterialApp', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+
+      final aboveApp = tester.element(find.byType(MaterialApp));
+      final inPage = tester.element(find.byType(PokedexPage));
+
+      expect(inPage.read<PokedexCubit>(), same(aboveApp.read<PokedexCubit>()));
     });
 
     testWidgets('exposes the palette through the theme', (tester) async {
-      await tester.pumpWidget(const App());
-      await tester.pump();
+      await pumpApp(tester);
 
       final context = tester.element(find.byType(Scaffold));
 

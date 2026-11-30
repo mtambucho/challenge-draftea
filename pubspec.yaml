@@ -8,16 +8,25 @@ environment:
   flutter: ">=3.50.0"
 
 dependencies:
+  cached_network_image: ^4.0.7
+  equatable: ^3.0.0
   flutter:
     sdk: flutter
+  flutter_bloc: ^9.1.2
   flutter_localizations:
     sdk: flutter
   intl: any
   material_ui: ^1.11.1
+  pokemon_api_client:
+    path: packages/pokemon_api_client
+  pokemon_repository:
+    path: packages/pokemon_repository
 
 dev_dependencies:
+  bloc_test: ^10.0.1
   flutter_test:
     sdk: flutter
+  mocktail: ^1.0.5
   very_good_analysis: ^11.0.0
 
 flutter:
