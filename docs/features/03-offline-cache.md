@@ -96,6 +96,6 @@ Se dejó como está:
 
 | Tipo | Tiempo |
 |---|---|
-| Ejecución automática del agente | Etapa 1: unos 5 min (17:26 a 17:31), más la revisión (unos 3 min) y sus correcciones. Etapa 2: unos 20 min (19:10 a 19:30), incluidas compilaciones y la prueba en Chrome; más la revisión (unos 5 min) y sus correcciones (unos 15 min). Todo el 30/11/2026 |
-| Trabajo humano (revisión) | A completar por Martín |
-| Esperas | A completar |
+| Ejecución automática del agente | Unos 55 min de reloj, el 30/11/2026: etapa 1, 5 min (17:26 a 17:31); spec, rebase y PR, 3 min (18:51 a 18:54); revisión de la etapa 1 y correcciones, 8 min (hasta 19:05); etapa 2, 21 min (19:10 a 19:31); commits y PR, 2 min (19:48 a 19:50); revisión de la etapa 2 y correcciones, 11 min (hasta 20:01). Más unos minutos de lectura previa del spec, sin medir |
+| Trabajo humano (dirección y revisión) | 20 min (dato de Martín) |
+| Esperas | Unas 1 h 25 min: el resto entre las 17:20 y las 20:02, sobre todo a la espera del merge de la entrega 2 (17:31 a 18:50) y de las aprobaciones |
