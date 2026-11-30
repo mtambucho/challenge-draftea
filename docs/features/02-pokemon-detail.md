@@ -14,10 +14,12 @@
 
 | Verificación | Resultado |
 |---|---|
-| `make check` | Pasa: formato sin cambios, análisis sin observaciones; 115 tests de app, 71 de cliente, 17 de repositorio |
+| `make check` | Pasa: formato sin cambios, análisis sin observaciones; 117 tests de app, 71 de cliente, 17 de repositorio |
 | `fvm flutter build web --release` | Compila, incluido el dry run de Wasm |
 | `fvm flutter build apk --release` | Compila: APK de 50,9 MB; advertencia de fuente Cupertino del stack Material, sin error |
 | Mutación de ruta (`id <= 0` → `id < 0`) | El test de `/pokemon/0` falla; validación restaurada y suite verde |
+| Mutaciones del artwork (tras la revisión del PR) | Mostrar siempre el placeholder hace fallar los dos tests nuevos con URL; un `errorWidget` vacío hace fallar el de descarga fallida. Código restaurado |
+| Historial en Chrome headless, release, 390 × 844 (tras la revisión) | Listado scrolleado → card → atrás del navegador: listado con el mismo scroll; adelante: el mismo detalle. Botón de la app: listado con el mismo scroll. Carga directa de `/#/pokemon/25` y botón de la app: listado |
 | Chrome headless, release y API real | Capturas revisadas de `/#/pokemon/25`, `/6`, `/10264`, `/abc` y `/99999`; artworks reales de Pikachu y Charizard, placeholder en 10264 y not found sin Retry en las dos últimas |
 | API bloqueada en Chrome | Con `--host-resolver-rules="MAP pokeapi.co 127.0.0.1:9"`, muestra “Can't reach the server” y Retry |
 
@@ -27,18 +29,19 @@ QA servido con `python3 -I -m http.server` en 8765 y un iframe de **390 px** des
 
 ## Qué no se verificó
 
-- Scroll al volver en un navegador real y atrás/adelante del navegador; el botón de la app y la conservación del scroll se verificaron en widget tests.
+- Teclado en Web: el historial se probó con eventos de mouse y `history.back()`/`history.forward()` por DevTools.
 - Ejecución en dispositivos/simuladores, iOS, landscape, lector de pantalla y teclado real. Android solo se compiló.
-- Error HTTP 5xx real en Chrome y artwork que falla en la red: el error del servidor tiene test de widget y el placeholder nulo tiene fixture/test/captura.
+- Error HTTP 5xx real en Chrome y artwork que falla en la red: el error del servidor tiene test de widget, y el placeholder nulo y el de descarga fallida tienen test.
 
 ## Decisiones tomadas en esta entrega
 
-Ninguna cambia el spec; `docs/spec.md` y `docs/decisiones.md` quedan intactos.
+Ninguna cambia el spec. `docs/decisiones.md` solo suma a D22 el estado not found.
 
 - **Parser estricto en lo consumido:** seis stats únicos, tipos ordenados por slot, unidades enteras no negativas y artwork obligatorio pero nullable. Evita aceptar datos incompletos como un detalle válido.
 - **Cubit con estados sellados y una carga en curso:** los estados llevan datos distintos; Retry solo actúa sobre errores recuperables. Router de vida estable en `App` y clave por id para evitar reutilizar un detalle anterior.
 - **Presentación:** medidas con un decimal; barras sobre 255, según el diseño; hero y comienzo redondeado de la sheet comparten el área de solapamiento para pintar el artwork por encima, sin animarlo. Con texto grande se apilan medidas y barras para evitar desbordes.
-- **Textos nuevos sin referencia de diseño:** “Pokémon not found”, “We couldn't find that Pokémon. Head back to the Pokédex to choose another.” y “Back to Pokédex”. Unifican 404, id inválido y ruta desconocida, con salida clara al listado. Habría que sumar este estado/textos a **D22** al actualizar el diseño; no se modificó ese documento.
+- **Textos nuevos sin referencia de diseño:** “Pokémon not found”, “We couldn't find that Pokémon. Head back to the Pokédex to choose another.” y “Back to Pokédex”. Unifican 404, id inválido y ruta desconocida, con salida clara al listado. Quedan registrados como sexta diferencia en **D22**.
+- **Botón de volver con `goNamed`:** cumple “siempre lleva al listado” y conserva el scroll, pero suma una entrada al historial. Después de usarlo, atrás del navegador vuelve al detalle, igual que un enlace en cualquier web. Un `pop()` no lo evita: `go_router` 18.1.5 también lo informa como entrada nueva. Evitarlo pediría llamar a `history.back()` con código solo para Web y saber si la entrada anterior es el listado; no se hace.
 - **Resto de textos:** error del detalle, Artwork unavailable, HEIGHT, WEIGHT, Base stats, Total, abreviaturas de stats, Abilities y Hidden salen del diseño y se centralizan en el ARB; las unidades se incluyen en formatos localizados. El error sin respuesta reutiliza el texto del spec. Tipos y habilidades remotos usan `DisplayFormat.name`.
 
 ## Fuera de esta entrega
@@ -50,5 +53,6 @@ Caché/persistencia y diagnóstico de red (entrega 3), layout lado a lado (4) y 
 | Tipo | Tiempo |
 |---|---|
 | Ejecución automática del agente | Inicio: 30/11/2026 17:21:58 -03 (`date`). Fin: 2026-11-30 17:39:43 -03 (`date`); unos 18 minutos de reloj, incluye lecturas, implementación, tests, builds y QA |
+| Correcciones tras la revisión del PR (agente) | Inicio: 2026-11-30 18:41:23 -03; fin: 18:45:34 -03 (`date`). Incluye la prueba de historial en Chrome, los tests del artwork, D22 y el ARB. La revisión independiente previa no se midió |
 | Trabajo humano (dirección y revisión) | A completar por Martín; no medido por el agente |
 | Esperas | Dependencias, compilaciones y capturas incluidas en el tiempo de reloj anterior; sin medición separada ni suma doble |
