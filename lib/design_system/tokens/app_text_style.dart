@@ -54,6 +54,8 @@ abstract final class AppTextStyle {
     fontWeight: FontWeight.w400,
     fontSize: 15,
     height: 22 / 15,
+    // Explicit zero: otherwise the theme fills in Material's default tracking.
+    letterSpacing: 0,
   );
 
   /// Uppercase labels and badges. The widget applies the uppercase.

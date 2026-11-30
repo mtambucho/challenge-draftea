@@ -15,7 +15,8 @@ void main() {
       });
 
       test('handles the high ids of alternate forms', () {
-        expect(palette.listTints, contains(palette.listTint(10001)));
+        // (10001 - 1) % 6 == 4
+        expect(palette.listTint(10001), palette.listTints[4]);
       });
     });
 
