@@ -49,6 +49,15 @@ void main() {
         );
       });
 
+      test('throws a format exception when next is missing', () {
+        expect(
+          () => PokemonListResponse.fromJson(
+            fixtureJson('pokemon_list_missing_next.json'),
+          ),
+          throwsA(isA<PokemonApiFormatException>()),
+        );
+      });
+
       test('throws a format exception when results is not a list', () {
         expect(
           () => PokemonListResponse.fromJson({
