@@ -1,0 +1,23 @@
+test/pokemon_detail/view/pokemon_detail_view_test.dart
+  fa800e56006385bb 2,97-127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "5efb74d9df8bc1081f5c76bf093a9f8ab3d74b7c",
+  "prompts": {
+    "fa800e56006385bb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "05e414b4-2b2c-44c8-bb2d-5ace8c8740a5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 33,
+      "total_deletions": 0,
+      "accepted_lines": 33,
+      "overriden_lines": 0
+    }
+  }
+}
