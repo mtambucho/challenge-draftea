@@ -36,9 +36,9 @@
   "@pokedexOfflineTitle": {
     "description": "Title of the list error when no response arrived and the system reports no network. Nothing saved to show."
   },
-  "pokedexOfflineMessage": "You're offline and there's nothing saved yet. Connect and try again.",
+  "pokedexOfflineMessage": "You're offline and nothing is saved yet. Connect and we'll fetch your Pokédex.",
   "@pokedexOfflineMessage": {
-    "description": "Copy under pokedexOfflineTitle."
+    "description": "Copy under pokedexOfflineTitle, as in design/source/V2_List.dc.html."
   },
   "savedDataOffline": "Offline — showing saved data",
   "@savedDataOffline": {
@@ -118,9 +118,9 @@
   "@detailOfflineTitle": {
     "description": "Title of the detail error when no response arrived, the system reports no network and the Pokémon is not saved."
   },
-  "detailOfflineMessage": "You're offline and this Pokémon isn't saved yet. Connect and try again.",
+  "detailOfflineMessage": "You're offline and this Pokémon isn't saved on this device. Connect to see it.",
   "@detailOfflineMessage": {
-    "description": "Copy under detailOfflineTitle."
+    "description": "Copy under detailOfflineTitle, as in design/source/V2_Detail.dc.html."
   },
   "notFoundTitle": "Pokémon not found",
   "@notFoundTitle": {

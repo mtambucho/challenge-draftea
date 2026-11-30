@@ -21,12 +21,12 @@ void main() {
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: StateView(
-                  icon: Icons.wifi_off_rounded,
+                  icon: Icons.cloud_off_rounded,
                   color: Colors.amber,
                   title: 'No signal in the tall grass',
                   message:
-                      "You're offline and there's nothing saved yet. "
-                      'Connect and try again.',
+                      "You're offline and nothing is saved yet. "
+                      "Connect and we'll fetch your Pokédex.",
                   action: (
                     label: 'Retry',
                     icon: Icons.refresh_rounded,

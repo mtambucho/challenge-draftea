@@ -227,6 +227,8 @@ void main() {
       );
 
       expect(find.text('No signal in the tall grass'), findsOneWidget);
+      await tester.ensureVisible(find.text('Retry'));
+      await tester.pump();
       await tester.tap(find.text('Retry'));
       verify(() => cubit.retry()).called(1);
     });

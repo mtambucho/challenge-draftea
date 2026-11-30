@@ -39,14 +39,14 @@ class PokemonDetailView extends StatelessWidget {
                     hasScrollBody: false,
                     child: StateView(
                       icon: switch (failure) {
-                        PokemonDetailFailure.offline => Icons.wifi_off_rounded,
+                        PokemonDetailFailure.offline => Icons.cloud_off_rounded,
                         PokemonDetailFailure.noResponse =>
                           Icons.cloud_off_rounded,
                         PokemonDetailFailure.badResponse =>
                           Icons.warning_amber_rounded,
                       },
                       color: switch (failure) {
-                        PokemonDetailFailure.offline => context.palette.warning,
+                        PokemonDetailFailure.offline => context.palette.info,
                         PokemonDetailFailure.noResponse => context.palette.info,
                         PokemonDetailFailure.badResponse =>
                           context.palette.error,
@@ -126,7 +126,7 @@ class _SavedDataBanner extends StatelessWidget {
         ),
         child: switch (savedData) {
           PokemonDetailSavedData.offline => NoticeBanner(
-            icon: Icons.wifi_off_rounded,
+            icon: Icons.cloud_off_rounded,
             message: l10n.savedDataOffline,
           ),
           PokemonDetailSavedData.couldNotUpdate => NoticeBanner(

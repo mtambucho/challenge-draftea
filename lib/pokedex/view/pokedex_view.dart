@@ -127,9 +127,10 @@ class _PokedexBody extends StatelessWidget {
         );
       case PokedexStatus.failure:
         final (icon, color, title, message) = switch (state.failure) {
+          // As in the design: cloud_off on the info colour.
           PokedexFailure.offline => (
-            Icons.wifi_off_rounded,
-            palette.warning,
+            Icons.cloud_off_rounded,
+            palette.info,
             l10n.pokedexOfflineTitle,
             l10n.pokedexOfflineMessage,
           ),
@@ -217,7 +218,7 @@ class _SavedDataBanner extends StatelessWidget {
           padding: EdgeInsets.fromLTRB(inset, 0, inset, AppSpacing.md),
           child: switch (savedData) {
             PokedexSavedData.offline => NoticeBanner(
-              icon: Icons.wifi_off_rounded,
+              icon: Icons.cloud_off_rounded,
               message: l10n.savedDataOffline,
             ),
             PokedexSavedData.couldNotUpdate => NoticeBanner(
