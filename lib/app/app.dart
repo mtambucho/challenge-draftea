@@ -4,12 +4,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pokedex/app/app_router.dart';
+import 'package:pokedex/app/network_status.dart';
 import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/l10n/l10n.dart';
 import 'package:pokedex/pokedex/pokedex.dart';
 import 'package:pokemon_repository/pokemon_repository.dart';
 
-/// The app. Expects a [PokemonRepository] above it (see `main`).
+/// The app. Expects a [PokemonRepository] and a [NetworkStatus] above it
+/// (see `main`).
 ///
 /// The [PokedexCubit] is created here, once and above [MaterialApp], so the
 /// list keeps its items across navigation (spec, F2). The list page consumes
@@ -38,6 +40,7 @@ class _AppState extends State<App> {
       create: (context) {
         final cubit = PokedexCubit(
           repository: context.read<PokemonRepository>(),
+          networkStatus: context.read<NetworkStatus>(),
         );
         unawaited(cubit.load());
         return cubit;

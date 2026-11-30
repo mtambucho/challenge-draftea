@@ -38,7 +38,8 @@ class PokemonCache {
     );
   }
 
-  /// Opens an empty database that lives only in memory, for tests.
+  /// Opens an empty database that lives only in memory: for tests, and as
+  /// the fallback when the platform storage cannot be opened.
   static Future<PokemonCache> openInMemory() {
     return openPokemonCache(
       databaseFactory: newDatabaseFactoryMemory(),

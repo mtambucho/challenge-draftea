@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:pokedex/app/network_status.dart';
 import 'package:pokedex/pokemon_detail/pokemon_detail.dart';
 import 'package:pokemon_repository/pokemon_repository.dart';
 
@@ -10,19 +11,29 @@ import '../../helpers/pokemon_detail_fixture.dart';
 
 class _MockRepository extends Mock implements PokemonRepository;
 
+class _MockNetworkStatus extends Mock implements NetworkStatus;
+
 void main() {
   group(PokemonDetailCubit, () {
     late PokemonRepository repository;
+    late NetworkStatus networkStatus;
     final detail = pokemonDetailFixture();
-    setUp(() => repository = _MockRepository());
-    PokemonDetailCubit build() =>
-        PokemonDetailCubit(repository: repository, id: 25);
+    setUp(() {
+      repository = _MockRepository();
+      networkStatus = _MockNetworkStatus();
+      when(() => networkStatus.isOffline()).thenAnswer((_) async => false);
+    });
+    PokemonDetailCubit build() => PokemonDetailCubit(
+      repository: repository,
+      networkStatus: networkStatus,
+      id: 25,
+    );
     group('load', () {
       blocTest<PokemonDetailCubit, PokemonDetailState>(
         'loads the requested detail',
         setUp: () =>
             when(() => repository.fetchPokemon(25))
-                .thenAnswer((_) async => detail),
+                .thenAnswer((_) async => Fetched(detail)),
         build: build,
         act: (c) => c.load(),
         expect: () => [
@@ -35,11 +46,11 @@ void main() {
           in <(PokemonRepositoryException, PokemonDetailState)>[
             (
               const PokemonNoResponseException(),
-              const PokemonDetailError(noResponse: true),
+              const PokemonDetailError(PokemonDetailFailure.noResponse),
             ),
             (
               const PokemonBadResponseException(),
-              const PokemonDetailError(noResponse: false),
+              const PokemonDetailError(PokemonDetailFailure.badResponse),
             ),
             (const PokemonNotFoundException(), const PokemonDetailNotFound()),
           ]) {
@@ -53,10 +64,73 @@ void main() {
         );
       }
       blocTest<PokemonDetailCubit, PokemonDetailState>(
+        'reports offline when no response came and the system reports no '
+        'network',
+        setUp: () {
+          when(() => repository.fetchPokemon(25))
+              .thenThrow(const PokemonNoResponseException());
+          when(() => networkStatus.isOffline()).thenAnswer((_) async => true);
+        },
+        build: build,
+        act: (c) => c.load(),
+        expect: () => [
+          const PokemonDetailLoading(),
+          const PokemonDetailError(PokemonDetailFailure.offline),
+        ],
+      );
+      blocTest<PokemonDetailCubit, PokemonDetailState>(
+        'does not ask the network state after a server error',
+        setUp: () =>
+            when(() => repository.fetchPokemon(25))
+                .thenThrow(const PokemonBadResponseException()),
+        build: build,
+        act: (c) => c.load(),
+        expect: () => [
+          const PokemonDetailLoading(),
+          const PokemonDetailError(PokemonDetailFailure.badResponse),
+        ],
+        verify: (_) => verifyNever(() => networkStatus.isOffline()),
+      );
+      for (final (reason, offline, expected)
+          in <(PokemonRepositoryException, bool, PokemonDetailSavedData)>[
+            (
+              const PokemonNoResponseException(),
+              true,
+              PokemonDetailSavedData.offline,
+            ),
+            (
+              const PokemonNoResponseException(),
+              false,
+              PokemonDetailSavedData.couldNotUpdate,
+            ),
+            (
+              const PokemonBadResponseException(),
+              true,
+              PokemonDetailSavedData.couldNotUpdate,
+            ),
+          ]) {
+        blocTest<PokemonDetailCubit, PokemonDetailState>(
+          'shows saved data as ${expected.name} after '
+          '${reason.runtimeType} (system offline: $offline)',
+          setUp: () {
+            when(() => repository.fetchPokemon(25))
+                .thenAnswer((_) async => Fetched(detail, staleBecause: reason));
+            when(() => networkStatus.isOffline())
+                .thenAnswer((_) async => offline);
+          },
+          build: build,
+          act: (c) => c.load(),
+          expect: () => [
+            const PokemonDetailLoading(),
+            PokemonDetailLoaded(detail, savedData: expected),
+          ],
+        );
+      }
+      blocTest<PokemonDetailCubit, PokemonDetailState>(
         'ignores repeated loads while pending',
         setUp: () =>
             when(() => repository.fetchPokemon(25))
-                .thenAnswer((_) async => detail),
+                .thenAnswer((_) async => Fetched(detail)),
         build: build,
         act: (c) => Future.wait([c.load(), c.load(), c.load()]),
         expect: () => [
@@ -66,13 +140,13 @@ void main() {
         verify: (_) => verify(() => repository.fetchPokemon(25)).called(1),
       );
       test('does not emit after closing during a request', () async {
-        final completer = Completer<PokemonDetail>();
+        final completer = Completer<Fetched<PokemonDetail>>();
         when(() => repository.fetchPokemon(25))
             .thenAnswer((_) => completer.future);
         final cubit = build();
         final load = cubit.load();
         await cubit.close();
-        completer.complete(detail);
+        completer.complete(Fetched(detail));
         await load;
       });
     });
@@ -81,9 +155,9 @@ void main() {
         'retries an error once despite repeated taps',
         setUp: () =>
             when(() => repository.fetchPokemon(25))
-                .thenAnswer((_) async => detail),
+                .thenAnswer((_) async => Fetched(detail)),
         build: build,
-        seed: () => const PokemonDetailError(noResponse: true),
+        seed: () => const PokemonDetailError(PokemonDetailFailure.noResponse),
         act: (c) => Future.wait([c.retry(), c.retry(), c.retry()]),
         expect: () => [
           const PokemonDetailLoading(),
@@ -99,12 +173,12 @@ void main() {
               .thenThrow(const PokemonNoResponseException());
           await c.load();
           when(() => repository.fetchPokemon(25))
-              .thenAnswer((_) async => detail);
+              .thenAnswer((_) async => Fetched(detail));
           await c.retry();
         },
         expect: () => [
           const PokemonDetailLoading(),
-          const PokemonDetailError(noResponse: true),
+          const PokemonDetailError(PokemonDetailFailure.noResponse),
           const PokemonDetailLoading(),
           PokemonDetailLoaded(detail),
         ],

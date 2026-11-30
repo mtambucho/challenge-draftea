@@ -1,0 +1,29 @@
+import 'package:connectivity_plus/connectivity_plus.dart';
+
+/// Whether the system reports that the device has no network at all (spec,
+/// F3; decision D19).
+///
+/// It is asked only after a request failed with no response, to choose the
+/// message. It never decides whether to try a request. "Has a network" does
+/// not mean "reaches the Internet", so only its absence is reported.
+class NetworkStatus {
+  /// Creates the service. A [connectivity] can be passed in tests.
+  new({Connectivity? connectivity})
+    : _connectivity = connectivity ?? Connectivity();
+
+  final Connectivity _connectivity;
+
+  /// True only when the system reports no network of any kind (airplane
+  /// mode, Wi-Fi and mobile data off). On Web it reflects
+  /// `navigator.onLine`. If the system cannot be asked, it is false: the app
+  /// never claims to be offline without the system saying so.
+  Future<bool> isOffline() async {
+    try {
+      final results = await _connectivity.checkConnectivity();
+      return results.isNotEmpty &&
+          results.every((result) => result == ConnectivityResult.none);
+    } on Object {
+      return false;
+    }
+  }
+}

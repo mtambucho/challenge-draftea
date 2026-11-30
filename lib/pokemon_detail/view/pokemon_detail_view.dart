@@ -23,31 +23,50 @@ class PokemonDetailView extends StatelessWidget {
           children: [
             switch (state) {
               PokemonDetailLoading() => const PokemonDetailLoadingView(),
-              PokemonDetailLoaded(:final pokemon) => SingleChildScrollView(
-                child: Column(
-                  children: [
-                    PokemonDetailHero(pokemon: pokemon),
-                    PokemonDetailContent(pokemon: pokemon),
-                  ],
+              PokemonDetailLoaded(:final pokemon, :final savedData) =>
+                SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      PokemonDetailHero(pokemon: pokemon),
+                      if (savedData != null) _SavedDataBanner(savedData),
+                      PokemonDetailContent(pokemon: pokemon),
+                    ],
+                  ),
                 ),
-              ),
-              PokemonDetailError(:final noResponse) => CustomScrollView(
+              PokemonDetailError(:final failure) => CustomScrollView(
                 slivers: [
                   SliverFillRemaining(
                     hasScrollBody: false,
                     child: StateView(
-                      icon: noResponse
-                          ? Icons.cloud_off_rounded
-                          : Icons.warning_amber_rounded,
-                      color: noResponse
-                          ? context.palette.info
-                          : context.palette.error,
-                      title: noResponse
-                          ? context.l10n.errorNoResponseTitle
-                          : context.l10n.detailErrorTitle,
-                      message: noResponse
-                          ? context.l10n.errorNoResponseMessage
-                          : context.l10n.detailErrorMessage,
+                      icon: switch (failure) {
+                        PokemonDetailFailure.offline => Icons.wifi_off_rounded,
+                        PokemonDetailFailure.noResponse =>
+                          Icons.cloud_off_rounded,
+                        PokemonDetailFailure.badResponse =>
+                          Icons.warning_amber_rounded,
+                      },
+                      color: switch (failure) {
+                        PokemonDetailFailure.offline => context.palette.warning,
+                        PokemonDetailFailure.noResponse => context.palette.info,
+                        PokemonDetailFailure.badResponse =>
+                          context.palette.error,
+                      },
+                      title: switch (failure) {
+                        PokemonDetailFailure.offline =>
+                          context.l10n.detailOfflineTitle,
+                        PokemonDetailFailure.noResponse =>
+                          context.l10n.errorNoResponseTitle,
+                        PokemonDetailFailure.badResponse =>
+                          context.l10n.detailErrorTitle,
+                      },
+                      message: switch (failure) {
+                        PokemonDetailFailure.offline =>
+                          context.l10n.detailOfflineMessage,
+                        PokemonDetailFailure.noResponse =>
+                          context.l10n.errorNoResponseMessage,
+                        PokemonDetailFailure.badResponse =>
+                          context.l10n.detailErrorMessage,
+                      },
                       action: (
                         label: context.l10n.retryButton,
                         icon: Icons.refresh_rounded,
@@ -83,4 +102,39 @@ class PokemonDetailView extends StatelessWidget {
 
   // `color.heroScrim` in design/tokens.json.
   static const _scrimAlpha = 0.32;
+}
+
+/// The notice between the hero and the content when the detail is saved
+/// data that could not be updated (spec, F3).
+class _SavedDataBanner extends StatelessWidget {
+  const new(this.savedData);
+
+  final PokemonDetailSavedData savedData;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    // Same surface and side margins as the content below it.
+    return ColoredBox(
+      color: context.palette.surface1,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.xl,
+          AppSpacing.md,
+          AppSpacing.xl,
+          AppSpacing.lg,
+        ),
+        child: switch (savedData) {
+          PokemonDetailSavedData.offline => NoticeBanner(
+            icon: Icons.wifi_off_rounded,
+            message: l10n.savedDataOffline,
+          ),
+          PokemonDetailSavedData.couldNotUpdate => NoticeBanner(
+            icon: Icons.history_rounded,
+            message: l10n.savedDataCouldNotUpdate,
+          ),
+        },
+      ),
+    );
+  }
 }

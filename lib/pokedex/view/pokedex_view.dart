@@ -38,6 +38,7 @@ class PokedexView extends StatelessWidget {
       listener: (context, state) {
         final l10n = context.l10n;
         final message = switch (state.refreshFailure!) {
+          PokedexFailure.offline => l10n.pokedexRefreshOffline,
           PokedexFailure.noResponse => l10n.pokedexRefreshNoResponse,
           PokedexFailure.badResponse => l10n.pokedexRefreshError,
         };
@@ -125,20 +126,33 @@ class _PokedexBody extends StatelessWidget {
           },
         );
       case PokedexStatus.failure:
-        final noResponse = state.failure == PokedexFailure.noResponse;
+        final (icon, color, title, message) = switch (state.failure) {
+          PokedexFailure.offline => (
+            Icons.wifi_off_rounded,
+            palette.warning,
+            l10n.pokedexOfflineTitle,
+            l10n.pokedexOfflineMessage,
+          ),
+          PokedexFailure.noResponse => (
+            Icons.cloud_off_rounded,
+            palette.info,
+            l10n.errorNoResponseTitle,
+            l10n.errorNoResponseMessage,
+          ),
+          PokedexFailure.badResponse || null => (
+            Icons.warning_amber_rounded,
+            palette.error,
+            l10n.pokedexErrorTitle,
+            l10n.pokedexErrorMessage,
+          ),
+        };
         return SliverFillRemaining(
           hasScrollBody: false,
           child: StateView(
-            icon: noResponse
-                ? Icons.cloud_off_rounded
-                : Icons.warning_amber_rounded,
-            color: noResponse ? palette.info : palette.error,
-            title: noResponse
-                ? l10n.errorNoResponseTitle
-                : l10n.pokedexErrorTitle,
-            message: noResponse
-                ? l10n.errorNoResponseMessage
-                : l10n.pokedexErrorMessage,
+            icon: icon,
+            color: color,
+            title: title,
+            message: message,
             action: (
               label: l10n.retryButton,
               icon: Icons.refresh_rounded,
@@ -159,8 +173,11 @@ class _PokedexBody extends StatelessWidget {
         );
       case PokedexStatus.success:
         final items = state.items;
+        final savedData = state.savedData;
         return SliverMainAxisGroup(
           slivers: [
+            if (savedData != null)
+              SliverToBoxAdapter(child: _SavedDataBanner(savedData)),
             ResponsiveSliverGrid(
               itemCount: items.length,
               childAspectRatio: PokemonCard.aspectRatio,
@@ -178,5 +195,38 @@ class _PokedexBody extends StatelessWidget {
           ],
         );
     }
+  }
+}
+
+/// The notice above the grid when some page is saved data that could not
+/// be updated (spec, F3).
+class _SavedDataBanner extends StatelessWidget {
+  const new(this.savedData);
+
+  final PokedexSavedData savedData;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final inset = ResponsiveSliverGrid.horizontalInset(
+          constraints.maxWidth,
+        );
+        return Padding(
+          padding: EdgeInsets.fromLTRB(inset, 0, inset, AppSpacing.md),
+          child: switch (savedData) {
+            PokedexSavedData.offline => NoticeBanner(
+              icon: Icons.wifi_off_rounded,
+              message: l10n.savedDataOffline,
+            ),
+            PokedexSavedData.couldNotUpdate => NoticeBanner(
+              icon: Icons.history_rounded,
+              message: l10n.savedDataCouldNotUpdate,
+            ),
+          },
+        );
+      },
+    );
   }
 }
