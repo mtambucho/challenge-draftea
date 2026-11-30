@@ -18,6 +18,10 @@ abstract final class AppColors {
   static const warning = Color(0xFFFFB23E);
   static const error = Color(0xFFFF6B57);
   static const info = Color(0xFF45B5FF);
+  static const focusRing = Color(0xFFC6F432);
+
+  /// Default card stroke: white at 6 % (`design/source/V2_Card.dc.html`).
+  static const cardStroke = Color(0x0FFFFFFF);
   static const white = Color(0xFFFFFFFF);
 
   /// Tints for list cards: `listTints[(number - 1) % listTints.length]`.

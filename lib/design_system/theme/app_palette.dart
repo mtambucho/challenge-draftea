@@ -25,6 +25,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.warningBg,
     required this.error,
     required this.info,
+    required this.focusRing,
+    required this.cardStroke,
     required this.listTints,
     required this.typeColors,
     required this.typeFallback,
@@ -44,6 +46,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     warningBg: AppColors.warningBg,
     error: AppColors.error,
     info: AppColors.info,
+    focusRing: AppColors.focusRing,
+    cardStroke: AppColors.cardStroke,
     listTints: AppColors.listTints,
     typeColors: {
       for (final entry in AppColors.types.entries)
@@ -70,6 +74,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color warningBg;
   final Color error;
   final Color info;
+
+  /// Ring drawn around the element with keyboard focus.
+  final Color focusRing;
+
+  /// Thin stroke around cards at rest.
+  final Color cardStroke;
+
   final List<Color> listTints;
   final Map<String, TypeColors> typeColors;
   final TypeColors typeFallback;
