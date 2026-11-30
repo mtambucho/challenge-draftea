@@ -1,0 +1,27 @@
+packages/pokemon_repository/lib/src/pokemon_repository_exception.dart
+  9890a1d006dd8383 14-15
+.claude/skills/pr-review/SKILL.md
+  9890a1d006dd8383 35
+docs/features/03-offline-cache.md
+  9890a1d006dd8383 20,26,30-31,41,43,54,65,67-68,80-94,99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "ebcbd3133d1feaf7787f9423929f3c3a90d1c543",
+  "prompts": {
+    "9890a1d006dd8383": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a1c742a6-e843-4fc0-835e-683cd83ce373",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 29,
+      "total_deletions": 13,
+      "accepted_lines": 29,
+      "overriden_lines": 0
+    }
+  }
+}
