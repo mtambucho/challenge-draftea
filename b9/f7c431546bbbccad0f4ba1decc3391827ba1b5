@@ -1,0 +1,23 @@
+docs/features/00-project-setup.md
+  15b6d4d0414939d9 24,35-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "b9f7c431546bbbccad0f4ba1decc3391827ba1b5",
+  "prompts": {
+    "15b6d4d0414939d9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b452d7aa-8210-4e2b-be71-fe99eda453fc",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 12,
+      "total_deletions": 4,
+      "accepted_lines": 12,
+      "overriden_lines": 0
+    }
+  }
+}
