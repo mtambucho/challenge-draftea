@@ -1,0 +1,7 @@
+{
+  "@@locale": "en",
+  "appTitle": "Pokédex",
+  "@appTitle": {
+    "description": "Name of the app and title of the list screen."
+  }
+}
