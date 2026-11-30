@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pokémon detail — phone landscape</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="position: relative; width: 844px; height: 390px; overflow: hidden; display: flex; background: #0B0B12; color: #F4F3FF; font-family: Inter, system-ui, sans-serif">
+  <div style="position: relative; width: 372px; flex: none; overflow: hidden; background: linear-gradient(160deg, #3FD15E 0%, #23843B 60%, #123D1E 100%)">
+    <div aria-hidden="true" style="position: absolute; left: 0; top: 0; bottom: 0; width: 48px; background: repeating-linear-gradient(135deg, rgba(11,11,18,0.18) 0 6px, transparent 6px 12px); display: flex; align-items: center; justify-content: center">
+      <span style="width: 14px; height: 30px; border-radius: 7px; background: #000"></span>
+    </div>
+    <a href="V2_ListLandscape.dc.html" aria-label="Back" style="position: absolute; left: 56px; top: 16px; width: 48px; height: 48px; border-radius: 24px; background: rgba(11,11,18,0.32); color: #F4F3FF; display: flex; align-items: center; justify-content: center">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+    </a>
+    <span aria-hidden="true" style="position: absolute; left: 60px; bottom: -28px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 176px; line-height: 1; letter-spacing: -0.06em; color: rgba(11,11,18,0.16)">001</span>
+  </div>
+  <svg role="img" aria-label="Bulbasaur official artwork" width="230" height="276" viewBox="0 0 200 240" style="position: absolute; z-index: 2; left: 150px; top: 64px">
+    <ellipse cx="100" cy="232" rx="70" ry="8" fill="rgba(0,0,0,0.35)"/>
+    <path d="M100 8C150 8 186 92 186 148c0 52-38 84-86 84s-86-32-86-84C14 92 50 8 100 8z" fill="#F1ECDD" stroke="#0B0B12" stroke-width="5"/>
+    <circle cx="132" cy="96" r="20" fill="#3FD15E"/><circle cx="62" cy="150" r="24" fill="#3FD15E"/><circle cx="140" cy="176" r="16" fill="#BD55EA"/><circle cx="96" cy="200" r="10" fill="#BD55EA"/>
+    <ellipse cx="66" cy="78" rx="10" ry="18" fill="#FFFFFF" transform="rotate(25 66 78)"/>
+  </svg>
+  <div style="position: relative; z-index: 1; flex: 1; min-width: 0; margin-left: -32px; border-radius: 32px 0 0 32px; background: #14141F; padding: 24px 32px 0 96px; display: flex; flex-direction: column; overflow: hidden">
+    <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 15px; line-height: 20px; color: #3FD15E">#001</span>
+    <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 34px; line-height: 40px; letter-spacing: -0.03em">Bulbasaur</h1>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px">
+      <span style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border-radius: 18px; background: #3FD15E; color: #0B0B12; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px">Grass</span>
+      <span style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border-radius: 18px; background: #BD55EA; color: #0B0B12; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px">Poison</span>
+    </div>
+    <div style="display: flex; gap: 12px; margin-top: 20px; flex: none">
+      <div style="flex: 1; padding: 14px 18px; border-radius: 24px; background: #1C1C2A"><span style="display: block; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #8E8DAB">HEIGHT</span><span style="display: block; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 30px; line-height: 36px">0.7<span style="font-size: 16px; color: #ABAAC8"> m</span></span></div>
+      <div style="flex: 1; padding: 14px 18px; border-radius: 24px; background: #1C1C2A"><span style="display: block; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #8E8DAB">WEIGHT</span><span style="display: block; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 30px; line-height: 36px">6.9<span style="font-size: 16px; color: #ABAAC8"> kg</span></span></div>
+    </div>
+    <h2 style="margin: 24px 0 8px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; line-height: 26px">Base stats</h2>
+    <sc-for list="{{stats}}" as="st" hint-placeholder-count="3">
+      <div style="display: flex; align-items: center; gap: 12px; min-height: 36px; flex: none">
+        <span style="width: 60px; flex: none; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: #ABAAC8">{{st.label}}</span>
+        <span style="width: 36px; flex: none; text-align: right; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px">{{st.value}}</span>
+        <span style="flex: 1; height: 12px; border-radius: 6px; background: #272739; overflow: hidden"><span style="display: block; height: 12px; width: {{st.pct}}; border-radius: 6px; background: #3FD15E"></span></span>
+      </div>
+    </sc-for>
+    <span aria-hidden="true" style="position: absolute; right: 4px; top: 24px; width: 4px; height: 110px; border-radius: 2px; background: #8E8DAB"></span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const raw = [['HP', 45], ['ATK', 49], ['DEF', 49], ['SP. ATK', 65], ['SP. DEF', 65], ['SPEED', 45]];
+    return { stats: raw.map(([label, value]) => ({ label, value, pct: (value / 255 * 100).toFixed(1) + '%' })) };
+  }
+}
+</script>
+</body>
+</html>

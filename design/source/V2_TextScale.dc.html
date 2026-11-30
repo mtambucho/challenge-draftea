@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Text scale 200%</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 390px; min-height: 1360px; display: flex; flex-direction: column; background: #0B0B12; color: #F4F3FF; font-family: Inter, system-ui, sans-serif">
+  <header style="padding: 40px 16px 16px">
+    <span style="display: inline-flex; align-items: center; min-height: 44px; padding: 4px 16px; box-sizing: border-box; border-radius: 22px; background: #1C1C2A; color: #C6F432; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: 0.04em">NATIONAL INDEX</span>
+    <h1 style="margin: 12px 0 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 64px; line-height: 68px; letter-spacing: -0.03em">Pokédex</h1>
+  </header>
+
+  <a href="V2_Detail.dc.html" style="position: relative; display: block; margin: 0 16px; min-height: 300px; border-radius: 24px; overflow: hidden; background: linear-gradient(160deg, rgba(255,107,87,0.26) 0%, #14141F 64%); border: 1px solid rgba(255,255,255,0.06); text-decoration: none; color: #F4F3FF">
+    <span aria-hidden="true" style="position: absolute; left: 12px; top: -10px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 180px; line-height: 1; letter-spacing: -0.05em; color: rgba(255,107,87,0.2)">001</span>
+    <svg aria-hidden="true" width="96" height="114" viewBox="0 0 16 19" shape-rendering="crispEdges" style="position: absolute; left: 50%; top: 24px; margin-left: -48px"><rect x="4" y="0" width="8" height="19" fill="#0B0B12"/><rect x="1" y="5" width="14" height="10" fill="#0B0B12"/><rect x="0" y="8" width="16" height="6" fill="#0B0B12"/><rect x="5" y="1" width="6" height="17" fill="#F1ECDD"/><rect x="2" y="5" width="12" height="10" fill="#F1ECDD"/><rect x="1" y="8" width="14" height="6" fill="#F1ECDD"/><rect x="3" y="3" width="10" height="3" fill="#F1ECDD"/><rect x="2" y="8" width="3" height="3" fill="#FF6B57"/><rect x="9" y="4" width="3" height="3" fill="#FF6B57"/><rect x="10" y="11" width="3" height="3" fill="#FF6B57"/></svg>
+    <span style="position: relative; display: flex; flex-direction: column; padding: 160px 20px 20px">
+      <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 24px; line-height: 30px; color: #FF6B57">#001</span>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 34px; line-height: 40px">Bulbasaur</span>
+    </span>
+  </a>
+
+  <div style="margin: 24px 16px 0; padding-top: 12px; border-top: 2px dashed #FF6FC8; font-size: 12px; line-height: 16px; color: #FF6FC8">Grid drops to 1 column when textScaler &gt; 1.5 · detail switches to stacked stats · display sizes use non-linear scaling (40 → 56)</div>
+
+  <div style="display: flex; flex-direction: column; padding: 16px 16px 40px">
+    <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 28px; line-height: 34px; color: #3FD15E">#001</span>
+    <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 56px; line-height: 62px; letter-spacing: -0.03em">Bulbasaur</h2>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px">
+      <span style="display: inline-flex; align-items: center; min-height: 56px; padding: 8px 22px; box-sizing: border-box; border-radius: 28px; background: #3FD15E; color: #0B0B12; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 28px; line-height: 36px">Grass</span>
+      <span style="display: inline-flex; align-items: center; min-height: 56px; padding: 8px 22px; box-sizing: border-box; border-radius: 28px; background: #BD55EA; color: #0B0B12; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 28px; line-height: 36px">Poison</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 24px">
+      <div style="padding: 16px 20px; border-radius: 24px; background: #1C1C2A"><span style="display: block; font-size: 24px; line-height: 32px; font-weight: 600; color: #8E8DAB">HEIGHT</span><span style="display: block; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 48px; line-height: 56px">0.7<span style="font-size: 30px; color: #ABAAC8"> m</span></span></div>
+      <div style="padding: 16px 20px; border-radius: 24px; background: #1C1C2A"><span style="display: block; font-size: 24px; line-height: 32px; font-weight: 600; color: #8E8DAB">WEIGHT</span><span style="display: block; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 48px; line-height: 56px">6.9<span style="font-size: 30px; color: #ABAAC8"> kg</span></span></div>
+    </div>
+    <sc-for list="{{stats}}" as="s" hint-placeholder-count="3">
+      <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 20px">
+        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
+          <span style="font-size: 24px; line-height: 32px; font-weight: 600; color: #ABAAC8">{{s.label}}</span>
+          <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 36px; line-height: 42px">{{s.value}}</span>
+        </div>
+        <span style="height: 14px; border-radius: 7px; background: #272739; overflow: hidden"><span style="display: block; height: 14px; width: {{s.pct}}; border-radius: 7px; background: #3FD15E"></span></span>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1360}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { stats: [['HP', 45], ['ATTACK', 49], ['SP. ATK', 65]].map(([label, value]) => ({ label, value, pct: (value / 255 * 100).toFixed(1) + '%' })) };
+  }
+}
+</script>
+</body>
+</html>

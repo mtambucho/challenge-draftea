@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Desktop A — grid + detail pane</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 1440px; height: 900px; overflow: hidden; display: flex; flex-direction: column; background: #0B0B12; color: #F4F3FF; font-family: Inter, system-ui, sans-serif">
+  <header style="display: flex; align-items: center; justify-content: space-between; height: 80px; padding: 0 24px 0 32px; flex: none">
+    <div style="display: flex; align-items: baseline; gap: 14px">
+      <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 32px; line-height: 36px; letter-spacing: -0.03em">Pokédex</h1>
+      <span style="display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 12px; background: #1C1C2A; color: #C6F432; font-size: 12px; font-weight: 600; letter-spacing: 0.06em">NATIONAL INDEX</span>
+    </div>
+    <button style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px 0 16px; border: 1px solid #272739; border-radius: 24px; background: #14141F; color: #F4F3FF; font: 600 15px/20px 'Space Grotesk', sans-serif">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+      Refresh
+    </button>
+  </header>
+
+  <div style="flex: 1; min-height: 0; display: flex">
+    <nav aria-label="Pokémon" style="position: relative; width: 640px; flex: none; padding: 8px 24px 0 32px; box-sizing: border-box; overflow: hidden">
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+        <sc-for list="{{items}}" as="item" hint-placeholder-count="12">
+          <dc-import name="V2_Card" num="{{item.num}}" label="{{item.name}}" state="{{item.state}}" w="184" h="220" hint-size="184px,220px"></dc-import>
+        </sc-for>
+      </div>
+      <span aria-hidden="true" style="position: absolute; right: 6px; top: 8px; width: 6px; height: 180px; border-radius: 3px; background: #8E8DAB"></span>
+    </nav>
+
+    <sc-if value="{{hasSelection}}" hint-placeholder-val="{{ true }}">
+      <main style="position: relative; flex: 1; min-width: 0; margin: 0 24px 24px 0; border-radius: 32px; overflow: hidden; background: #14141F; display: flex; flex-direction: column">
+        <div style="position: relative; height: 290px; flex: none; overflow: hidden; background: linear-gradient(135deg, #3FD15E 0%, #23843B 55%, #123D1E 100%)">
+          <span aria-hidden="true" style="position: absolute; right: -16px; top: 20px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 260px; line-height: 1; letter-spacing: -0.06em; color: rgba(11,11,18,0.16)">001</span>
+        </div>
+        <svg role="img" aria-label="Bulbasaur official artwork" width="230" height="276" viewBox="0 0 200 240" style="position: absolute; z-index: 2; left: 48px; top: 40px">
+          <ellipse cx="100" cy="232" rx="70" ry="8" fill="rgba(0,0,0,0.35)"/>
+          <path d="M100 8C150 8 186 92 186 148c0 52-38 84-86 84s-86-32-86-84C14 92 50 8 100 8z" fill="#F1ECDD" stroke="#0B0B12" stroke-width="5"/>
+          <circle cx="132" cy="96" r="20" fill="#3FD15E"/><circle cx="62" cy="150" r="24" fill="#3FD15E"/><circle cx="140" cy="176" r="16" fill="#BD55EA"/><circle cx="96" cy="200" r="10" fill="#BD55EA"/>
+          <ellipse cx="66" cy="78" rx="10" ry="18" fill="#FFFFFF" transform="rotate(25 66 78)"/>
+        </svg>
+        <div style="position: relative; z-index: 1; flex: 1; margin-top: -32px; border-radius: 32px 32px 0 0; background: #14141F; padding: 32px 40px 32px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 40px">
+          <div style="display: flex; flex-direction: column; padding-top: 52px">
+            <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 16px; line-height: 20px; color: #3FD15E">#001</span>
+            <h2 style="margin: 2px 0 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 44px; line-height: 48px; letter-spacing: -0.03em">Bulbasaur</h2>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px">
+              <span style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border-radius: 18px; background: #3FD15E; color: #0B0B12; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px">Grass</span>
+              <span style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border-radius: 18px; background: #BD55EA; color: #0B0B12; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px">Poison</span>
+            </div>
+            <div style="display: flex; gap: 12px; margin-top: 20px">
+              <div style="flex: 1; padding: 14px 18px; border-radius: 24px; background: #1C1C2A"><span style="display: block; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #8E8DAB">HEIGHT</span><span style="display: block; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 32px; line-height: 38px">0.7<span style="font-size: 16px; color: #ABAAC8"> m</span></span></div>
+              <div style="flex: 1; padding: 14px 18px; border-radius: 24px; background: #1C1C2A"><span style="display: block; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #8E8DAB">WEIGHT</span><span style="display: block; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 32px; line-height: 38px">6.9<span style="font-size: 16px; color: #ABAAC8"> kg</span></span></div>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column">
+            <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px">
+              <h3 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px; line-height: 28px">Base stats</h3>
+              <span style="font-size: 13px; color: #ABAAC8">Total <b style="font-family: 'Space Grotesk', sans-serif; font-size: 16px; color: #F4F3FF">318</b></span>
+            </div>
+            <sc-for list="{{stats}}" as="st" hint-placeholder-count="6">
+              <div style="display: flex; align-items: center; gap: 12px; min-height: 36px">
+                <span style="width: 60px; flex: none; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: #ABAAC8">{{st.label}}</span>
+                <span style="width: 36px; flex: none; text-align: right; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; font-variant-numeric: tabular-nums">{{st.value}}</span>
+                <span style="flex: 1; height: 12px; border-radius: 6px; background: #272739; overflow: hidden"><span style="display: block; height: 12px; width: {{st.pct}}; border-radius: 6px; background: #3FD15E"></span></span>
+              </div>
+            </sc-for>
+            <h3 style="margin: 20px 0 10px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px; line-height: 28px">Abilities</h3>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+              <span style="display: inline-flex; align-items: center; min-height: 52px; padding: 0 20px; border-radius: 20px; background: #1C1C2A; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 16px">Overgrow</span>
+              <span style="display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 12px 0 20px; border-radius: 20px; background: #1C1C2A; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 16px">Chlorophyll <span style="display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 13px; border: 1px solid #8E8DAB; color: #ABAAC8; font-family: Inter, sans-serif; font-size: 12px; font-weight: 600">Hidden</span></span>
+            </div>
+          </div>
+        </div>
+      </main>
+    </sc-if>
+
+    <sc-if value="{{noSelection}}" hint-placeholder-val="{{ false }}">
+      <main style="flex: 1; margin: 0 24px 24px 0; border-radius: 32px; border: 2px dashed #272739; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center">
+        <span style="width: 124px; height: 124px; border-radius: 62px; background: rgba(198,244,50,0.08); display: flex; align-items: center; justify-content: center">
+          <span style="width: 76px; height: 76px; border-radius: 38px; background: #C6F432; color: #0B0B12; display: flex; align-items: center; justify-content: center">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+          </span>
+        </span>
+        <h2 style="margin: 8px 0 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 28px; line-height: 34px">Select a Pokémon</h2>
+        <p style="margin: 0; font-size: 15px; line-height: 22px; color: #ABAAC8">Pick any card to see its stats here.</p>
+      </main>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"selected":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const sel = this.props.selected ?? true;
+    const names = ['Bulbasaur','Ivysaur','Venusaur','Charmander','Charmeleon','Charizard','Squirtle','Wartortle','Blastoise','Caterpie','Metapod','Butterfree'];
+    const raw = [['HP', 45], ['ATK', 49], ['DEF', 49], ['SP. ATK', 65], ['SP. DEF', 65], ['SPEED', 45]];
+    return {
+      hasSelection: sel, noSelection: !sel,
+      items: names.map((n, i) => ({ name: n, num: i + 1, state: sel && i === 0 ? 'selected' : (i === 4 ? 'hover' : 'default') })),
+      stats: raw.map(([label, value]) => ({ label, value, pct: (value / 255 * 100).toFixed(1) + '%' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

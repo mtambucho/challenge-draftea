@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pokédex list — phone landscape</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="position: relative; width: 844px; height: 390px; overflow: hidden; display: flex; flex-direction: column; background: #0B0B12; color: #F4F3FF; font-family: Inter, system-ui, sans-serif">
+  <div aria-hidden="true" style="position: absolute; z-index: 2; left: 0; top: 0; bottom: 0; width: 48px; background: repeating-linear-gradient(135deg, rgba(255,111,200,0.12) 0 6px, transparent 6px 12px); display: flex; align-items: center; justify-content: center">
+    <span style="width: 14px; height: 30px; border-radius: 7px; background: #000"></span>
+  </div>
+  <header style="display: flex; align-items: center; height: 60px; padding: 0 20px 0 64px; flex: none; border-bottom: 1px solid #272739">
+    <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 24px; line-height: 28px; letter-spacing: -0.02em">Pokédex</h1>
+  </header>
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 12px 16px 0 64px">
+    <sc-for list="{{items}}" as="item" hint-placeholder-count="8">
+      <dc-import name="V2_Card" num="{{item.num}}" label="{{item.name}}" w="182" h="212" hint-size="182px,212px"></dc-import>
+    </sc-for>
+  </div>
+  <span aria-hidden="true" style="position: absolute; right: 3px; top: 66px; width: 4px; height: 60px; border-radius: 2px; background: #8E8DAB"></span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const names = ['Bulbasaur','Ivysaur','Venusaur','Charmander','Charmeleon','Charizard','Squirtle','Wartortle'];
+    return { items: names.map((n, i) => ({ name: n, num: i + 1 })) };
+  }
+}
+</script>
+</body>
+</html>

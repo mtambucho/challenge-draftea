@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pokémon detail — phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="position: relative; width: 390px; min-height: 844px; display: flex; flex-direction: column; background: #0B0B12; color: #F4F3FF; font-family: Inter, system-ui, sans-serif; overflow: hidden">
+
+  <a href="V2_List.dc.html" aria-label="Back" style="position: absolute; z-index: 3; left: 12px; top: 28px; width: 48px; height: 48px; border-radius: 24px; background: rgba(11,11,18,0.32); color: #F4F3FF; display: flex; align-items: center; justify-content: center">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+  </a>
+
+  <sc-if value="{{showData}}" hint-placeholder-val="{{ true }}">
+    <div style="position: relative; height: 360px; flex: none; overflow: hidden; background: linear-gradient(180deg, #3FD15E 0%, #23843B 62%, #123D1E 100%)">
+      <span aria-hidden="true" style="position: absolute; right: -18px; top: 52px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 188px; line-height: 1; letter-spacing: -0.06em; color: rgba(11,11,18,0.16); font-variant-numeric: tabular-nums">001</span>
+      <span aria-hidden="true" style="position: absolute; left: -60px; bottom: -120px; width: 320px; height: 320px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 70%)"></span>
+    </div>
+    <sc-if value="{{imageOk}}" hint-placeholder-val="{{ true }}">
+      <svg role="img" aria-label="Bulbasaur official artwork" width="230" height="276" viewBox="0 0 200 240" style="position: absolute; z-index: 2; left: 80px; top: 116px">
+        <ellipse cx="100" cy="232" rx="70" ry="8" fill="rgba(0,0,0,0.35)"/>
+        <path d="M100 8C150 8 186 92 186 148c0 52-38 84-86 84s-86-32-86-84C14 92 50 8 100 8z" fill="#F1ECDD" stroke="#0B0B12" stroke-width="5"/>
+        <circle cx="132" cy="96" r="20" fill="#3FD15E"/><circle cx="62" cy="150" r="24" fill="#3FD15E"/><circle cx="140" cy="176" r="16" fill="#BD55EA"/><circle cx="96" cy="200" r="10" fill="#BD55EA"/>
+        <ellipse cx="66" cy="78" rx="10" ry="18" fill="#FFFFFF" transform="rotate(25 66 78)"/>
+      </svg>
+    </sc-if>
+    <sc-if value="{{imageFailed}}" hint-placeholder-val="{{ false }}">
+      <div style="position: absolute; z-index: 2; left: 95px; top: 130px; width: 200px; display: flex; flex-direction: column; align-items: center; gap: 12px">
+        <span style="width: 168px; height: 168px; border-radius: 84px; background: rgba(11,11,18,0.30); border: 2px dashed rgba(244,243,255,0.5); color: #F4F3FF; display: flex; align-items: center; justify-content: center">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 21.9l-8.49-8.49-9.82-9.82L2.1 2.1.69 3.51 3 5.83V19c0 1.1.9 2 2 2h13.17l2.31 2.31 1.42-1.41zM5 19V7.83l6.84 6.84-.84 1.05L9 13l-3 4h8.17l2 2H5zM7.83 5l-2-2H19c1.1 0 2 .9 2 2v13.17l-2-2V5H7.83z"/></svg>
+        </span>
+        <span style="padding: 4px 12px; border-radius: 12px; background: rgba(11,11,18,0.72); font-size: 13px; line-height: 18px; font-weight: 600">Artwork unavailable</span>
+      </div>
+    </sc-if>
+
+    <div style="position: relative; z-index: 1; margin-top: -32px; border-radius: 32px 32px 0 0; background: #14141F; padding: 64px 20px 40px; display: flex; flex-direction: column">
+      <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 16px; line-height: 20px; color: #3FD15E; font-variant-numeric: tabular-nums">#001</span>
+      <h1 style="margin: 2px 0 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 40px; line-height: 44px; letter-spacing: -0.03em">Bulbasaur</h1>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px">
+        <span style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border-radius: 18px; background: #3FD15E; color: #0B0B12; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px; line-height: 20px">Grass</span>
+        <span style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border-radius: 18px; background: #BD55EA; color: #0B0B12; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px; line-height: 20px">Poison</span>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px">
+        <div style="flex: 1 1 140px; padding: 16px 20px; border-radius: 24px; background: #1C1C2A">
+          <span style="display: block; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #8E8DAB">HEIGHT</span>
+          <span style="display: block; margin-top: 4px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 34px; line-height: 40px; font-variant-numeric: tabular-nums">0.7<span style="font-size: 17px; font-weight: 600; color: #ABAAC8"> m</span></span>
+        </div>
+        <div style="flex: 1 1 140px; padding: 16px 20px; border-radius: 24px; background: #1C1C2A">
+          <span style="display: block; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #8E8DAB">WEIGHT</span>
+          <span style="display: block; margin-top: 4px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 34px; line-height: 40px; font-variant-numeric: tabular-nums">6.9<span style="font-size: 17px; font-weight: 600; color: #ABAAC8"> kg</span></span>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: baseline; justify-content: space-between; margin: 32px 0 12px">
+        <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px; line-height: 28px">Base stats</h2>
+        <span style="font-size: 13px; line-height: 18px; color: #ABAAC8">Total <b style="font-family: 'Space Grotesk', sans-serif; font-size: 16px; color: #F4F3FF; font-variant-numeric: tabular-nums">318</b></span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <sc-for list="{{stats}}" as="st" hint-placeholder-count="6">
+          <div style="display: flex; align-items: center; gap: 12px; min-height: 36px">
+            <span style="width: 60px; flex: none; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; color: #ABAAC8">{{st.label}}</span>
+            <span style="width: 36px; flex: none; text-align: right; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; line-height: 24px; font-variant-numeric: tabular-nums">{{st.value}}</span>
+            <span role="meter" aria-label="{{st.label}}" aria-valuemin="0" aria-valuemax="255" aria-valuenow="{{st.value}}" style="flex: 1; height: 12px; border-radius: 6px; background: #272739; overflow: hidden">
+              <span style="display: block; height: 12px; width: {{st.pct}}; border-radius: 6px; background: #3FD15E"></span>
+            </span>
+          </div>
+        </sc-for>
+      </div>
+
+      <h2 style="margin: 32px 0 12px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px; line-height: 28px">Abilities</h2>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; align-items: center; min-height: 60px; padding: 8px 20px; box-sizing: border-box; border-radius: 20px; background: #1C1C2A; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 17px; line-height: 22px">Overgrow</div>
+        <div style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px 8px 20px; box-sizing: border-box; border-radius: 20px; background: #1C1C2A">
+          <span style="flex: 1; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 17px; line-height: 22px">Chlorophyll</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 12px 0 10px; border-radius: 14px; border: 1px solid #8E8DAB; color: #ABAAC8; font-size: 12px; line-height: 16px; font-weight: 600">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46A11.804 11.804 0 0 0 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2z"/></svg>
+            Hidden
+          </span>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showSkeleton}}" hint-placeholder-val="{{ false }}">
+    <div aria-busy="true" aria-label="Loading Pokémon" style="display: flex; flex-direction: column">
+      <div style="position: relative; height: 360px; background: linear-gradient(180deg, #272739 0%, #14141F 100%)">
+        <span style="position: absolute; left: 95px; top: 110px; width: 200px; height: 200px; border-radius: 100px; background: #1C1C2A"></span>
+        <span style="position: absolute; inset: 0; background: linear-gradient(105deg, rgba(255,255,255,0) 30%, rgba(255,255,255,0.06) 48%, rgba(255,255,255,0) 66%)"></span>
+      </div>
+      <div style="position: relative; margin-top: -32px; height: 520px; border-radius: 32px 32px 0 0; background: #14141F; padding: 64px 20px 0; display: flex; flex-direction: column; gap: 12px; overflow: hidden">
+        <span style="width: 52px; height: 14px; border-radius: 7px; background: #1C1C2A"></span>
+        <span style="width: 220px; height: 36px; border-radius: 12px; background: #1C1C2A"></span>
+        <span style="display: flex; gap: 8px"><span style="width: 76px; height: 36px; border-radius: 18px; background: #1C1C2A"></span><span style="width: 84px; height: 36px; border-radius: 18px; background: #1C1C2A"></span></span>
+        <span style="display: flex; gap: 12px; margin-top: 12px"><span style="flex: 1; height: 88px; border-radius: 24px; background: #1C1C2A"></span><span style="flex: 1; height: 88px; border-radius: 24px; background: #1C1C2A"></span></span>
+        <sc-for list="{{stats}}" as="st" hint-placeholder-count="6">
+          <span style="display: flex; gap: 12px; align-items: center; height: 30px"><span style="width: 96px; height: 14px; border-radius: 7px; background: #1C1C2A"></span><span style="flex: 1; height: 12px; border-radius: 6px; background: #1C1C2A"></span></span>
+        </sc-for>
+        <span style="position: absolute; inset: 0; background: linear-gradient(105deg, rgba(255,255,255,0) 30%, rgba(255,255,255,0.05) 48%, rgba(255,255,255,0) 66%)"></span>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showMessage}}" hint-placeholder-val="{{ false }}">
+    <div style="height: 844px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 0 32px 40px; box-sizing: border-box; text-align: center; background: radial-gradient(90% 50% at 50% 30%, {{glow}} 0%, rgba(11,11,18,0) 100%)">
+      <span style="width: 176px; height: 176px; border-radius: 88px; background: {{ring1}}; display: flex; align-items: center; justify-content: center; margin-bottom: 16px">
+        <span style="width: 124px; height: 124px; border-radius: 62px; background: {{ring2}}; display: flex; align-items: center; justify-content: center">
+          <span style="width: 80px; height: 80px; border-radius: 40px; background: {{msgColor}}; color: #0B0B12; display: flex; align-items: center; justify-content: center">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="{{msgIcon}}"/></svg>
+          </span>
+        </span>
+      </span>
+      <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 28px; line-height: 34px; letter-spacing: -0.02em">{{msgTitle}}</h2>
+      <p style="margin: 0; max-width: 290px; font-size: 15px; line-height: 22px; color: #ABAAC8">{{msgBody}}</p>
+      <button style="display: flex; align-items: center; gap: 8px; height: 52px; margin-top: 16px; padding: 0 28px 0 22px; border: 0; border-radius: 26px; background: #C6F432; color: #0B0B12; font: 700 16px/20px 'Space Grotesk', sans-serif">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+        Retry
+      </button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showFold}}" hint-placeholder-val="{{ false }}">
+    <div aria-hidden="true" style="position: absolute; z-index: 4; top: 844px; left: 0; right: 0; border-top: 2px dashed #FF6FC8">
+      <span style="position: absolute; right: 6px; top: -22px; padding: 0 6px; border-radius: 4px; background: #0B0B12; font-size: 11px; line-height: 18px; color: #FF6FC8">844 fold · sheet scrolls</span>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"variant":{"editor":"enum","options":["default","loading","error","offline","imageError"],"default":"default"},"$preview":{"width":390,"height":1160}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const v = this.props.variant ?? 'default';
+    const raw = [['HP', 45], ['ATK', 49], ['DEF', 49], ['SP. ATK', 65], ['SP. DEF', 65], ['SPEED', 45]];
+    const stats = raw.map(([label, value]) => ({ label, value, pct: (value / 255 * 100).toFixed(1) + '%' }));
+    const ICON = {
+      error: 'M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z',
+      offline: 'M19.35 10.04A7.49 7.49 0 0 0 12 4c-1.48 0-2.85.43-4.01 1.17l1.46 1.46A5.497 5.497 0 0 1 17.5 11.5v.5H19c1.66 0 3 1.34 3 3 0 1.13-.64 2.11-1.56 2.62l1.45 1.45C23.16 18.16 24 16.68 24 15c0-2.64-2.05-4.78-4.65-4.96zM3 5.27l2.75 2.74C2.56 8.15 0 10.77 0 14c0 3.31 2.69 6 6 6h11.73l2 2L21 20.73 4.27 4 3 5.27zM7.73 10l8 8H6c-2.21 0-4-1.79-4-4s1.79-4 4-4h1.73z'
+    };
+    const MSG = {
+      error: { t: 'This one got away', b: "We couldn't load this Pokémon. Try again in a moment.", c: [255, 107, 87], i: ICON.error },
+      offline: { t: 'Not in your saved Pokédex', b: "You're offline and this Pokémon isn't saved on this device. Connect to see it.", c: [69, 181, 255], i: ICON.offline }
+    };
+    const m = MSG[v] || MSG.error;
+    const rgba = (a) => 'rgba(' + m.c.join(',') + ',' + a + ')';
+    return {
+      stats,
+      showData: v === 'default' || v === 'imageError',
+      imageOk: v !== 'imageError',
+      imageFailed: v === 'imageError',
+      showSkeleton: v === 'loading',
+      showMessage: !!MSG[v],
+      showFold: v === 'default',
+      msgTitle: m.t, msgBody: m.b, msgIcon: m.i,
+      msgColor: rgba(1), ring1: rgba(0.06), ring2: rgba(0.12), glow: rgba(0.10)
+    };
+  }
+}
+</script>
+</body>
+</html>
