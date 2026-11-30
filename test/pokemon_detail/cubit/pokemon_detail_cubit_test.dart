@@ -149,6 +149,23 @@ void main() {
         completer.complete(Fetched(detail));
         await load;
       });
+      test('does not emit after closing while it asks the network '
+          'state', () async {
+        final offline = Completer<bool>();
+        when(() => repository.fetchPokemon(25))
+            .thenThrow(const PokemonNoResponseException());
+        when(() => networkStatus.isOffline()).thenAnswer((_) => offline.future);
+        final cubit = build();
+        final states = <PokemonDetailState>[];
+        final subscription = cubit.stream.listen(states.add);
+        final load = cubit.load();
+        await Future<void>.delayed(Duration.zero);
+        await cubit.close();
+        offline.complete(true);
+        await load;
+        await subscription.cancel();
+        expect(states, [const PokemonDetailLoading()]);
+      });
     });
     group('retry', () {
       blocTest<PokemonDetailCubit, PokemonDetailState>(
