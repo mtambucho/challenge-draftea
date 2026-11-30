@@ -33,6 +33,8 @@ Este límite no lo impone el compilador (D1): se revisa acá.
 - [ ] Caché: una respuesta inválida no pisa un dato válido; una falla de escritura no impide mostrar el dato remoto; un 404 gana sobre el dato guardado.
 - [ ] El final del listado sale de `next == null`, nunca de una página que falta en la caché.
 - [ ] Ningún texto afirma "Offline".
+- [ ] Hay una sola instancia del Cubit del listado, creada por encima del router; su Page no crea otra.
+- [ ] "Not found" no ofrece reintento; los errores recuperables sí.
 - [ ] El id sale de la `url` del ítem, no de su posición.
 - [ ] No hay un request de detalle por ítem del listado.
 
