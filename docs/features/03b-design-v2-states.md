@@ -19,7 +19,7 @@ El diseño v2 estaba sin commitear en `main` y viaja en esta rama.
 
 | Verificación | Resultado |
 |---|---|
-| `make check` | Pasa: formato, análisis sin observaciones; app 178 tests (antes 117), cliente 71, repositorio 17 |
+| `make check` | Pasa: formato, análisis sin observaciones; app 183 tests tras la revisión (antes 117), cliente 71, repositorio 17 |
 | `fvm flutter build web --release` | Compila, incluido el dry run de Wasm |
 | `fvm flutter build apk --release` | Compila: APK de 51,1 MB (antes 50,9), con `connectivity_plus`; la misma advertencia de fuente Cupertino, sin error |
 | Mutación: sin el chequeo de generación después de clasificar | Falla el test "drops a next-page failure still being classified…"; código restaurado |
@@ -40,6 +40,18 @@ Capturas en `build/qa/design-v2/` (ignorado por git).
 
 - **Ubicaciones del banner en landscape y escritorio:** llegan con los layouts de la entrega 4. La variante A de escritorio no se implementa (D10).
 - **Animaciones** (hero, sheet, shimmer, presión, hover, header, barras): son de la entrega 5 y usan `AppMotion.resolve`. Hoy la app no tiene animaciones propias. Los spinners de progreso siguen girando con "reducir movimiento" porque informan estado, igual que en el sistema.
+
+## Revisión del PR
+
+Un agente independiente, de solo lectura, revisó el PR #6 con el skill `pr-review`. No encontró nada bloqueante. Se corrigió:
+
+- **La transición de página cambiaba la duración normal:** el envoltorio de "reducir movimiento" no pasaba las duraciones del builder de cada plataforma, y toda navegación tardaba 300 ms (iOS usa 500). Ahora pasa duraciones y transición delegada. Con "reducir movimiento", el gesto de volver de iOS sigue funcionando, pero la página no sigue al dedo: se va al soltar.
+- **El botón de refresh tenía dos nodos para el lector de pantalla** y el botón quedaba sin nombre. Ahora el nombre ("Refresh" o "Refreshing") está en el nodo del botón.
+- **Tests que faltaban:** falla de primera página que se descarta por un refresh mientras se clasifica; detalle cerrado durante la clasificación; duraciones de la transición por plataforma. Se confirmó que cada test falla si se deshace su corrección.
+- **`NetworkStatus`:** una lista vacía del plugin o una consulta de más de 2 s se toman como "hay red", para no decir "offline" sin que el sistema lo informe.
+- `StatBar` y el contenido del detalle usan `AppBreakpoints.largeTextScale` en vez de repetir 1,5.
+
+Se dejó como está: el alto mínimo de la celda con texto grande a una columna (unos 438 dp, por la proporción de la card; ya estaba antes), los hijos de la grilla cuentan filas para el lector de pantalla, y el snackbar de un refresh lanzado en Web puede verse sobre el detalle si se abrió mientras tanto (es no bloqueante).
 
 ## Esfuerzo real
 
