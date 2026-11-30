@@ -50,7 +50,8 @@ Dependencias en un solo sentido: vista → Cubit → repositorio → clientes.
 **Cubit**
 
 - Estados inmutables con `Equatable`; `sealed class` cuando cada estado lleva datos distintos.
-- Page/View: la Page provee el Cubit, la View lo consume.
+- Page/View: la Page provee el Cubit y la View lo consume.
+- **Excepción:** el Cubit del listado se crea una sola vez por encima del router, para que el listado conserve sus ítems al navegar (spec, F2). Su Page consume esa instancia; no crea otra.
 - Los Cubits emiten estados, nunca textos.
 - El estado efímero de interfaz (scroll, foco, hover, animaciones) queda en el widget.
 
