@@ -36,6 +36,11 @@ abstract final class AppTheme {
         bodyColor: palette.text,
         displayColor: palette.text,
       ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: palette.surface3,
+        contentTextStyle: AppTextStyle.body.copyWith(color: palette.text),
+        behavior: SnackBarBehavior.floating,
+      ),
       extensions: [palette],
     );
   }
@@ -51,8 +56,10 @@ abstract final class AppTheme {
     titleMedium: AppTextStyle.barValue,
     titleSmall: AppTextStyle.cardName,
     labelLarge: AppTextStyle.button,
-    bodyLarge: AppTextStyle.body,
+    bodyLarge: AppTextStyle.bodyStrong,
     bodyMedium: AppTextStyle.body,
+    bodySmall: AppTextStyle.caption,
     labelMedium: AppTextStyle.label,
+    labelSmall: AppTextStyle.cardNumber,
   );
 }
