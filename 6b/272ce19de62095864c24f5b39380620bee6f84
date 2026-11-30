@@ -1,0 +1,41 @@
+test/pokemon_detail/cubit/pokemon_detail_cubit_test.dart
+  80aedb6b110f2363 108-127
+lib/pokemon_detail/view/widgets/pokemon_detail_content.dart
+  80aedb6b110f2363 66-67
+test/design_system/app_motion_test.dart
+  80aedb6b110f2363 110,118,123-138
+lib/design_system/components/stat_bar.dart
+  80aedb6b110f2363 20-22
+test/pokedex/cubit/pokedex_cubit_test.dart
+  80aedb6b110f2363 141-162
+lib/design_system/theme/reduced_motion_page_transitions_builder.dart
+  80aedb6b110f2363 9-11,17-41
+test/app/network_status_test.dart
+  80aedb6b110f2363 1-2,30-31,33-43
+lib/app/network_status.dart
+  80aedb6b110f2363 21-24,27-28,34-37
+lib/pokedex/view/widgets/pokedex_header.dart
+  80aedb6b110f2363 113-123
+test/pokedex/view/pokedex_view_test.dart
+  80aedb6b110f2363 344-353,388-396
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "6b272ce19de62095864c24f5b39380620bee6f84",
+  "prompts": {
+    "80aedb6b110f2363": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8d3324ca-7745-4b7a-9d91-2472424866b1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 149,
+      "total_deletions": 20,
+      "accepted_lines": 149,
+      "overriden_lines": 0
+    }
+  }
+}
