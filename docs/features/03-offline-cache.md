@@ -17,18 +17,18 @@
   - Dato vigente: no usa la red.
   - Dato vencido o ausente: va a la red con un timeout total de 10 s, que se suma a los de conexión y recepción del cliente.
   - Si la red falla sin respuesta, con un 5xx o con una respuesta inválida, devuelve el dato guardado aunque esté vencido. Otros 4xx no usan el dato guardado, como pide F3 literalmente.
-  - `forceRefresh` no lee la caché ni recurre a ella.
+  - `forceRefresh` va a la red aunque el dato esté vigente. Si falla, también devuelve el dato guardado marcado: con un listado en pantalla, el Cubit lo trata como refresh fallido y conserva el listado; sin listado, lo muestra con el aviso.
   - Un 404 del detalle borra la entrada y lanza "no encontrado".
   - Si la caché falla al leer, se trata como un dato ausente; si falla al escribir o borrar, se ignora.
   - El detalle se guarda como `fields` (`CacheMapping`), con los números leídos como `num`.
 - **`NetworkStatus`** (`lib/app/`, `connectivity_plus`; en Web, `navigator.onLine`). Los dos Cubits lo consultan solo después de una falla sin respuesta. Responde "offline" solo si el sistema no informa ninguna red; si no puede consultar, responde que hay red.
 - **Cubits:**
-  - Listado: `PokedexFailure.offline` y el aviso `PokedexSavedData` (`offline` / `couldNotUpdate`). Lo pone cualquier página guardada y lo quita un refresh exitoso.
+  - Listado: `PokedexFailure.offline` y el aviso `PokedexSavedData` (`offline` / `couldNotUpdate`). Lo pone cualquier página guardada y lo quita un refresh exitoso. Si llega una página de la red, "offline" pasa a "couldn't update".
   - Detalle: `PokemonDetailFailure` y `PokemonDetailSavedData`.
   - La generación del refresh se vuelve a comprobar después de consultar la red.
 - **Vistas:**
-  - Estados "No signal in the tall grass" y "Not in your saved Pokédex".
-  - `NoticeBanner` ámbar con "Offline — showing saved data" o "Showing saved data — couldn't update".
+  - Estados "No signal in the tall grass" y "Not in your saved Pokédex", con los textos, el ícono `cloud_off` y el color info del diseño.
+  - `NoticeBanner` ámbar, con las medidas del banner del diseño, con "Offline — showing saved data" o "Showing saved data — couldn't update".
   - "You're offline." al pie y en el aviso de refresh fallido.
 - **Imágenes mobile:** `CacheManager` con 2.000 archivos y 30 días para el sprite y el artwork; en Web, el del navegador (D6, D18).
 - **`main`:** abre la caché con `path_provider`, crea `NetworkStatus` y usa la caché en memoria si la base no abre (D26).
@@ -38,9 +38,9 @@
 
 | Verificación | Resultado |
 |---|---|
-| `make check` | Pasa: formato, análisis y tests (app 151, cliente 71, caché 33, repositorio 44) |
+| `make check` | Pasa: formato, análisis y tests (app 155, cliente 71, caché 33, repositorio 48) |
 | `fvm dart test -p chrome` en `pokemon_cache`, dart2js y dart2wasm | 31 en cada uno, 3 contra IndexedDB real. No está en `make check` |
-| Mutaciones en el repositorio y el Cubit | Fallan tests al cambiar `<` por `<=` en el TTL, al ignorar el futuro, al quitar el borrado por 404, al aceptar 4xx como respaldo, al quitar el timeout, al ignorar `forceRefresh` y al quitar la comprobación de generación después de consultar la red |
+| Mutaciones en el repositorio y el Cubit | Fallan tests al cambiar `<` por `<=` en el TTL, al ignorar el futuro, al quitar el borrado por 404, al aceptar 4xx como respaldo, al quitar el timeout, al ignorar `forceRefresh` y al quitar la comprobación de generación después de consultar la red, al aceptar cualquier falla como respaldo en el detalle y al emitir después de cerrar el detalle |
 | `flutter build web --release` y `build apk --release` | Compilan (APK de 51,7 MB) |
 | Chrome headless contra el build de release y la API real, por DevTools Protocol | Ver abajo |
 
@@ -51,7 +51,7 @@ En Chrome, con un perfil nuevo:
 3. Con `Date.now` adelantado 25 h y `pokeapi.co/api` bloqueado, con red: el listado y el 25 muestran el aviso "Showing saved data — couldn't update"; el 4, no visitado, muestra "Can't reach the server".
 4. Con el reloj adelantado y sin red, el 25 muestra "Offline — showing saved data".
 
-Las capturas se revisaron una por una.
+Las capturas se revisaron una por una. Se repitió todo después de las correcciones de la revisión, con un perfil nuevo.
 
 ## Qué no se verificó
 
@@ -62,10 +62,10 @@ Las capturas se revisaron una por una.
 
 - **D25:** `pokemon_cache` abre la base. **D26:** si no abre, la app usa la caché en memoria.
 - `Fetched<T>` en vez de agregar estado de caché a los modelos de dominio. Cambió la firma de `fetchPage` y `fetchPokemon`.
-- El aviso de dato guardado del listado queda hasta un refresh exitoso.
+- El aviso de dato guardado del listado queda hasta un refresh exitoso; "offline" pasa a "couldn't update" cuando vuelve a llegar una página de la red.
 - Respaldo solo ante 5xx entre los errores HTTP, como pide F3 literalmente: un 429 con un dato vencido muestra el error.
-- Textos de apoyo de los estados offline: el diseño solo define los títulos.
-- `crear-feature` decía "La app nunca afirma Offline". Se ajustó a D19.
+- `crear-feature`, `pokeapi` y `pr-review` decían que la app nunca afirma "Offline". Se ajustaron a D19.
+- "Can't reach the server" y los estados offline comparten ícono y color (los del diseño para offline); los distinguen el título y el texto.
 
 ## Revisión del PR (etapa 1)
 
@@ -77,10 +77,25 @@ Revisaron el PR un agente independiente con `pr-review` y una segunda revisión 
 - `clear` atómico;
 - los `ArgumentError` como `Future` fallido.
 
+## Revisión del PR (etapa 2)
+
+Un agente independiente con `pr-review`. Nada bloqueante. Se corrigió:
+
+- **Refresh durante la primera carga:** usaba `forceRefresh`, que no recurría al dato guardado. Con la red sin responder, mostraba "Can't reach the server" (o, sin red, "nothing saved yet") aunque había una página guardada. Ahora el repositorio también devuelve el dato guardado y el Cubit decide.
+- **"Offline — showing saved data" no se iba al volver la red:** ahora pasa a "couldn't update" cuando llega una página de la red.
+- **Tests faltantes del detalle:** respaldo ante 5xx y 4xx, lectura fallida de la caché y cierre mientras se consulta la red. Tres mutaciones que pasaban ahora fallan.
+- **Textos y estilo:** el diseño sí definía los textos de apoyo y el estilo de los estados offline y del banner (en `V2_List` y `V2_Detail`; los `V2_S_*` están vacíos). Se usan esos. Un token nuevo, `AppTextStyle.notice`.
+- **D19 en el código y los skills:** la documentación de `PokemonNoResponseException` y el checklist de `pr-review`.
+
+Se dejó como está:
+
+- dos comprobaciones de generación en `refresh` que hoy no se pueden alcanzar (el guard `isRefreshing` lo impide); quedan como defensa;
+- el commit `09be00f` reúne repositorio, Cubits y vistas: el cambio de firma del repositorio no compila sin adaptar los Cubits, y ya estaba publicado.
+
 ## Esfuerzo real
 
 | Tipo | Tiempo |
 |---|---|
-| Ejecución automática del agente | Etapa 1: unos 5 min (17:26 a 17:31), más la revisión (unos 3 min) y sus correcciones. Etapa 2: unos 20 min (19:10 a 19:30), incluidas compilaciones y la prueba en Chrome. Todo el 30/11/2026 |
+| Ejecución automática del agente | Etapa 1: unos 5 min (17:26 a 17:31), más la revisión (unos 3 min) y sus correcciones. Etapa 2: unos 20 min (19:10 a 19:30), incluidas compilaciones y la prueba en Chrome; más la revisión (unos 5 min) y sus correcciones (unos 15 min). Todo el 30/11/2026 |
 | Trabajo humano (revisión) | A completar por Martín |
 | Esperas | A completar |
