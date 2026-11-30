@@ -3,5 +3,77 @@
   "appTitle": "Pokédex",
   "@appTitle": {
     "description": "Name of the app and title of the list screen."
+  },
+  "pokedexBadge": "National index",
+  "@pokedexBadge": {
+    "description": "Badge above the list title. The widget shows it in upper case."
+  },
+  "refreshTooltip": "Refresh",
+  "@refreshTooltip": {
+    "description": "Tooltip and accessible name of the refresh button of the list (Web)."
+  },
+  "retryButton": "Retry",
+  "@retryButton": {
+    "description": "Button that repeats a request that failed."
+  },
+  "errorNoResponseTitle": "Can't reach the server",
+  "@errorNoResponseTitle": {
+    "description": "Title when no response arrived (connection error or timeout). Never claims the device is offline."
+  },
+  "errorNoResponseMessage": "Check your connection and try again.",
+  "@errorNoResponseMessage": {
+    "description": "Copy under errorNoResponseTitle."
+  },
+  "pokedexErrorTitle": "Our Pokédex took a tumble",
+  "@pokedexErrorTitle": {
+    "description": "Title of the list error when the server answered with an error or invalid data."
+  },
+  "pokedexErrorMessage": "Something broke on our side. Give it another go.",
+  "@pokedexErrorMessage": {
+    "description": "Copy under pokedexErrorTitle."
+  },
+  "pokedexEmptyTitle": "No Pokémon found",
+  "@pokedexEmptyTitle": {
+    "description": "Title of the empty list."
+  },
+  "pokedexEmptyMessage": "This patch of grass is empty. Refresh to check again.",
+  "@pokedexEmptyMessage": {
+    "description": "Copy under pokedexEmptyTitle."
+  },
+  "pokedexLoadingLabel": "Loading Pokémon",
+  "@pokedexLoadingLabel": {
+    "description": "Accessible label of the skeleton grid while the first page loads."
+  },
+  "pokedexLoadingMore": "Loading more…",
+  "@pokedexLoadingMore": {
+    "description": "Shown at the bottom of the list while the next page loads."
+  },
+  "pokedexLoadMoreErrorTitle": "Couldn't load more",
+  "@pokedexLoadMoreErrorTitle": {
+    "description": "Title of the notice at the bottom of the list when the next page failed."
+  },
+  "pokedexLoadMoreNoResponseMessage": "Can't reach the server.",
+  "@pokedexLoadMoreNoResponseMessage": {
+    "description": "Copy of the load-more notice when no response arrived."
+  },
+  "pokedexLoadMoreErrorMessage": "The next page didn't make it.",
+  "@pokedexLoadMoreErrorMessage": {
+    "description": "Copy of the load-more notice when the server answered with an error or invalid data."
+  },
+  "pokedexRefreshNoResponse": "Couldn't refresh: can't reach the server.",
+  "@pokedexRefreshNoResponse": {
+    "description": "Non-blocking notice when a refresh got no response. The list stays."
+  },
+  "pokedexRefreshError": "Couldn't refresh: the server returned an error.",
+  "@pokedexRefreshError": {
+    "description": "Non-blocking notice when a refresh got an error or invalid data. The list stays."
+  },
+  "pokemonCardLabel": "{name}, number {number}",
+  "@pokemonCardLabel": {
+    "description": "Accessible label of a list card.",
+    "placeholders": {
+      "name": { "type": "String", "example": "Pikachu" },
+      "number": { "type": "int", "example": "25" }
+    }
   }
 }

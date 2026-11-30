@@ -37,6 +37,7 @@ void main() {
       expect(palette.warningBg, hex(color['warningBg'] as String));
       expect(palette.error, hex(color['error'] as String));
       expect(palette.info, hex(color['info'] as String));
+      expect(palette.focusRing, hex(color['focusRing'] as String));
     });
 
     test('list tints match the design file, in order', () {

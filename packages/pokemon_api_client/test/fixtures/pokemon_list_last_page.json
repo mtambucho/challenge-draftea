@@ -1,0 +1,19 @@
+{
+  "count": 1351,
+  "next": null,
+  "previous": "https://pokeapi.co/api/v2/pokemon?offset=1280&limit=40",
+  "results": [
+    {
+      "name": "tatsugiri-stretchy-mega",
+      "url": "https://pokeapi.co/api/v2/pokemon/10324/"
+    },
+    {
+      "name": "baxcalibur-mega",
+      "url": "https://pokeapi.co/api/v2/pokemon/10325/"
+    },
+    {
+      "name": "meowstic-female-mega",
+      "url": "https://pokeapi.co/api/v2/pokemon/10326/"
+    }
+  ]
+}
