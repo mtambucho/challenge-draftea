@@ -61,13 +61,17 @@ class PokedexCubit extends Cubit<PokedexState> {
   ///
   /// With a list on screen, the list stays while the refresh runs, is
   /// replaced if it succeeds and is kept, with [PokedexState.refreshFailure],
-  /// if it fails. Without a list, it is a first load.
+  /// if it fails. Without a list, it is a first load that replaces the one
+  /// in flight, if any. Calls while a refresh runs are ignored.
   Future<void> refresh() async {
     if (state.isRefreshing) return;
     final generation = ++_generation;
 
     if (state.status != PokedexStatus.success) {
-      await _loadFirstPage(generation, forceRefresh: true);
+      // Marked as a refresh so repeated calls are ignored until it ends: a
+      // single refresh may replace the load in flight, but never pile up
+      // requests.
+      await _loadFirstPage(generation, forceRefresh: true, isRefreshing: true);
       return;
     }
 
@@ -106,8 +110,11 @@ class PokedexCubit extends Cubit<PokedexState> {
   Future<void> _loadFirstPage(
     int generation, {
     bool forceRefresh = false,
+    bool isRefreshing = false,
   }) async {
-    emit(const PokedexState(status: PokedexStatus.loading));
+    emit(
+      PokedexState(status: PokedexStatus.loading, isRefreshing: isRefreshing),
+    );
     try {
       final page = await _repository.fetchPage(
         offset: 0,
