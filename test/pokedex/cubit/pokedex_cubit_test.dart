@@ -466,9 +466,42 @@ void main() {
         },
         expect: () => [
           const PokedexState(status: PokedexStatus.loading),
+          const PokedexState(status: PokedexStatus.loading, isRefreshing: true),
           _loaded(refreshed.items),
         ],
       );
+
+      for (final seed in [
+        const PokedexState(status: PokedexStatus.loading),
+        const PokedexState(
+          status: PokedexStatus.failure,
+          failure: PokedexFailure.noResponse,
+        ),
+      ]) {
+        blocTest<PokedexCubit, PokedexState>(
+          'without a list (${seed.status.name}), ignores repeated refreshes',
+          setUp: () {
+            final completer = Completer<PokemonPage>();
+            answerAnyPage(() => completer.future);
+          },
+          build: build,
+          seed: () => seed,
+          act: (cubit) {
+            unawaited(cubit.refresh());
+            unawaited(cubit.refresh());
+            unawaited(cubit.refresh());
+          },
+          expect: () => [
+            const PokedexState(
+              status: PokedexStatus.loading,
+              isRefreshing: true,
+            ),
+          ],
+          verify: (_) =>
+              verify(() => repository.fetchPage(offset: 0, forceRefresh: true))
+                  .called(1),
+        );
+      }
 
       blocTest<PokedexCubit, PokedexState>(
         'is ignored while another refresh is in flight',
