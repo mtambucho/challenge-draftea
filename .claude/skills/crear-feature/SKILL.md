@@ -24,6 +24,7 @@ lib/<feature>/
 ```
 
 - **Page:** provee el Cubit. Sin layout.
+  - **Excepción: el listado.** Su Cubit se crea una sola vez por encima del router (spec, F2), para conservar los ítems al navegar. La Page del listado consume esa instancia y nunca crea otra con `BlocProvider(create: …)`.
 - **View:** consume el estado y compone widgets.
 - Un widget que sirve a más de una pantalla va a `lib/design_system/`.
 
@@ -49,12 +50,15 @@ Si falta un token, se agrega al sistema de diseño tomándolo de `design/tokens.
 
 ## 4. Estados
 
-Toda vista que carga datos resuelve, de forma explícita:
+Cada vista implementa los estados que el spec define para su feature, ni más ni menos. Los habituales:
 
 - cargando, con skeleton;
-- error, con el mensaje que corresponde al tipo de falla y un reintento;
-- vacío;
+- error **recuperable** (sin respuesta, o respuesta con error o inválida): el mensaje que corresponde al tipo de falla y un reintento;
+- recurso **inexistente** (404 en el detalle): "not found" con un enlace al listado y **sin** reintento, porque reintentar no cambia el resultado (spec, F2);
+- vacío, solo donde aplica: el listado lo tiene, el detalle no;
 - datos, y datos guardados que no se pudieron actualizar (aviso no bloqueante).
+
+Ante la duda, manda la lista de estados de la feature en el spec.
 
 Usar los componentes de estado del sistema de diseño.
 
@@ -96,7 +100,7 @@ Usar los componentes de estado del sistema de diseño.
 
 - [ ] ¿Algún color, tamaño de texto, espaciado o duración escrito a mano en una pantalla?
 - [ ] ¿Algún texto fijo fuera del ARB?
-- [ ] ¿Los cuatro estados resueltos?
+- [ ] ¿Están resueltos los estados que el spec define para esta feature?
 - [ ] ¿Se puede usar con teclado y con lector de pantalla?
 - [ ] ¿Funciona en los cuatro anchos y con texto al 200 %?
 - [ ] ¿`make check` pasa?
