@@ -1,37 +1,37 @@
+import 'dart:async';
+
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/l10n/l10n.dart';
+import 'package:pokedex/pokedex/pokedex.dart';
+import 'package:pokemon_repository/pokemon_repository.dart';
 
+/// The app. Expects a [PokemonRepository] above it (see `main`).
+///
+/// The [PokedexCubit] is created here, once and above [MaterialApp], so the
+/// list keeps its items across navigation (spec, F2). When the router
+/// arrives it stays above it. The list page consumes this instance.
 class App extends StatelessWidget {
   const new({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      onGenerateTitle: (context) => context.l10n.appTitle,
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.dark,
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: const _HomePlaceholder(),
-    );
-  }
-}
-
-/// Stands in for the list screen until the first feature lands.
-class _HomePlaceholder extends StatelessWidget {
-  const new();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: Text(
-            context.l10n.appTitle,
-            style: Theme.of(context).textTheme.displayMedium,
-          ),
-        ),
+    return BlocProvider(
+      create: (context) {
+        final cubit = PokedexCubit(
+          repository: context.read<PokemonRepository>(),
+        );
+        unawaited(cubit.load());
+        return cubit;
+      },
+      child: MaterialApp(
+        onGenerateTitle: (context) => context.l10n.appTitle,
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.dark,
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const PokedexPage(),
       ),
     );
   }
