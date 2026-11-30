@@ -48,6 +48,7 @@ Cuatro capas. Cada una depende solo de la que tiene debajo.
 - No hay capas que solo deleguen: no hay casos de uso ni interfaces con una única implementación.
 - **Estado (R7):** el estado de las features (datos, carga, errores, paginación) se maneja con Cubit. El estado efímero de la interfaz (posición de scroll, foco, hover, animaciones) queda local en los widgets.
 - **Inyección:** `main` abre la base local, crea los dos clientes y el repositorio, y lo expone con `RepositoryProvider`. Los Cubits reciben el repositorio por constructor.
+- **Estado de la red:** saber si el dispositivo tiene alguna red usa un plugin de Flutter (`connectivity_plus`), así que no vive en los paquetes. Un servicio chico de `lib/app/` lo envuelve; `main` lo crea y los Cubits lo reciben por constructor. Solo se consulta después de una falla sin respuesta, para elegir el mensaje (F3).
 - **Persistencia por plataforma:** abrir la base es lo único que cambia entre plataformas (archivo en mobile, IndexedDB en Web) y se hace en `main`. Los paquetes reciben la base ya abierta.
 - Los paquetes de datos y repositorio no dependen de Flutter. Eso no garantiza que funcionen en Web: se verifica corriendo la app en Chrome (sección 7).
 
@@ -66,8 +67,8 @@ Cada criterio se verifica con un test automático o con un paso de QA manual de 
 **Estados**
 
 - Cargando la primera página: skeletons.
-- Error sin datos que mostrar: mensaje y "Retry". El mensaje distingue "no se pudo conectar" de "el servidor respondió con error" (ver F3).
-- Vacío: "No Pokémon found".
+- Error sin datos que mostrar: mensaje y "Retry". El mensaje distingue "sin red", "no se pudo conectar" y "el servidor respondió con error" (ver F3).
+- Vacío: "No Pokémon found", con un texto que no depende del gesto ("Refresh to check again.").
 - Error al cargar una página siguiente: los ítems cargados se conservan y aparece un reintento al pie.
 
 **Paginación y concurrencia**
@@ -142,11 +143,13 @@ Reglas:
 - Solo una respuesta remota **válida** (HTTP 200 con la forma esperada) reemplaza la entrada guardada. Una falla de red o de validación conserva el último dato válido.
 - Si falla la escritura en la caché, la respuesta remota válida se muestra igual.
 - **Un 404 tiene precedencia sobre el dato guardado.** Si al actualizar un detalle vencido el servidor responde 404, se muestra "not found" y la entrada guardada se elimina. El dato guardado se usa como respaldo solo ante fallas de transporte, errores del servidor (5xx) y respuestas inválidas.
-- **Un error no implica falta de conexión.** La app no afirma "Offline". Distingue tres casos:
-  - no hubo respuesta (error de conexión o timeout): "Can't reach the server", con "Check your connection and try again.";
+- **La app dice "offline" solo cuando el sistema lo informa.** Si un pedido falla sin respuesta, se consulta el estado de la red del dispositivo (`connectivity_plus`; en Web, `navigator.onLine`). Una falla sin respuesta con red disponible no prueba falta de conexión: puede estar caído el servidor o haber un portal cautivo. Cuatro casos:
+  - sin respuesta y el sistema informa que no hay ninguna red (modo avión, WiFi y datos apagados): los estados "offline" del diseño ("No signal in the tall grass" en el listado, "Not in your saved Pokédex" en el detalle);
+  - sin respuesta con red disponible (error de conexión o timeout): "Can't reach the server", con "Check your connection and try again.";
   - el servidor respondió con error o con datos inválidos: los títulos del diseño ("Our Pokédex took a tumble" en el listado, "This one got away" en el detalle);
   - 404 en el detalle: "not found".
-- El aviso sobre datos guardados dice "Showing saved data — couldn't update".
+- El aviso sobre datos guardados dice "Offline — showing saved data" si el sistema informa que no hay red, y "Showing saved data — couldn't update" en cualquier otro caso.
+- El estado de la red no se usa para decidir si se intenta un pedido: solo para elegir el mensaje después de una falla. Se implementa en la entrega 3, junto con la caché.
 - Un cambio **incompatible** de esquema (por ejemplo, cambiar el tamaño de página) sube la versión y borra la caché al iniciar. Eso elimina todo lo disponible sin conexión hasta volver a visitarlo. Agregar un campo opcional con valor por defecto es compatible y no borra nada.
 - El refresh actualiza la primera página; las siguientes siguen la política normal y pueden venir de la caché si están vigentes.
 
@@ -209,31 +212,38 @@ Son verificaciones concretas. No se afirma conformidad completa con WCAG AA.
 - Los objetivos táctiles miden al menos 48 × 48 dp.
 - Con el texto del sistema al 200 %, listado y detalle no cortan ni superponen texto.
 - Los pares de color de texto usan los valores de `tokens.json`, que declara su contraste. Se comprueban tres pares con una herramienta externa: texto principal, texto secundario y texto sobre una pill de tipo.
-- Con "reducir movimiento" activo no corre ninguna animación propia de la app, si se agregó alguna (sección 5).
+- Con "reducir movimiento" activo no corre ninguna animación propia de la app (sección 5): el cambio es instantáneo.
 - Las listas construyen solo los ítems visibles. No se usa blur ni sombras grandes.
 - **Imágenes en mobile:** se decodifican al tamaño en que se muestran.
 - **Imágenes en Web:** ese ajuste de decodificación no aplica. La mitigación es el origen: el listado usa el sprite de 96 px, y el artwork grande se pide solo en el detalle.
 
-## 5. Pulido opcional
+## 5. Animaciones y pulido opcional
 
-Nada de esta sección es condición de terminado. Se hace con el tiempo disponible, una vez que las entregas 0 a 4 están completas y verificadas, y reservando antes el tiempo del README y del QA. Ningún ítem tiene prioridad sobre requisitos funcionales, pruebas, README o QA.
+### F7 — Animaciones (obligatorio)
 
-Se toman en este orden. Lo que no se llegue a hacer va a "Pendientes" del README.
+Las animaciones del diseño ([`V2_Motion`](../design/source/V2_Motion.dc.html) y `tokens.json → motion`) son parte del alcance obligatorio (D13). Se hacen en la entrega 5, después de las entregas 0 a 4 y antes del README y el QA.
+
+| # | Animación | Estimación |
+|---|---|---|
+| A1 | Transición `Hero` del sprite entre el listado y el detalle | 20 min |
+| A2 | Shimmer en los skeletons, con un solo controlador compartido | 15 min |
+| A3 | Presión y hover animados en las cards (escala y elevación) | 15 min |
+| A4 | Header "Pokédex" grande que colapsa al hacer scroll | 20 min |
+| A5 | Barras de stats que se llenan al entrar al detalle | 20 min |
+
+Los estados básicos de presión, hover y foco (cambio de color, borde y anillo) no dependen de esta sección: están en F4 y F5.
+
+### Pulido opcional
+
+Nada de esta subsección es condición de terminado. Se hace con el tiempo disponible, reservando antes el tiempo del README y del QA. Lo que no se llegue a hacer va a "Pendientes" del README.
 
 | # | Pulido | Estimación |
 |---|---|---|
-| P1 | Transición `Hero` del sprite entre el listado y el detalle | 20 min |
-| P2 | Shimmer en los skeletons, con un solo controlador compartido | 15 min |
 | P3 | CI en GitHub Actions: formato, análisis y tests de la app y de cada paquete | 15 min |
 | P4 | Offline completo en Web: service worker que guarde la aplicación y las imágenes, para poder reabrirla sin red. Si se hace, se actualizan F3 y D6 | 1 a 2 h, con riesgo |
-| P5 | Barras de stats que se llenan al entrar al detalle | 20 min |
-| P6 | Header "Pokédex" grande que colapsa al hacer scroll | 20 min |
-| P7 | Presión y hover animados en las cards (escala y elevación) | 15 min |
 | P8 | Test que falla si aparece un color literal en una pantalla, acotado a colores para evitar falsos positivos | 20 min |
 
-P1 y P2 son los primeros objetivos. Los estados básicos de presión, hover y foco no son pulido: están en F4 y F5.
-
-Criterios para cualquier animación que se agregue:
+Criterios para toda animación:
 
 - Solo se animan posición, escala y opacidad.
 - Las duraciones y curvas salen de los tokens.
@@ -251,13 +261,13 @@ Una rama y un PR por entrega. Cada entrega deja una nota breve en `docs/features
 | 2 | `feat/pokemon-detail` | F2 | 1,25 h |
 | 3 | `feat/offline-cache` | F3 | 1,5 h |
 | 4 | `feat/responsive-web` | F4 y F6 | 1,25 h |
-| 5 | `feat/polish` | Pulido opcional, lo que entre | según el tiempo disponible |
+| 5 | `feat/motion` | F7 (animaciones) y, con el tiempo disponible, el pulido opcional | 1,5 h, más el pulido |
 | 6 | `docs/readme-and-qa` | README y QA manual de la sección 7 | 1,25 h |
-| | | **Obligatorio** (entregas 0 a 4 y 6) | **8 h** |
+| | | **Obligatorio** (entregas 0 a 6, sin el pulido opcional) | **9,5 h** |
 
 **Timebox:** se respeta el máximo de un día de desarrollo efectivo indicado por el challenge. Las estimaciones son orientativas y no establecen un límite adicional de horas. Se registra el tiempo real dedicado. Se priorizan los requisitos funcionales, las pruebas y la documentación; el pulido visual se realiza con el tiempo disponible.
 
-**Orden:** las entregas 0 a 4 cubren todo lo que exige el enunciado y se verifican antes de cualquier pulido. La entrega 6 (README y QA) tiene su tiempo reservado: el pulido no lo consume.
+**Orden:** las entregas 0 a 4 cubren todo lo que exige el enunciado y se verifican antes de las animaciones. La entrega 6 (README y QA) tiene su tiempo reservado: ni las animaciones ni el pulido lo consumen.
 
 **Trabajo en paralelo:** las entregas dependen una de otra y cada una espera la revisión de Martín, así que van en secuencia. La única excepción prevista es el paquete de caché (entrega 3), que no toca la interfaz y puede avanzar mientras se revisa la entrega 2.
 
@@ -270,23 +280,24 @@ Una rama y un PR por entrega. Cada entrega deja una nota breve en `docs/features
 | # | Qué | Casos |
 |---|---|---|
 | 1 | Repositorio | Dato vigente (no usa la red); vencido con red (reemplaza); vencido sin red (devuelve el guardado y lo señala); ausente con y sin red; respuesta inválida (conserva el dato anterior); falla de escritura (devuelve igual el dato remoto); 404 con un detalle guardado (lanza "no encontrado" y elimina la entrada); cambio de versión de esquema |
-| 2 | Cubit del listado | Primera carga; página siguiente; error y reintento con el mismo offset; final del listado; sin duplicados; refresh que invalida una carga en curso; "cargar más" ignorado durante un refresh; refresh fallido que conserva los ítems |
-| 3 | Cubit del detalle | Éxito, error, not found, dato guardado tras una falla |
+| 2 | Cubit del listado | Primera carga; página siguiente; error y reintento con el mismo offset; final del listado; sin duplicados; refresh que invalida una carga en curso; "cargar más" ignorado durante un refresh; refresh fallido que conserva los ítems; falla sin respuesta con y sin red según el sistema |
+| 3 | Cubit del detalle | Éxito, error, not found, dato guardado tras una falla; falla sin respuesta con y sin red según el sistema (mensaje "offline" o "no se pudo conectar") |
 | 4 | Parsers | Fixtures locales tomados de respuestas reales: página normal, última página, detalle con uno y con dos tipos, campos opcionales nulos (sin artwork), respuesta con forma inválida, id extraído de la `url` (incluido un id mayor a 10000) |
 | 5 | Widgets | Listado en loading, error, empty y con datos; el botón "Retry" llama al Cubit; cantidad de columnas en cada ancho |
 
 **QA manual** (entrega 6; el resultado se anota en el README)
 
-- **Mobile, persistencia** (Android e iOS): cargar dos páginas, recorrer todas sus cards y esperar a que se vean los sprites; abrir un detalle y esperar el artwork; cerrar el proceso; activar modo avión; reabrir. Se ven los 80 ítems con sus sprites y el detalle visitado con su artwork. Seguir scrolleando muestra el reintento al pie, no el final del listado. Un detalle no visitado muestra el estado de "no se pudo conectar".
+- **Mobile, persistencia** (Android e iOS): cargar dos páginas, recorrer todas sus cards y esperar a que se vean los sprites; abrir un detalle y esperar el artwork; cerrar el proceso; activar modo avión; reabrir. Se ven los 80 ítems con sus sprites y el detalle visitado con su artwork. Seguir scrolleando muestra el reintento al pie, no el final del listado. Un detalle no visitado muestra el estado "offline" ("Not in your saved Pokédex").
+- **Mobile, red sin respuesta:** con WiFi conectado a una red sin salida a Internet (o con `pokeapi.co` bloqueado), un detalle no visitado muestra "Can't reach the server", no el estado "offline".
 - **Web, datos persistidos:** cargar dos páginas y un detalle; recargar con red. El panel de red no muestra pedidos a `pokeapi.co/api` para esos datos.
-- **Web, offline con la app cargada:** cargar dos páginas y un detalle; activar "Offline" en DevTools sin recargar. Se puede ir y volver entre el listado y el detalle visitado; un detalle no visitado muestra el estado de "no se pudo conectar". No se verifican imágenes ni recarga: no están comprometidas.
+- **Web, offline con la app cargada:** cargar dos páginas y un detalle; activar "Offline" en DevTools sin recargar. Se puede ir y volver entre el listado y el detalle visitado; un detalle no visitado muestra el estado "offline". No se verifican imágenes ni recarga: no están comprometidas.
 - **Web, navegación:** scrollear el listado, abrir un detalle y volver con el botón de la app: mismo scroll. Repetir con atrás y adelante del navegador. Pegar la URL de un detalle en una pestaña nueva y usar el botón de volver; recargar en el detalle; `/#/pokemon/abc`; `/#/pokemon/99999`; ruta desconocida.
 - **Resize** de la ventana pasando por los cuatro anchos, con el listado scrolleado.
 - **Landscape** en un teléfono: listado y detalle.
 - **Texto al 200 %** en listado y detalle.
 - **Lector de pantalla** (TalkBack o VoiceOver) recorriendo una card y el detalle.
 - **Teclado en Web:** abrir un detalle y volver sin usar el mouse.
-- **Reducir movimiento** activado en el sistema, si se agregó alguna animación: listado y detalle sin animaciones.
+- **Reducir movimiento** activado en el sistema: listado y detalle sin animaciones.
 
 ## 8. README (R15, R16)
 
@@ -314,7 +325,7 @@ El README está completo cuando tiene:
 4. Búsqueda por nombre.
 5. Español en la interfaz y tema claro.
 
-**Otras exclusiones:** favoritos · datos de especie y evoluciones · rutas con generación de código · revisión automática de PRs en GitHub Actions · tres detalles finos de animación del diseño (cross-fade del sprite al artwork, números que cuentan, rebote físico al soltar) · el pulido opcional que no llegue a hacerse.
+**Otras exclusiones:** favoritos · datos de especie y evoluciones · rutas con generación de código · revisión automática de PRs en GitHub Actions · tres detalles finos de animación del diseño (cross-fade del sprite al artwork, números que cuentan, rebote físico al soltar) · el pulido opcional que no llegue a hacerse · el fade de 150 ms del diseño con "reducir movimiento" (D22).
 
 ## 10. Supuestos
 
@@ -323,14 +334,14 @@ El README está completo cuando tiene:
 | S1 | Se respeta el "máximo 1 día de desarrollo efectivo" del enunciado, que no precisa horas. Las estimaciones son orientativas y no fijan un límite propio; se registra el tiempo real | Confirmado |
 | S2 | El enunciado no dice qué actividades cuentan dentro del día. La preparación se declara por separado, sin afirmar que queda excluida | Confirmado |
 | S3 | El alcance limitado de offline en Web (F3) se declara como limitación; el offline completo queda como opcional P4 | Confirmado |
-| S4 | El aviso y los mensajes de error cambian respecto del diseño para no afirmar "Offline" (F3) | Confirmado |
+| S4 | La app dice "offline" solo cuando el sistema informa que no hay red; ante una falla sin respuesta con red usa "Can't reach the server" (F3) | Confirmado |
 | S5 | README y documentación en español; código y commits en inglés; interfaz en inglés | Confirmado |
 | S6 | El estado "vacío" existe y está testeado, aunque PokéAPI no lo produce en la práctica | Confirmado |
 | S7 | El detalle usa solo `GET /pokemon/{id}/`; no se consultan otros endpoints | Confirmado |
 
 ## 11. Definición de terminado (para cada entrega)
 
-1. Cumple los criterios de aceptación de su feature. El pulido opcional no es condición de terminado.
+1. Cumple los criterios de aceptación de su feature. Las animaciones (F7) son obligatorias; el pulido opcional no es condición de terminado.
 2. El comando de verificación pasa: formato, análisis y tests de la app y de cada paquete.
 3. Tiene su nota en `docs/features/`, con el esfuerzo real, y, si hubo un trade-off, su entrada en `decisiones.md`.
 4. Martín leyó el resumen y aprobó: recién ahí se commitea y se abre el PR.
