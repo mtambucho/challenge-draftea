@@ -10,10 +10,15 @@ abstract final class AppTextStyle {
 
   static const _tabular = [FontFeature.tabularFigures()];
 
-  static TextStyle _display(double size, double line, {double trackingEm = 0}) {
+  static TextStyle _display(
+    double size,
+    double line, {
+    double trackingEm = 0,
+    FontWeight weight = FontWeight.w700,
+  }) {
     return TextStyle(
       fontFamily: displayFamily,
-      fontWeight: FontWeight.w700,
+      fontWeight: weight,
       fontSize: size,
       height: line / size,
       letterSpacing: size * trackingEm,
@@ -48,6 +53,16 @@ abstract final class AppTextStyle {
   /// Buttons.
   static final TextStyle button = _display(16, 20);
 
+  /// Number label on a list card (`#025`). Not in the tokens type scale; taken
+  /// from `design/source/V2_Card.dc.html`.
+  static final TextStyle cardNumber = _display(13, 16, weight: FontWeight.w600);
+
+  /// The decorative number behind a list card. Its [size] depends on the card
+  /// width (0.52 × width in the tokens).
+  static TextStyle watermark(double size) {
+    return _display(size, size, trackingEm: -0.05);
+  }
+
   /// Body copy.
   static const body = TextStyle(
     fontFamily: bodyFamily,
@@ -55,6 +70,25 @@ abstract final class AppTextStyle {
     fontSize: 15,
     height: 22 / 15,
     // Explicit zero: otherwise the theme fills in Material's default tracking.
+    letterSpacing: 0,
+  );
+
+  /// Emphasised body copy, such as the title of an inline notice. Taken from
+  /// the load-more error of `design/source/V2_List.dc.html`.
+  static const bodyStrong = TextStyle(
+    fontFamily: bodyFamily,
+    fontWeight: FontWeight.w600,
+    fontSize: 15,
+    height: 20 / 15,
+    letterSpacing: 0,
+  );
+
+  /// Secondary copy under a notice title.
+  static const caption = TextStyle(
+    fontFamily: bodyFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 13,
+    height: 18 / 13,
     letterSpacing: 0,
   );
 
