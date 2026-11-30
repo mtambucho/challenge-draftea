@@ -1,0 +1,23 @@
+docs/features/03b-design-v2-states.md
+  80aedb6b110f2363 22,44-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "399f0a67ab6e63668bb29f0664b269cc1ae0aa92",
+  "prompts": {
+    "80aedb6b110f2363": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8d3324ca-7745-4b7a-9d91-2472424866b1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 13,
+      "total_deletions": 1,
+      "accepted_lines": 13,
+      "overriden_lines": 0
+    }
+  }
+}
