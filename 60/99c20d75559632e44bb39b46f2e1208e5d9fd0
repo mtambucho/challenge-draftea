@@ -1,0 +1,23 @@
+docs/features/03-offline-cache.md
+  9890a1d006dd8383 24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "6099c20d75559632e44bb39b46f2e1208e5d9fd0",
+  "prompts": {
+    "9890a1d006dd8383": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a1c742a6-e843-4fc0-835e-683cd83ce373",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 1,
+      "total_deletions": 1,
+      "accepted_lines": 1,
+      "overriden_lines": 0
+    }
+  }
+}
