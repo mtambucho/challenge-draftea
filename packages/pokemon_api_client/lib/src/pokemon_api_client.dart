@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:pokemon_api_client/src/models/pokemon_detail_response.dart';
 import 'package:pokemon_api_client/src/models/pokemon_list_response.dart';
 import 'package:pokemon_api_client/src/pokemon_api_exception.dart';
 
@@ -39,6 +40,11 @@ class PokemonApiClient {
       queryParameters: {'limit': limit, 'offset': offset},
     );
     return PokemonListResponse.fromJson(body);
+  }
+
+  /// `GET /pokemon/{id}/`, extracting only the fields used by the detail.
+  Future<PokemonDetailResponse> getPokemon(int id) async {
+    return PokemonDetailResponse.fromJson(await _get('pokemon/$id/'));
   }
 
   /// Performs a GET and returns the decoded JSON body.
