@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:pokedex/app/failure/failure.dart';
+import 'package:pokedex/app/network_status.dart';
 import 'package:pokedex/pokemon_detail/pokemon_detail.dart';
 import 'package:pokemon_repository/pokemon_repository.dart';
 
@@ -10,13 +12,23 @@ import '../../helpers/pokemon_detail_fixture.dart';
 
 class _MockRepository extends Mock implements PokemonRepository;
 
+class _MockNetworkStatus extends Mock implements NetworkStatus;
+
 void main() {
   group(PokemonDetailCubit, () {
     late PokemonRepository repository;
+    late NetworkStatus networkStatus;
     final detail = pokemonDetailFixture();
-    setUp(() => repository = _MockRepository());
-    PokemonDetailCubit build() =>
-        PokemonDetailCubit(repository: repository, id: 25);
+    setUp(() {
+      repository = _MockRepository();
+      networkStatus = _MockNetworkStatus();
+      when(networkStatus.hasNetworkInterface).thenAnswer((_) async => true);
+    });
+    PokemonDetailCubit build() => PokemonDetailCubit(
+      repository: repository,
+      classifier: FailureClassifier(networkStatus: networkStatus),
+      id: 25,
+    );
     group('load', () {
       blocTest<PokemonDetailCubit, PokemonDetailState>(
         'loads the requested detail',
@@ -35,11 +47,11 @@ void main() {
           in <(PokemonRepositoryException, PokemonDetailState)>[
             (
               const PokemonNoResponseException(),
-              const PokemonDetailError(noResponse: true),
+              const PokemonDetailError(NoResponseFailure()),
             ),
             (
               const PokemonBadResponseException(),
-              const PokemonDetailError(noResponse: false),
+              const PokemonDetailError(ServerFailure()),
             ),
             (const PokemonNotFoundException(), const PokemonDetailNotFound()),
           ]) {
@@ -52,6 +64,34 @@ void main() {
           expect: () => [const PokemonDetailLoading(), expected],
         );
       }
+      blocTest<PokemonDetailCubit, PokemonDetailState>(
+        'reports offline when nothing answered and the system has no network',
+        setUp: () {
+          when(() => repository.fetchPokemon(25))
+              .thenThrow(const PokemonNoResponseException());
+          when(networkStatus.hasNetworkInterface)
+              .thenAnswer((_) async => false);
+        },
+        build: build,
+        act: (c) => c.load(),
+        expect: () => [
+          const PokemonDetailLoading(),
+          const PokemonDetailError(OfflineFailure()),
+        ],
+      );
+      blocTest<PokemonDetailCubit, PokemonDetailState>(
+        'reports not found without asking for the network',
+        setUp: () =>
+            when(() => repository.fetchPokemon(25))
+                .thenThrow(const PokemonNotFoundException()),
+        build: build,
+        act: (c) => c.load(),
+        expect: () => [
+          const PokemonDetailLoading(),
+          const PokemonDetailNotFound(),
+        ],
+        verify: (_) => verifyNever(networkStatus.hasNetworkInterface),
+      );
       blocTest<PokemonDetailCubit, PokemonDetailState>(
         'ignores repeated loads while pending',
         setUp: () =>
@@ -83,7 +123,7 @@ void main() {
             when(() => repository.fetchPokemon(25))
                 .thenAnswer((_) async => detail),
         build: build,
-        seed: () => const PokemonDetailError(noResponse: true),
+        seed: () => const PokemonDetailError(NoResponseFailure()),
         act: (c) => Future.wait([c.retry(), c.retry(), c.retry()]),
         expect: () => [
           const PokemonDetailLoading(),
@@ -104,7 +144,7 @@ void main() {
         },
         expect: () => [
           const PokemonDetailLoading(),
-          const PokemonDetailError(noResponse: true),
+          const PokemonDetailError(NoResponseFailure()),
           const PokemonDetailLoading(),
           PokemonDetailLoaded(detail),
         ],

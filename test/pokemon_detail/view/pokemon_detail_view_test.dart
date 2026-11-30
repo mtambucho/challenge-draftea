@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:pokedex/app/failure/failure.dart';
 import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/pokemon_detail/pokemon_detail.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_loading.dart';
@@ -44,23 +45,82 @@ void main() {
       expect(find.byType(SkeletonBox), findsWidgets);
       expect(find.text('Retry'), findsNothing);
     });
-    for (final noResponse in [true, false]) {
-      testWidgets(
-        'shows the ${noResponse ? 'connection' : 'server'} error and retries',
-        (tester) async {
-          await pump(tester, PokemonDetailError(noResponse: noResponse));
-          expect(
-            find.text(
-              noResponse ? "Can't reach the server" : 'This one got away',
-            ),
-            findsOneWidget,
-          );
-          expect(find.textContaining('Offline'), findsNothing);
-          await tester.tap(find.text('Retry'));
-          verify(() => cubit.retry()).called(1);
-        },
-      );
+    for (final (failure, title, body, icon) in [
+      (
+        const OfflineFailure(),
+        'Not in your saved Pokédex',
+        "You're offline and this Pokémon isn't saved on this device. Connect "
+            'to see it.',
+        Icons.cloud_off,
+      ),
+      (
+        const NoResponseFailure(),
+        "Can't reach the server",
+        'Check your connection and try again.',
+        Icons.dns,
+      ),
+      (
+        const ServerFailure(),
+        'This one got away',
+        "We couldn't load this Pokémon. Try again in a moment.",
+        Icons.warning,
+      ),
+    ]) {
+      testWidgets('shows the ${failure.runtimeType} state and retries', (
+        tester,
+      ) async {
+        await pump(tester, PokemonDetailError(failure));
+        expect(find.text(title), findsOneWidget);
+        expect(find.text(body), findsOneWidget);
+        expect(find.byIcon(icon), findsOneWidget);
+        final disc = tester.widget<Container>(
+          find
+              .ancestor(of: find.byIcon(icon), matching: find.byType(Container))
+              .first,
+        );
+        expect(
+          (disc.decoration! as BoxDecoration).color,
+          failure.colorIn(AppPalette.dark),
+        );
+        await tester.tap(find.text('Retry'));
+        verify(() => cubit.retry()).called(1);
+      });
     }
+    for (final (failure, label, icon) in [
+      (const OfflineFailure(), 'Offline — showing saved data', Icons.cloud_off),
+      (
+        const NoResponseFailure(),
+        "Showing saved data — couldn't update",
+        Icons.sync_problem,
+      ),
+      (
+        const ServerFailure(),
+        "Showing saved data — couldn't update",
+        Icons.sync_problem,
+      ),
+    ]) {
+      testWidgets('shows the saved-data pill right of the back button for '
+          '${failure.runtimeType}', (tester) async {
+        await pump(
+          tester,
+          PokemonDetailLoaded(
+            pokemonDetailFixture(),
+            savedDataFailure: failure,
+          ),
+        );
+        expect(find.text(label), findsOneWidget);
+        expect(find.byIcon(icon), findsOneWidget);
+        expect(find.text('Pikachu'), findsOneWidget);
+        final back = tester.getRect(find.byIcon(Icons.arrow_back_rounded));
+        final banner = tester.getRect(find.byType(SavedDataBanner));
+        expect(banner.left, greaterThan(back.right));
+        expect(banner.center.dy, closeTo(back.center.dy, 1));
+      });
+    }
+    testWidgets('shows no saved-data pill over fresh data', (tester) async {
+      await pump(tester, PokemonDetailLoaded(pokemonDetailFixture()));
+      expect(find.byType(SavedDataBanner), findsNothing);
+    });
     testWidgets('not found offers the list link without Retry', (tester) async {
       await pump(tester, const PokemonDetailNotFound());
       expect(find.text('Pokémon not found'), findsOneWidget);

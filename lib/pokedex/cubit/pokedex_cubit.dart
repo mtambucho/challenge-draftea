@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pokedex/app/failure/failure.dart';
 import 'package:pokemon_repository/pokemon_repository.dart';
 
 part 'pokedex_state.dart';
@@ -13,9 +14,11 @@ part 'pokedex_state.dart';
 ///   applies its result if no refresh happened since;
 /// - "load more" while refreshing is ignored, not queued.
 class PokedexCubit extends Cubit<PokedexState> {
-  new({required this._repository}) : super(const PokedexState());
+  new({required this._repository, required this._classifier})
+    : super(const PokedexState());
 
   final PokemonRepository _repository;
+  final FailureClassifier _classifier;
 
   /// Bumped by every refresh to invalidate the requests in flight.
   int _generation = 0;
@@ -98,12 +101,9 @@ class PokedexCubit extends Cubit<PokedexState> {
       );
     } on PokemonRepositoryException catch (error) {
       if (generation != _generation) return;
-      emit(
-        state.copyWith(
-          isRefreshing: false,
-          refreshFailure: () => _failureOf(error),
-        ),
-      );
+      final failure = await _classifier.classify(error);
+      if (generation != _generation) return;
+      emit(state.copyWith(isRefreshing: false, refreshFailure: () => failure));
     }
   }
 
@@ -131,9 +131,9 @@ class PokedexCubit extends Cubit<PokedexState> {
       );
     } on PokemonRepositoryException catch (error) {
       if (generation != _generation) return;
-      emit(
-        PokedexState(status: PokedexStatus.failure, failure: _failureOf(error)),
-      );
+      final failure = await _classifier.classify(error);
+      if (generation != _generation) return;
+      emit(PokedexState(status: PokedexStatus.failure, failure: failure));
     }
   }
 
@@ -159,10 +159,12 @@ class PokedexCubit extends Cubit<PokedexState> {
       );
     } on PokemonRepositoryException catch (error) {
       if (generation != _generation) return;
+      final failure = await _classifier.classify(error);
+      if (generation != _generation) return;
       emit(
         state.copyWith(
           nextPageStatus: PokedexNextPageStatus.failure,
-          nextPageFailure: () => _failureOf(error),
+          nextPageFailure: () => failure,
         ),
       );
     }
@@ -179,15 +181,5 @@ class PokedexCubit extends Cubit<PokedexState> {
       for (final item in page)
         if (seen.add(item.id)) item,
     ];
-  }
-
-  static PokedexFailure _failureOf(PokemonRepositoryException error) {
-    return switch (error) {
-      PokemonNoResponseException() => PokedexFailure.noResponse,
-      // The list has no "not found" state (that is F2): an unexpected 404
-      // on the list endpoint is an error response like any other.
-      PokemonBadResponseException() ||
-      PokemonNotFoundException() => PokedexFailure.badResponse,
-    };
   }
 }

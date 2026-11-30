@@ -12,17 +12,29 @@
   "@refreshTooltip": {
     "description": "Tooltip and accessible name of the refresh button of the list (Web)."
   },
+  "refreshingLabel": "Refreshing",
+  "@refreshingLabel": {
+    "description": "Accessible name of the refresh button (Web) while a refresh is in flight. The button is disabled."
+  },
   "retryButton": "Retry",
   "@retryButton": {
     "description": "Button that repeats a request that failed."
   },
   "errorNoResponseTitle": "Can't reach the server",
   "@errorNoResponseTitle": {
-    "description": "Title when no response arrived (connection error or timeout). Never claims the device is offline."
+    "description": "Title when no response arrived (connection error or timeout) while the system reports a network. Used by the list and the detail."
   },
   "errorNoResponseMessage": "Check your connection and try again.",
   "@errorNoResponseMessage": {
     "description": "Copy under errorNoResponseTitle."
+  },
+  "pokedexOfflineTitle": "No signal in the tall grass",
+  "@pokedexOfflineTitle": {
+    "description": "Title of the list error when no response arrived and the system reports no network, with nothing saved to show."
+  },
+  "pokedexOfflineMessage": "You're offline and nothing is saved yet. Connect and we'll fetch your Pokédex.",
+  "@pokedexOfflineMessage": {
+    "description": "Copy under pokedexOfflineTitle."
   },
   "pokedexErrorTitle": "Our Pokédex took a tumble",
   "@pokedexErrorTitle": {
@@ -52,6 +64,10 @@
   "@pokedexLoadMoreErrorTitle": {
     "description": "Title of the notice at the bottom of the list when the next page failed."
   },
+  "pokedexLoadMoreOfflineMessage": "You're offline.",
+  "@pokedexLoadMoreOfflineMessage": {
+    "description": "Copy of the load-more notice when no response arrived and the system reports no network."
+  },
   "pokedexLoadMoreNoResponseMessage": "Can't reach the server.",
   "@pokedexLoadMoreNoResponseMessage": {
     "description": "Copy of the load-more notice when no response arrived."
@@ -60,6 +76,10 @@
   "@pokedexLoadMoreErrorMessage": {
     "description": "Copy of the load-more notice when the server answered with an error or invalid data."
   },
+  "pokedexRefreshOffline": "Couldn't refresh: you're offline.",
+  "@pokedexRefreshOffline": {
+    "description": "Non-blocking notice when a refresh got no response and the system reports no network. The list stays."
+  },
   "pokedexRefreshNoResponse": "Couldn't refresh: can't reach the server.",
   "@pokedexRefreshNoResponse": {
     "description": "Non-blocking notice when a refresh got no response. The list stays."
@@ -67,6 +87,14 @@
   "pokedexRefreshError": "Couldn't refresh: the server returned an error.",
   "@pokedexRefreshError": {
     "description": "Non-blocking notice when a refresh got an error or invalid data. The list stays."
+  },
+  "savedDataOffline": "Offline — showing saved data",
+  "@savedDataOffline": {
+    "description": "Banner over saved data when updating it failed and the system reports no network."
+  },
+  "savedDataStale": "Showing saved data — couldn't update",
+  "@savedDataStale": {
+    "description": "Banner over saved data when updating it failed for any other reason."
   },
   "pokemonCardLabel": "{name}, number {number}",
   "@pokemonCardLabel": {
@@ -89,6 +117,14 @@
   "detailErrorMessage": "We couldn't load this Pokémon. Try again in a moment.",
   "@detailErrorMessage": {
     "description": "Copy under detailErrorTitle."
+  },
+  "detailOfflineTitle": "Not in your saved Pokédex",
+  "@detailOfflineTitle": {
+    "description": "Title of the detail error when no response arrived, the system reports no network and the Pokémon is not saved."
+  },
+  "detailOfflineMessage": "You're offline and this Pokémon isn't saved on this device. Connect to see it.",
+  "@detailOfflineMessage": {
+    "description": "Copy under detailOfflineTitle."
   },
   "notFoundTitle": "Pokémon not found",
   "@notFoundTitle": {

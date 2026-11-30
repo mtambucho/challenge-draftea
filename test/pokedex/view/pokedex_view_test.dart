@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:pokedex/app/failure/failure.dart';
+import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/pokedex/pokedex.dart';
 import 'package:pokedex/pokedex/view/pokedex_view.dart';
 import 'package:pokedex/pokedex/view/widgets/pokemon_card.dart';
@@ -54,42 +56,56 @@ void main() {
       expect(find.text('Retry'), findsNothing);
     });
 
-    testWidgets('shows the no-response error with Retry', (tester) async {
-      await pumpView(
-        tester,
-        const PokedexState(
-          status: PokedexStatus.failure,
-          failure: PokedexFailure.noResponse,
-        ),
-      );
+    for (final (failure, title, body, icon) in [
+      (
+        const OfflineFailure(),
+        'No signal in the tall grass',
+        "You're offline and nothing is saved yet. Connect and we'll fetch "
+            'your Pokédex.',
+        Icons.cloud_off,
+      ),
+      (
+        const NoResponseFailure(),
+        "Can't reach the server",
+        'Check your connection and try again.',
+        Icons.dns,
+      ),
+      (
+        const ServerFailure(),
+        'Our Pokédex took a tumble',
+        'Something broke on our side. Give it another go.',
+        Icons.warning,
+      ),
+    ]) {
+      testWidgets('shows the ${failure.runtimeType} state with its icon and '
+          'Retry', (tester) async {
+        await pumpView(
+          tester,
+          PokedexState(status: PokedexStatus.failure, failure: failure),
+        );
 
-      expect(find.text("Can't reach the server"), findsOneWidget);
-      expect(find.text('Check your connection and try again.'), findsOneWidget);
-      expect(find.text('Retry'), findsOneWidget);
-      expect(find.text('Our Pokédex took a tumble'), findsNothing);
-      expect(find.textContaining('Offline'), findsNothing);
-    });
-
-    testWidgets('shows the server error with Retry', (tester) async {
-      await pumpView(
-        tester,
-        const PokedexState(
-          status: PokedexStatus.failure,
-          failure: PokedexFailure.badResponse,
-        ),
-      );
-
-      expect(find.text('Our Pokédex took a tumble'), findsOneWidget);
-      expect(find.text("Can't reach the server"), findsNothing);
-      expect(find.text('Retry'), findsOneWidget);
-    });
+        expect(find.text(title), findsOneWidget);
+        expect(find.text(body), findsOneWidget);
+        expect(find.text('Retry'), findsOneWidget);
+        expect(find.byIcon(icon), findsOneWidget);
+        final disc = tester.widget<Container>(
+          find
+              .ancestor(of: find.byIcon(icon), matching: find.byType(Container))
+              .first,
+        );
+        expect(
+          (disc.decoration! as BoxDecoration).color,
+          failure.colorIn(AppPalette.dark),
+        );
+      });
+    }
 
     testWidgets('Retry on the error state calls retry', (tester) async {
       await pumpView(
         tester,
         const PokedexState(
           status: PokedexStatus.failure,
-          failure: PokedexFailure.noResponse,
+          failure: NoResponseFailure(),
         ),
       );
 
@@ -102,6 +118,10 @@ void main() {
       await pumpView(tester, _loaded(const []));
 
       expect(find.text('No Pokémon found'), findsOneWidget);
+      expect(
+        find.text('This patch of grass is empty. Refresh to check again.'),
+        findsOneWidget,
+      );
       expect(find.text('Retry'), findsNothing);
       expect(find.byType(PokemonCard), findsNothing);
     });
@@ -135,23 +155,80 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('keeps the items and shows Retry when the next page fails', (
-      tester,
-    ) async {
-      await pumpView(
-        tester,
-        _loaded(_items(2)).copyWith(
-          nextPageStatus: PokedexNextPageStatus.failure,
-          nextPageFailure: () => PokedexFailure.badResponse,
-        ),
-      );
+    for (final (failure, body, icon) in [
+      (const OfflineFailure(), "You're offline.", Icons.cloud_off),
+      (const NoResponseFailure(), "Can't reach the server.", Icons.dns),
+      (const ServerFailure(), "The next page didn't make it.", Icons.warning),
+    ]) {
+      testWidgets('keeps the items and shows the ${failure.runtimeType} '
+          'footer with a 48 dp Retry', (tester) async {
+        await pumpView(
+          tester,
+          _loaded(_items(2)).copyWith(
+            nextPageStatus: PokedexNextPageStatus.failure,
+            nextPageFailure: () => failure,
+          ),
+        );
 
-      expect(find.byType(PokemonCard), findsNWidgets(2));
-      expect(find.text("Couldn't load more"), findsOneWidget);
+        expect(find.byType(PokemonCard), findsNWidgets(2));
+        expect(find.text("Couldn't load more"), findsOneWidget);
+        expect(find.text(body), findsOneWidget);
+        expect(find.byIcon(icon), findsOneWidget);
+        final disc = tester.widget<Container>(
+          find
+              .ancestor(of: find.byIcon(icon), matching: find.byType(Container))
+              .first,
+        );
+        expect(
+          (disc.decoration! as BoxDecoration).color,
+          failure.colorIn(AppPalette.dark),
+        );
+        expect(
+          tester.getSize(find.widgetWithText(FilledButton, 'Retry')).height,
+          AppSizes.minTouchTarget,
+        );
 
-      await tester.tap(find.text('Retry'));
+        await tester.tap(find.text('Retry'));
 
-      verify(() => cubit.retry()).called(1);
+        verify(() => cubit.retry()).called(1);
+      });
+    }
+
+    for (final (failure, label, icon) in [
+      (const OfflineFailure(), 'Offline — showing saved data', Icons.cloud_off),
+      (
+        const NoResponseFailure(),
+        "Showing saved data — couldn't update",
+        Icons.sync_problem,
+      ),
+      (
+        const ServerFailure(),
+        "Showing saved data — couldn't update",
+        Icons.sync_problem,
+      ),
+    ]) {
+      testWidgets('shows the saved-data banner under the header for '
+          '${failure.runtimeType}', (tester) async {
+        await pumpView(
+          tester,
+          _loaded(_items(2)).copyWith(savedDataFailure: () => failure),
+        );
+
+        expect(find.text(label), findsOneWidget);
+        expect(find.byIcon(icon), findsOneWidget);
+        expect(find.byType(PokemonCard), findsNWidgets(2));
+        final title = tester.getBottomLeft(find.text('Pokédex'));
+        final banner = tester.getRect(find.byType(SavedDataBanner));
+        final firstCard = tester.getTopLeft(find.byType(PokemonCard).first);
+        expect(banner.top, greaterThan(title.dy));
+        expect(banner.bottom, lessThan(firstCard.dy));
+      });
+    }
+
+    testWidgets('shows no saved-data banner over fresh data', (tester) async {
+      await pumpView(tester, _loaded(_items(2)));
+
+      expect(find.byType(SavedDataBanner), findsNothing);
     });
 
     testWidgets('shows progress at the bottom while the next page loads', (
@@ -192,50 +269,157 @@ void main() {
       verifyNever(() => cubit.loadMore());
     });
 
-    testWidgets('shows a notice and keeps the list when a refresh fails', (
-      tester,
-    ) async {
-      final items = _items(2);
-      whenListen(
-        cubit,
-        Stream.fromIterable([
-          _loaded(items)
-              .copyWith(refreshFailure: () => PokedexFailure.noResponse),
-        ]),
-        initialState: _loaded(items).copyWith(isRefreshing: true),
-      );
-      await tester.pumpApp(
-        BlocProvider.value(value: cubit, child: const PokedexView()),
-      );
-      await tester.pump();
+    for (final (failure, message, icon) in [
+      (
+        const OfflineFailure(),
+        "Couldn't refresh: you're offline.",
+        Icons.cloud_off,
+      ),
+      (
+        const NoResponseFailure(),
+        "Couldn't refresh: can't reach the server.",
+        Icons.dns,
+      ),
+      (
+        const ServerFailure(),
+        "Couldn't refresh: the server returned an error.",
+        Icons.warning,
+      ),
+    ]) {
+      testWidgets('shows a floating ${failure.runtimeType} notice and keeps '
+          'the list usable when a refresh fails', (tester) async {
+        final items = _items(2);
+        whenListen(
+          cubit,
+          Stream.fromIterable([
+            _loaded(items).copyWith(refreshFailure: () => failure),
+          ]),
+          initialState: _loaded(items).copyWith(isRefreshing: true),
+        );
+        await tester.pumpApp(
+          BlocProvider.value(value: cubit, child: const PokedexView()),
+        );
+        await tester.pump();
+        await tester.pumpAndSettle();
 
-      expect(
-        find.text("Couldn't refresh: can't reach the server."),
-        findsOneWidget,
-      );
-      expect(find.byType(PokemonCard), findsNWidgets(2));
-    });
+        expect(find.text(message), findsOneWidget);
+        expect(find.byIcon(icon), findsOneWidget);
+        final snackBar = tester.widget<SnackBar>(find.byType(SnackBar));
+        expect(snackBar.behavior, SnackBarBehavior.floating);
+        expect(snackBar.backgroundColor, AppPalette.dark.surface3);
+        expect(
+          snackBar.shape,
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.row),
+          ),
+        );
+        final screen = tester.getRect(find.byType(Scaffold));
+        final surface = find.descendant(
+          of: find.byType(SnackBar),
+          matching: find.byType(Material),
+        );
+        expect(
+          screen.bottom - tester.getRect(surface.first).bottom,
+          AppSpacing.xxl,
+        );
+        expect(
+          tester.getSize(
+            find
+                .ancestor(
+                  of: find.byIcon(icon),
+                  matching: find.byType(Container),
+                )
+                .first,
+          ),
+          const Size.square(32),
+        );
+        expect(find.byType(PokemonCard).hitTestable(), findsNWidgets(2));
+      });
+    }
 
     testWidgets('the refresh button calls refresh', (tester) async {
+      final semantics = tester.ensureSemantics();
       await pumpView(tester, _loaded(_items(2)), showRefreshButton: true);
 
-      await tester.tap(find.byTooltip('Refresh'));
+      expect(find.bySemanticsLabel('Refresh'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.refresh));
+      semantics.dispose();
 
       verify(() => cubit.refresh()).called(1);
     });
 
-    testWidgets('the refresh button is disabled while refreshing', (
+    testWidgets('the refresh button is idle with the refresh icon', (
       tester,
     ) async {
+      await pumpView(tester, _loaded(_items(2)), showRefreshButton: true);
+
+      final button = find.widgetWithIcon(IconButton, Icons.refresh);
+      expect(button, findsOneWidget);
+      expect(tester.widget<IconButton>(button).onPressed, isNotNull);
+      expect(tester.getSize(button), const Size.square(48));
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      // Right of the title, on the same row.
+      final title = tester.getRect(find.text('Pokédex'));
+      final buttonRect = tester.getRect(button);
+      expect(buttonRect.left, greaterThan(title.right));
+      expect(buttonRect.center.dy, closeTo(title.center.dy, 1));
+    });
+
+    testWidgets('the refresh button is disabled, announced as Refreshing and '
+        'shows a lime spinner while refreshing', (tester) async {
+      final semantics = tester.ensureSemantics();
       await pumpView(
         tester,
         _loaded(_items(2)).copyWith(isRefreshing: true),
         showRefreshButton: true,
       );
 
-      await tester.tap(find.byTooltip('Refresh'));
+      final button = find.byType(IconButton);
+      expect(tester.widget<IconButton>(button).onPressed, isNull);
+      expect(find.bySemanticsLabel('Refreshing'), findsOneWidget);
+      expect(find.byIcon(Icons.refresh), findsNothing);
+      final spinner = find.descendant(
+        of: button,
+        matching: find.byType(CircularProgressIndicator),
+      );
+      expect(tester.getSize(spinner), const Size.square(20));
+      expect(
+        tester.widget<CircularProgressIndicator>(spinner).color,
+        AppPalette.dark.accent,
+      );
+
+      await tester.tap(button, warnIfMissed: false);
 
       verifyNever(() => cubit.refresh());
+      semantics.dispose();
+    });
+
+    testWidgets('on Web there is no pull-to-refresh, only the button', (
+      tester,
+    ) async {
+      await pumpView(tester, _loaded(_items(2)), showRefreshButton: true);
+
+      expect(find.byType(RefreshIndicator), findsNothing);
+    });
+
+    testWidgets('on mobile there is pull-to-refresh and no button', (
+      tester,
+    ) async {
+      await pumpView(tester, _loaded(_items(2)));
+
+      expect(find.byType(RefreshIndicator), findsOneWidget);
+      expect(find.byType(IconButton), findsNothing);
+    });
+
+    testWidgets('shows the button by default only on Web', (tester) async {
+      when(() => cubit.state).thenReturn(_loaded(_items(2)));
+      await tester.pumpApp(
+        BlocProvider.value(value: cubit, child: const PokedexView()),
+      );
+
+      // Tests run on the Dart VM, where kIsWeb is false.
+      expect(find.byIcon(Icons.refresh), findsNothing);
+      expect(find.byType(RefreshIndicator), findsOneWidget);
     });
 
     testWidgets('pulling down refreshes the list', (tester) async {
@@ -258,7 +442,13 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
 
-      await pumpView(tester, _loaded(_items(4)));
+      await pumpView(
+        tester,
+        _loaded(const [
+          PokemonListItem(id: 151, name: 'mew'),
+          PokemonListItem(id: 1, name: 'mew'),
+        ]),
+      );
 
       final card = tester.getSize(find.byType(PokemonCard).first);
       expect(card.width, lessThan(173));
@@ -282,5 +472,51 @@ void main() {
         expect(inFirstRow, columns);
       });
     }
+
+    for (final (width, columns) in [(390.0, 1), (700.0, 2), (1000.0, 3)]) {
+      testWidgets('lays out $columns columns at $width dp with text above '
+          '1.5', (tester) async {
+        tester.view.physicalSize = Size(width, 1600);
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+        await pumpView(tester, _loaded(_items(6)));
+
+        final cards = find.byType(PokemonCard);
+        final firstRowTop = tester.getTopLeft(cards.first).dy;
+        final inFirstRow = [
+          for (var i = 0; i < cards.evaluate().length; i++)
+            tester.getTopLeft(cards.at(i)).dy,
+        ].where((top) => top == firstRowTop).length;
+        expect(inFirstRow, columns);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('a long name makes its whole row taller, never the card '
+        'shorter than 212', (tester) async {
+      tester.view.physicalSize = const Size(700, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await pumpView(
+        tester,
+        _loaded(const [
+          PokemonListItem(id: 1, name: 'bulbasaur'),
+          PokemonListItem(id: 10215, name: 'squawkabilly-yellow-plumage'),
+          PokemonListItem(id: 3, name: 'venusaur'),
+        ]),
+      );
+
+      final cards = find.byType(PokemonCard);
+      final heights = [
+        for (var i = 0; i < 3; i++) tester.getSize(cards.at(i)).height,
+      ];
+      expect(heights[1], greaterThan(PokemonCard.minHeight));
+      expect(heights.toSet(), hasLength(1));
+      expect(tester.takeException(), isNull);
+    });
   });
 }

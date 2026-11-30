@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokedex/app/app.dart';
 import 'package:pokedex/app/app_router.dart';
+import 'package:pokedex/app/failure/failure.dart';
+import 'package:pokedex/app/network_status.dart';
 import 'package:pokedex/pokedex/pokedex.dart';
 import 'package:pokedex/pokedex/view/widgets/pokemon_card.dart';
 import 'package:pokedex/pokemon_detail/pokemon_detail.dart';
@@ -13,6 +15,8 @@ import 'package:pokemon_repository/pokemon_repository.dart';
 import '../helpers/pokemon_detail_fixture.dart';
 
 class _MockRepository extends Mock implements PokemonRepository;
+
+class _MockNetworkStatus extends Mock implements NetworkStatus;
 
 void main() {
   group('Navigation', () {
@@ -33,8 +37,13 @@ void main() {
       router = createAppRouter(initialLocation: location);
       addTearDown(router.dispose);
       await tester.pumpWidget(
-        RepositoryProvider.value(
-          value: repository,
+        MultiRepositoryProvider(
+          providers: [
+            RepositoryProvider.value(value: repository),
+            RepositoryProvider.value(
+              value: FailureClassifier(networkStatus: _MockNetworkStatus()),
+            ),
+          ],
           child: App(router: router),
         ),
       );

@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pokedex/app/app_router.dart';
+import 'package:pokedex/app/failure/failure.dart';
 import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/l10n/l10n.dart';
 import 'package:pokedex/pokemon_detail/pokemon_detail.dart';
@@ -31,23 +32,25 @@ class PokemonDetailView extends StatelessWidget {
                   ],
                 ),
               ),
-              PokemonDetailError(:final noResponse) => CustomScrollView(
+              PokemonDetailError(:final failure) => CustomScrollView(
                 slivers: [
                   SliverFillRemaining(
                     hasScrollBody: false,
                     child: StateView(
-                      icon: noResponse
-                          ? Icons.cloud_off_rounded
-                          : Icons.warning_amber_rounded,
-                      color: noResponse
-                          ? context.palette.info
-                          : context.palette.error,
-                      title: noResponse
-                          ? context.l10n.errorNoResponseTitle
-                          : context.l10n.detailErrorTitle,
-                      message: noResponse
-                          ? context.l10n.errorNoResponseMessage
-                          : context.l10n.detailErrorMessage,
+                      icon: failure.icon,
+                      color: failure.colorIn(context.palette),
+                      title: switch (failure) {
+                        OfflineFailure() => context.l10n.detailOfflineTitle,
+                        NoResponseFailure() =>
+                          context.l10n.errorNoResponseTitle,
+                        ServerFailure() => context.l10n.detailErrorTitle,
+                      },
+                      message: switch (failure) {
+                        OfflineFailure() => context.l10n.detailOfflineMessage,
+                        NoResponseFailure() =>
+                          context.l10n.errorNoResponseMessage,
+                        ServerFailure() => context.l10n.detailErrorMessage,
+                      },
                       action: (
                         label: context.l10n.retryButton,
                         icon: Icons.refresh_rounded,
@@ -59,20 +62,33 @@ class PokemonDetailView extends StatelessWidget {
               ),
               PokemonDetailNotFound() => const SizedBox.shrink(),
             },
+            // The saved-data banner is a pill on the hero, right of the back
+            // button (`V2_S_Detail_OfflineBanner`).
             Positioned(
               top: AppSpacing.md,
               left: AppSpacing.md,
-              child: IconButton.filled(
-                tooltip: context.l10n.backToPokedex,
-                style: IconButton.styleFrom(
-                  minimumSize: const Size.square(AppSizes.minTouchTarget),
-                  backgroundColor: context.palette.bg.withValues(
-                    alpha: _scrimAlpha,
+              right: AppSpacing.lg,
+              child: Row(
+                children: [
+                  IconButton.filled(
+                    tooltip: context.l10n.backToPokedex,
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size.square(AppSizes.minTouchTarget),
+                      backgroundColor: context.palette.bg.withValues(
+                        alpha: _scrimAlpha,
+                      ),
+                      foregroundColor: context.palette.text,
+                    ),
+                    onPressed: () => context.goNamed(AppRoutes.pokedex),
+                    icon: const Icon(Icons.arrow_back_rounded),
                   ),
-                  foregroundColor: context.palette.text,
-                ),
-                onPressed: () => context.goNamed(AppRoutes.pokedex),
-                icon: const Icon(Icons.arrow_back_rounded),
+                  if (state case PokemonDetailLoaded(
+                    savedDataFailure: final failure?,
+                  )) ...[
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(child: SavedDataFailureBanner(failure: failure)),
+                  ],
+                ],
               ),
             ),
           ],
