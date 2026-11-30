@@ -1,4 +1,5 @@
 import 'package:pokemon_api_client/pokemon_api_client.dart';
+import 'package:pokemon_repository/src/models/pokemon_detail.dart';
 import 'package:pokemon_repository/src/models/pokemon_list_item.dart';
 import 'package:pokemon_repository/src/models/pokemon_page.dart';
 import 'package:pokemon_repository/src/pokemon_repository_exception.dart';
@@ -36,6 +37,25 @@ class PokemonRepository {
           PokemonListItem(id: entry.id, name: entry.name),
       ],
       hasMore: response.hasNext,
+    );
+  }
+
+  /// Fetches a detail by [id]. Currently network-only; cache policy will be
+  /// implemented here without changing the Cubit or this signature.
+  Future<PokemonDetail> fetchPokemon(int id) async {
+    final response = await _guard(() => _apiClient.getPokemon(id));
+    return PokemonDetail(
+      id: response.id,
+      name: response.name,
+      heightMetres: response.height / 10,
+      weightKilograms: response.weight / 10,
+      types: response.types,
+      stats: response.stats,
+      abilities: [
+        for (final ability in response.abilities)
+          PokemonAbility(name: ability.name, isHidden: ability.isHidden),
+      ],
+      artworkUrl: response.artworkUrl,
     );
   }
 
