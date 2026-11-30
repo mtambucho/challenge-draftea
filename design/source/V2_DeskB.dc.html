@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Desktop B — wide grid</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="position: relative; width: 1440px; height: 900px; overflow: hidden; display: flex; flex-direction: column; align-items: center; background: radial-gradient(60% 40% at 15% 0%, rgba(198,244,50,0.07) 0%, rgba(11,11,18,0) 100%), #0B0B12; color: #F4F3FF; font-family: Inter, system-ui, sans-serif">
+  <header style="display: flex; align-items: flex-end; justify-content: space-between; width: 1280px; padding: 40px 0 28px; flex: none">
+    <div>
+      <span style="display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 12px; background: #1C1C2A; color: #C6F432; font-size: 12px; font-weight: 600; letter-spacing: 0.06em">NATIONAL INDEX</span>
+      <h1 style="margin: 10px 0 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 64px; line-height: 64px; letter-spacing: -0.04em">Pokédex</h1>
+    </div>
+    <button style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px 0 16px; border: 1px solid #272739; border-radius: 24px; background: #14141F; color: #F4F3FF; font: 600 15px/20px 'Space Grotesk', sans-serif">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+      Refresh
+    </button>
+  </header>
+  <main style="width: 1280px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px">
+    <sc-for list="{{items}}" as="item" hint-placeholder-count="18">
+      <dc-import name="V2_Card" num="{{item.num}}" label="{{item.name}}" state="{{item.state}}" w="196" h="228" hint-size="196px,228px"></dc-import>
+    </sc-for>
+  </main>
+  <span aria-hidden="true" style="position: absolute; right: 4px; top: 8px; width: 6px; height: 220px; border-radius: 3px; background: #8E8DAB"></span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const names = ['Bulbasaur','Ivysaur','Venusaur','Charmander','Charmeleon','Charizard','Squirtle','Wartortle','Blastoise','Caterpie','Metapod','Butterfree','Weedle','Kakuna','Beedrill','Pidgey','Pidgeotto','Pidgeot'];
+    return { items: names.map((n, i) => ({ name: n, num: i + 1, state: i === 7 ? 'hover' : 'default' })) };
+  }
+}
+</script>
+</body>
+</html>

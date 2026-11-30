@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Motion spec</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 1440px; min-height: 760px; box-sizing: border-box; padding: 56px 64px; display: flex; flex-direction: column; gap: 32px; background: #0B0B12; color: #F4F3FF; font-family: Inter, system-ui, sans-serif">
+  <div>
+    <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 40px; line-height: 44px; letter-spacing: -0.03em">Motion</h2>
+    <p style="margin: 8px 0 0; font-size: 15px; line-height: 22px; color: #ABAAC8">Transform and opacity only, so it stays cheap on low-end Android. With reduce motion on (MediaQuery.disableAnimations), everything below becomes an instant change or a 150 ms fade.</p>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+      <div style="display: flex; flex-direction: column; gap: 10px; padding: 24px; border-radius: 24px; background: #14141F">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+          <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; line-height: 26px">{{r.title}}</span>
+          <span style="flex: none; padding: 4px 10px; border-radius: 12px; background: #1C1C2A; color: #C6F432; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 13px">{{r.time}}</span>
+        </div>
+        <span style="font-size: 14px; line-height: 21px; color: #ABAAC8">{{r.body}}</span>
+        <span style="font-family: ui-monospace, Menlo, monospace; font-size: 12px; line-height: 18px; color: #8E8DAB">{{r.impl}}</span>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      rows: [
+        { title: 'Card → detail hero', time: '420 ms', body: 'The pixel sprite flies from the card to the hero and cross-fades into the official artwork halfway. The hero gradient expands from the card bounds; the giant number slides in 24 dp from the right.', impl: "Hero(tag: 'mon-#id') · flightShuttleBuilder cross-fade · Curves.easeOutCubic (emphasized)" },
+        { title: 'Sheet rise', time: '320 ms · +80', body: 'The rounded sheet rises 48 dp over the hero and fades in, starting 80 ms after the hero flight. On back, everything reverses in 260 ms.', impl: 'SlideTransition + FadeTransition · Curves.easeOutQuart' },
+        { title: 'Stat bars fill', time: '600 ms', body: 'Bars grow from 0 to their value once the sheet settles, staggered 40 ms top to bottom. Each value counts up in step with its bar, using tabular figures so the layout never jitters.', impl: 'TweenAnimationBuilder<double> · Interval stagger · Curves.easeOutCubic' },
+        { title: 'Skeleton shimmer', time: '1.4 s loop', body: 'A soft white 7 % diagonal band (105°) sweeps left to right across every skeleton at once, all in phase on one shared controller.', impl: 'one AnimationController · LinearGradient + GradientTransform translate' },
+        { title: 'Card press', time: '90 ms / spring', body: 'Press shrinks to 0.97 and dims the tint; release springs back with a slight overshoot. Light haptic on long-press only.', impl: 'AnimatedScale · SpringDescription(mass 1, stiffness 400, damping 22)' },
+        { title: 'Header collapse', time: 'scroll-linked', body: 'The 48 pt "Pokédex" title scales to 22 pt and docks into a 64 dp bar; the badge fades out over the first 40 dp of scroll and a 1 dp divider fades in.', impl: 'SliverAppBar.large / custom SliverPersistentHeader · lerp by shrinkOffset' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
