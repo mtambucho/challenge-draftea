@@ -88,7 +88,8 @@ final class PokedexState extends Equatable {
   final PokedexFailure? refreshFailure;
 
   /// Set when some loaded page is saved data that could not be updated; the
-  /// view shows a banner. Cleared by a successful refresh.
+  /// view shows a banner. Cleared by a successful refresh. "Offline" turns
+  /// into "couldn't update" once a page arrives from the network.
   final PokedexSavedData? savedData;
 
   bool get isEmpty => status == PokedexStatus.success && items.isEmpty;

@@ -60,17 +60,15 @@ class PokemonRepository {
   /// The page of the list that starts at [offset].
   ///
   /// [forceRefresh] goes to the network even if the page is saved and
-  /// current, and does not fall back to saved data: a failed refresh keeps
-  /// the list on screen (spec, F1). Pull-to-refresh passes it for the first
-  /// page.
+  /// current. Pull-to-refresh passes it for the first page. If the network
+  /// fails, the saved page is still returned, marked like any other
+  /// fallback: the caller decides whether to show it or keep what it has.
   Future<Fetched<PokemonPage>> fetchPage({
     required int offset,
     bool forceRefresh = false,
   }) async {
-    final saved = forceRefresh
-        ? null
-        : await _read(() => _cache.readPage(offset));
-    if (saved != null && _isFresh(saved.fetchedAt)) {
+    final saved = await _read(() => _cache.readPage(offset));
+    if (!forceRefresh && saved != null && _isFresh(saved.fetchedAt)) {
       return Fetched(CacheMapping.fromCachedPage(saved));
     }
 

@@ -94,7 +94,16 @@ class PokedexCubit extends Cubit<PokedexState> {
     );
     try {
       final result = await _repository.fetchPage(offset: 0, forceRefresh: true);
-      final savedData = await _savedDataOf(result);
+      if (result.staleBecause case final error?) {
+        // The saved first page is not newer than the list on screen: the
+        // refresh failed and the list stays.
+        final failure = await _failureOf(error);
+        if (generation != _generation) return;
+        emit(
+          state.copyWith(isRefreshing: false, refreshFailure: () => failure),
+        );
+        return;
+      }
       if (generation != _generation) return;
       emit(
         PokedexState(
@@ -102,7 +111,6 @@ class PokedexCubit extends Cubit<PokedexState> {
           items: _withoutRepeatedIds(const [], result.value.items),
           hasMore: result.value.hasMore,
           nextOffset: PokemonRepository.pageSize,
-          savedData: savedData,
         ),
       );
     } on PokemonRepositoryException catch (error) {
@@ -162,8 +170,7 @@ class PokedexCubit extends Cubit<PokedexState> {
           hasMore: result.value.hasMore,
           nextOffset: offset + PokemonRepository.pageSize,
           nextPageStatus: PokedexNextPageStatus.idle,
-          // The pages already on screen keep their notice, if any.
-          savedData: savedData == null ? null : () => savedData,
+          savedData: () => _noticeAfterNextPage(savedData),
         ),
       );
     } on PokemonRepositoryException catch (error) {
@@ -189,6 +196,17 @@ class PokedexCubit extends Cubit<PokedexState> {
       for (final item in page)
         if (seen.add(item.id)) item,
     ];
+  }
+
+  /// The notice after a next page whose own notice is [pageNotice]. The
+  /// pages already on screen keep theirs, but a page that came from the
+  /// network shows the device is no longer offline.
+  PokedexSavedData? _noticeAfterNextPage(PokedexSavedData? pageNotice) {
+    if (pageNotice != null) return pageNotice;
+    return switch (state.savedData) {
+      PokedexSavedData.offline => PokedexSavedData.couldNotUpdate,
+      final current => current,
+    };
   }
 
   /// The notice for [result], or null if its data is current.

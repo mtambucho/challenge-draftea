@@ -660,6 +660,23 @@ void main() {
         build: build,
         seed: () =>
             _loaded(_page0.items)
+                .copyWith(savedData: () => PokedexSavedData.couldNotUpdate),
+        act: (cubit) => cubit.loadMore(),
+        skip: 1,
+        expect: () => [
+          _loaded(
+            [..._page0.items, ..._page1.items],
+            nextOffset: 80,
+          ).copyWith(savedData: () => PokedexSavedData.couldNotUpdate),
+        ],
+      );
+
+      blocTest<PokedexCubit, PokedexState>(
+        'a page from the network turns offline into could not update',
+        setUp: () => answerPage(40, () async => _page1),
+        build: build,
+        seed: () =>
+            _loaded(_page0.items)
                 .copyWith(savedData: () => PokedexSavedData.offline),
         act: (cubit) => cubit.loadMore(),
         skip: 1,
@@ -667,7 +684,55 @@ void main() {
           _loaded(
             [..._page0.items, ..._page1.items],
             nextOffset: 80,
-          ).copyWith(savedData: () => PokedexSavedData.offline),
+          ).copyWith(savedData: () => PokedexSavedData.couldNotUpdate),
+        ],
+      );
+
+      blocTest<PokedexCubit, PokedexState>(
+        'a refresh that gets saved data keeps the list and reports the '
+        'failure',
+        setUp: () {
+          systemOffline();
+          when(() => repository.fetchPage(offset: 0, forceRefresh: true))
+              .thenAnswer(
+                (_) async => Fetched(
+                  _page0,
+                  staleBecause: const PokemonNoResponseException(),
+                ),
+              );
+        },
+        build: build,
+        seed: () => _loaded([..._page0.items, ..._page1.items], nextOffset: 80),
+        act: (cubit) => cubit.refresh(),
+        skip: 1,
+        expect: () => [
+          _loaded(
+            [..._page0.items, ..._page1.items],
+            nextOffset: 80,
+          ).copyWith(refreshFailure: () => PokedexFailure.offline),
+        ],
+      );
+
+      blocTest<PokedexCubit, PokedexState>(
+        'a refresh without a list shows the saved first page with its notice',
+        setUp: () =>
+            when(() => repository.fetchPage(offset: 0, forceRefresh: true))
+                .thenAnswer(
+                  (_) async => Fetched(
+                    _page0,
+                    staleBecause: const PokemonNoResponseException(),
+                  ),
+                ),
+        build: build,
+        seed: () => const PokedexState(
+          status: PokedexStatus.failure,
+          failure: PokedexFailure.noResponse,
+        ),
+        act: (cubit) => cubit.refresh(),
+        skip: 1,
+        expect: () => [
+          _loaded(_page0.items)
+              .copyWith(savedData: () => PokedexSavedData.couldNotUpdate),
         ],
       );
 
