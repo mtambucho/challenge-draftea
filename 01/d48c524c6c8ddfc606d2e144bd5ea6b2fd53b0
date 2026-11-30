@@ -1,0 +1,23 @@
+Makefile
+  15b6d4d0414939d9 29-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "01d48c524c6c8ddfc606d2e144bd5ea6b2fd53b0",
+  "prompts": {
+    "15b6d4d0414939d9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b452d7aa-8210-4e2b-be71-fe99eda453fc",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 3,
+      "total_deletions": 1,
+      "accepted_lines": 3,
+      "overriden_lines": 0
+    }
+  }
+}
