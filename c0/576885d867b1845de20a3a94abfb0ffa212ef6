@@ -1,0 +1,101 @@
+ios/RunnerTests/RunnerTests.swift
+  15b6d4d0414939d9 1-13
+ios/Runner/Base.lproj/LaunchScreen.storyboard
+  15b6d4d0414939d9 1-37
+ios/Runner/Runner-Bridging-Header.h
+  15b6d4d0414939d9 1
+android/app/src/main/res/values-night/styles.xml
+  15b6d4d0414939d9 1-18
+android/app/src/debug/AndroidManifest.xml
+  15b6d4d0414939d9 1-7
+android/app/src/main/kotlin/com/mtambucho/pokedex/MainActivity.kt
+  15b6d4d0414939d9 1-5
+android/app/src/main/res/drawable/launch_background.xml
+  15b6d4d0414939d9 1-12
+ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
+  15b6d4d0414939d9 1-8
+ios/Runner.xcodeproj/project.xcworkspace/contents.xcworkspacedata
+  15b6d4d0414939d9 1-7
+.metadata
+  15b6d4d0414939d9 1-36
+ios/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme
+  15b6d4d0414939d9 1-119
+android/app/build.gradle.kts
+  15b6d4d0414939d9 1-49
+pubspec.yaml
+  15b6d4d0414939d9 1-42
+ios/Runner/Assets.xcassets/LaunchImage.imageset/README.md
+  15b6d4d0414939d9 1-5
+android/settings.gradle.kts
+  15b6d4d0414939d9 1-26
+android/build.gradle.kts
+  15b6d4d0414939d9 1-24
+android/app/src/main/AndroidManifest.xml
+  15b6d4d0414939d9 1-46
+ios/Runner.xcodeproj/project.pbxproj
+  15b6d4d0414939d9 1-650
+ios/Flutter/AppFrameworkInfo.plist
+  15b6d4d0414939d9 1-24
+android/app/src/main/res/values/styles.xml
+  15b6d4d0414939d9 1-18
+ios/Runner/Info.plist
+  15b6d4d0414939d9 1-70
+ios/Runner.xcworkspace/xcshareddata/WorkspaceSettings.xcsettings
+  15b6d4d0414939d9 1-8
+.gitignore
+  15b6d4d0414939d9 21-26
+android/gradle.properties
+  15b6d4d0414939d9 1-6
+android/app/src/profile/AndroidManifest.xml
+  15b6d4d0414939d9 1-7
+ios/Flutter/Debug.xcconfig
+  15b6d4d0414939d9 1
+ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/WorkspaceSettings.xcsettings
+  15b6d4d0414939d9 1-8
+ios/Runner/Assets.xcassets/LaunchImage.imageset/Contents.json
+  15b6d4d0414939d9 1-23
+android/gradle/wrapper/gradle-wrapper.properties
+  15b6d4d0414939d9 1-5
+android/app/src/main/res/drawable-v21/launch_background.xml
+  15b6d4d0414939d9 1-12
+ios/Runner.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
+  15b6d4d0414939d9 1-8
+ios/Flutter/Release.xcconfig
+  15b6d4d0414939d9 1
+ios/Runner.xcworkspace/contents.xcworkspacedata
+  15b6d4d0414939d9 1-7
+ios/.gitignore
+  15b6d4d0414939d9 1-34
+ios/Runner/Base.lproj/Main.storyboard
+  15b6d4d0414939d9 1-26
+ios/Runner/AppDelegate.swift
+  15b6d4d0414939d9 1-16
+web/index.html
+  15b6d4d0414939d9 1-58
+ios/Runner/SceneDelegate.swift
+  15b6d4d0414939d9 1-6
+web/manifest.json
+  15b6d4d0414939d9 1-34
+android/.gitignore
+  15b6d4d0414939d9 1-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "c0576885d867b1845de20a3a94abfb0ffa212ef6",
+  "prompts": {
+    "15b6d4d0414939d9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b452d7aa-8210-4e2b-be71-fe99eda453fc",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 1506,
+      "total_deletions": 0,
+      "accepted_lines": 1506,
+      "overriden_lines": 0
+    }
+  }
+}
