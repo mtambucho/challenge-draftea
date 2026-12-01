@@ -24,7 +24,8 @@ final class PokemonDetailResponse {
     required this.artworkUrl,
   });
 
-  /// Validates required fields; an explicitly null artwork is permitted.
+  /// Validates the fields the detail cannot be shown without. An explicitly
+  /// null artwork and an empty list of abilities are permitted.
   factory fromJson(Object? json) {
     final body = _object(json);
     final types = <(int, String)>[];
@@ -35,9 +36,8 @@ final class PokemonDetailResponse {
         _name(_object(type['type'])['name']),
       ));
     }
-    if (types.isEmpty ||
-        types.map((t) => t.$1).toSet().length != types.length) {
-      throw const PokemonApiFormatException('Invalid type slots');
+    if (types.isEmpty) {
+      throw const PokemonApiFormatException('Expected types');
     }
     types.sort((a, b) => a.$1.compareTo(b.$1));
     final stats = <String, int>{};
@@ -66,9 +66,6 @@ final class PokemonDetailResponse {
         ),
       );
     }
-    if (abilities.isEmpty) {
-      throw const PokemonApiFormatException('Expected abilities');
-    }
     final artwork = _object(
       _object(_object(body['sprites'])['other'])['official-artwork'],
     );
@@ -76,20 +73,16 @@ final class PokemonDetailResponse {
       throw const PokemonApiFormatException('Missing artwork field');
     }
     final url = artwork['front_default'];
-    if (url != null) {
-      final uri = url is String ? Uri.tryParse(url) : null;
-      if (uri == null ||
-          !uri.hasAuthority ||
-          !['http', 'https'].contains(uri.scheme)) {
-        throw const PokemonApiFormatException('Invalid artwork URL');
-      }
+    if (url != null && url is! String) {
+      throw const PokemonApiFormatException('Invalid artwork URL');
     }
     return PokemonDetailResponse(
       id: _integer(body['id'], minimum: 1),
       name: _name(body['name']),
       height: _integer(body['height']),
       weight: _integer(body['weight']),
-      types: List.unmodifiable(types.map((t) => t.$2)),
+      // A set, so a type repeated in the response is shown once.
+      types: List.unmodifiable({for (final type in types) type.$2}),
       stats: Map.unmodifiable({
         for (final name in pokemonStatNames) name: stats[name],
       }),

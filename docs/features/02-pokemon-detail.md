@@ -4,7 +4,7 @@
 
 ## Qué se hizo
 
-- **Cliente:** `getPokemon(id)`, con `GET /pokemon/{id}/`. El parser extrae solo id, nombre, altura, peso, tipos por slot, los seis stats, habilidades con su flag de oculta y artwork. Valida campos obligatorios, slots únicos y el conjunto de stats; distingue artwork `null` de clave ausente. Ignora los demás campos.
+- **Cliente:** `getPokemon(id)`, con `GET /pokemon/{id}/`. El parser extrae solo id, nombre, altura, peso, tipos por slot, los seis stats, habilidades con su flag de oculta y artwork. Valida campos obligatorios, slots únicos y el conjunto de stats; distingue artwork `null` de clave ausente. Ignora los demás campos. **El 1/12/2026 se quitaron tres de esas validaciones (D35).**
 - **Repositorio:** `PokemonDetail` y `PokemonAbility` inmutables, conversión de unidades a m/kg y total de stats; `fetchPokemon(id)` reutiliza la traducción de errores del listado, incluido 404. Solo red; la política de caché entrará acá sin cambiar la firma que usa el Cubit.
 - **Presentación:** Cubit con estados sellados; Page con `BlocProvider(create:)` y View separada. Carga con skeleton estático, errores recuperables con Retry, not found con enlace al listado sin Retry y placeholder para artwork nulo o fallido. Las cargas y reintentos repetidos no duplican pedidos; una respuesta posterior al cierre no emite estados.
 - **Navegación:** `MaterialApp.router`, rutas con nombre y hash; detalle hijo del listado. El Cubit del listado sigue por encima del router. La card navega con `goNamed`; volver desde el detalle siempre va al listado. Id inválido y ruta desconocida muestran not found. La clave por id recrea el Cubit al cambiar de Pokémon.
