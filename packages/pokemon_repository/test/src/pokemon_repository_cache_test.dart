@@ -206,13 +206,23 @@ void main() {
         });
       }
 
-      test('a 4xx other than 404 does not fall back to saved data', () async {
+      test('returns the expired page, marked, after a 429', () async {
         await saveOldPage(expired);
         answerList(() => Future.error(PokemonApiHttpException(429)));
 
+        final result = await repository.fetchPage(offset: 0);
+
+        expect(result.value, _oldPage);
+        expect(result.staleBecause, isA<PokemonBadResponseException>());
+      });
+
+      test('a 404 on the list does not fall back to saved data', () async {
+        await saveOldPage(expired);
+        answerList(() => Future.error(PokemonApiHttpException(404)));
+
         await expectLater(
           repository.fetchPage(offset: 0),
-          throwsA(isA<PokemonBadResponseException>()),
+          throwsA(isA<PokemonNotFoundException>()),
         );
       });
 
@@ -391,15 +401,14 @@ void main() {
         expect(result.staleBecause, isA<PokemonBadResponseException>());
       });
 
-      test('a 4xx other than 404 does not fall back to the saved '
-          'detail', () async {
+      test('returns the expired detail, marked, after a 429', () async {
         await saveOldDetail(expired);
         answerDetail(() => Future.error(PokemonApiHttpException(429)));
 
-        await expectLater(
-          repository.fetchPokemon(25),
-          throwsA(isA<PokemonBadResponseException>()),
-        );
+        final result = await repository.fetchPokemon(25);
+
+        expect(result.value, _detail(name: 'old-pikachu'));
+        expect(result.staleBecause, isA<PokemonBadResponseException>());
       });
 
       test('uses the network when reading the saved detail fails', () async {

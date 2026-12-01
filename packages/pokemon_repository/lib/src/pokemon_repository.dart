@@ -18,9 +18,10 @@ import 'package:pokemon_repository/src/pokemon_repository_exception.dart';
 /// - Saved and expired, or not saved: the network, with a [networkTimeout].
 ///   A valid response replaces the saved entry and is returned even if
 ///   saving it fails.
-/// - The network failed with no response, a server error (5xx) or an
-///   invalid response, and there is a saved entry: it is returned, expired
-///   or not, marked with [Fetched.staleBecause].
+/// - The network failed for any reason other than a 404 (no response, an
+///   HTTP error such as a 5xx or a 429, an invalid response) and there is a
+///   saved entry: it is returned, expired or not, marked with
+///   [Fetched.staleBecause].
 /// - A 404 takes precedence over saved data: a saved detail is deleted and
 ///   [PokemonNotFoundException] is thrown.
 ///
@@ -151,18 +152,10 @@ class PokemonRepository {
     return !age.isNegative && age < cacheTtl;
   }
 
-  /// Saved data is a fallback only for transport failures, server errors
-  /// (5xx) and invalid responses (spec, F3).
-  static bool _allowsSavedData(PokemonRepositoryException error) {
-    return switch (error) {
-      PokemonNoResponseException() => true,
-      PokemonNotFoundException() => false,
-      PokemonBadResponseException(:final cause) => switch (cause) {
-        PokemonApiHttpException(:final statusCode) => statusCode >= 500,
-        _ => true,
-      },
-    };
-  }
+  /// Saved data is a fallback for every failure except a 404, which says
+  /// the resource no longer exists (spec, F3; decision D23).
+  static bool _allowsSavedData(PokemonRepositoryException error) =>
+      error is! PokemonNotFoundException;
 
   static Future<T?> _read<T>(Future<T?> Function() read) async {
     try {
