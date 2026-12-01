@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>body{margin:0}</style>
 </helmet>
-<a href="V2_Detail.dc.html" aria-label="{{label}}, number {{num}}" style="position: relative; display: block; width: {{w}}px; height: {{h}}px; box-sizing: border-box; overflow: hidden; border-radius: 24px; background: {{bg}}; border: {{border}}; outline: {{outline}}; outline-offset: 3px; transform: {{transform}}; text-decoration: none; color: #F4F3FF; font-family: Inter, system-ui, sans-serif">
+<a href="V2_Detail.dc.html" aria-label="{{label}}, number {{num}}" style="position: relative; display: block; width: {{w}}px; min-height: {{h}}px; box-sizing: border-box; overflow: hidden; border-radius: 24px; background: {{bg}}; border: {{border}}; outline: {{outline}}; outline-offset: 3px; transform: {{transform}}; text-decoration: none; color: #F4F3FF; font-family: Inter, system-ui, sans-serif">
   <span aria-hidden="true" style="position: absolute; left: 10px; top: -6px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: {{wmSize}}px; line-height: 1; letter-spacing: -0.05em; color: {{wmColor}}; font-variant-numeric: tabular-nums">{{wm}}</span>
   <span aria-hidden="true" style="position: absolute; left: 50%; top: {{eggTop}}px; width: 72px; height: 12px; margin-left: -36px; border-radius: 50%; background: {{shadow}}"></span>
   <svg aria-hidden="true" width="96" height="114" viewBox="0 0 96 114" shape-rendering="crispEdges" style="position: absolute; left: 50%; top: 20px; margin-left: -48px">
@@ -33,7 +33,7 @@ class Component extends DCLogic {
   renderVals() {
     const num = Number(this.props.num ?? 25);
     const w = Number(this.props.w ?? 173);
-    const h = Number(this.props.h ?? 212);
+    const h = Math.max(212, Number(this.props.h ?? 212));
     const state = this.props.state ?? 'default';
     const PAL = [[255,107,87],[255,178,62],[52,224,161],[69,181,255],[165,133,255],[255,111,200]];
     const c = PAL[(num - 1) % 6];

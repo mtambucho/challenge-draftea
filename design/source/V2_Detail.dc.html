@@ -17,6 +17,13 @@
     <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
   </a>
 
+  <sc-if value="{{showBanner}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position: absolute; z-index: 3; left: 72px; right: 16px; top: 34px; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 14px; box-sizing: border-box; border-radius: 18px; background: {{bannerBg}}; color: {{bannerFg}}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="#FFB23E" aria-hidden="true" style="flex: none"><path d="{{bannerIcon}}"/></svg>
+      <span style="font-size: 13px; line-height: 18px; font-weight: 600">{{bannerText}}</span>
+    </div>
+  </sc-if>
+
   <sc-if value="{{showData}}" hint-placeholder-val="{{ true }}">
     <div style="position: relative; height: 360px; flex: none; overflow: hidden; background: linear-gradient(180deg, #3FD15E 0%, #23843B 62%, #123D1E 100%)">
       <span aria-hidden="true" style="position: absolute; right: -18px; top: 52px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 188px; line-height: 1; letter-spacing: -0.06em; color: rgba(11,11,18,0.16); font-variant-numeric: tabular-nums">001</span>
@@ -132,19 +139,24 @@
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"variant":{"editor":"enum","options":["default","loading","error","offline","imageError"],"default":"default"},"$preview":{"width":390,"height":1160}}'>
+<script type="text/x-dc" data-dc-script data-props='{"variant":{"editor":"enum","options":["default","loading","error","offline","noResponse","imageError"],"default":"default"},"banner":{"editor":"enum","options":["none","offline","stale"],"default":"none"},"$preview":{"width":390,"height":1160}}'>
 class Component extends DCLogic {
   renderVals() {
     const v = this.props.variant ?? 'default';
     const raw = [['HP', 45], ['ATK', 49], ['DEF', 49], ['SP. ATK', 65], ['SP. DEF', 65], ['SPEED', 45]];
     const stats = raw.map(([label, value]) => ({ label, value, pct: (value / 255 * 100).toFixed(1) + '%' }));
+    const banner = this.props.banner ?? 'none';
+    const stale = banner === 'stale';
     const ICON = {
+      noResponse: 'M20 13H4c-.55 0-1 .45-1 1v6c0 .55.45 1 1 1h16c.55 0 1-.45 1-1v-6c0-.55-.45-1-1-1zM7 19c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM20 3H4c-.55 0-1 .45-1 1v6c0 .55.45 1 1 1h16c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1zM7 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z',
+      stale: 'M3 12c0 2.21.91 4.2 2.36 5.64L3 20h6v-6l-2.24 2.24A6.003 6.003 0 0 1 5 12a5.99 5.99 0 0 1 4-5.65V4.26C5.55 5.15 3 8.27 3 12zm8 5h2v-2h-2v2zM21 4h-6v6l2.24-2.24A6.003 6.003 0 0 1 19 12a5.99 5.99 0 0 1-4 5.65v2.09c3.45-.89 6-4.01 6-7.74 0-2.21-.91-4.2-2.36-5.64L21 4zm-10 9h2V7h-2v6z',
       error: 'M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z',
       offline: 'M19.35 10.04A7.49 7.49 0 0 0 12 4c-1.48 0-2.85.43-4.01 1.17l1.46 1.46A5.497 5.497 0 0 1 17.5 11.5v.5H19c1.66 0 3 1.34 3 3 0 1.13-.64 2.11-1.56 2.62l1.45 1.45C23.16 18.16 24 16.68 24 15c0-2.64-2.05-4.78-4.65-4.96zM3 5.27l2.75 2.74C2.56 8.15 0 10.77 0 14c0 3.31 2.69 6 6 6h11.73l2 2L21 20.73 4.27 4 3 5.27zM7.73 10l8 8H6c-2.21 0-4-1.79-4-4s1.79-4 4-4h1.73z'
     };
     const MSG = {
       error: { t: 'This one got away', b: "We couldn't load this Pokémon. Try again in a moment.", c: [255, 107, 87], i: ICON.error },
-      offline: { t: 'Not in your saved Pokédex', b: "You're offline and this Pokémon isn't saved on this device. Connect to see it.", c: [69, 181, 255], i: ICON.offline }
+      offline: { t: 'Not in your saved Pokédex', b: "You're offline and this Pokémon isn't saved on this device. Connect to see it.", c: [69, 181, 255], i: ICON.offline },
+      noResponse: { t: "Can't reach the server", b: 'Check your connection and try again.', c: [255, 178, 62], i: ICON.noResponse }
     };
     const m = MSG[v] || MSG.error;
     const rgba = (a) => 'rgba(' + m.c.join(',') + ',' + a + ')';
@@ -155,7 +167,12 @@ class Component extends DCLogic {
       imageFailed: v === 'imageError',
       showSkeleton: v === 'loading',
       showMessage: !!MSG[v],
-      showFold: v === 'default',
+      showFold: v === 'default' && banner === 'none',
+      showBanner: (v === 'default' || v === 'imageError') && banner !== 'none',
+      bannerText: stale ? "Showing saved data — couldn't update" : 'Offline — showing saved data',
+      bannerBg: stale ? '#272739' : '#2A2216',
+      bannerFg: stale ? '#F4F3FF' : '#FFB23E',
+      bannerIcon: stale ? ICON.stale : ICON.offline,
       msgTitle: m.t, msgBody: m.b, msgIcon: m.i,
       msgColor: rgba(1), ring1: rgba(0.06), ring2: rgba(0.12), glow: rgba(0.10)
     };

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokedex/app/app.dart';
 import 'package:pokedex/app/app_router.dart';
+import 'package:pokedex/app/failure/failure.dart';
 import 'package:pokedex/app/network_status.dart';
 import 'package:pokedex/pokedex/pokedex.dart';
 import 'package:pokedex/pokedex/view/widgets/pokemon_card.dart';
@@ -41,8 +42,8 @@ void main() {
         MultiRepositoryProvider(
           providers: [
             RepositoryProvider.value(value: repository),
-            RepositoryProvider<NetworkStatus>.value(
-              value: _MockNetworkStatus(),
+            RepositoryProvider.value(
+              value: FailureClassifier(networkStatus: _MockNetworkStatus()),
             ),
           ],
           child: App(router: router),

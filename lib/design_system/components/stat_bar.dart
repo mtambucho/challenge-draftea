@@ -17,7 +17,9 @@ class StatBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context).textTheme;
-    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.5;
+    final largeText =
+        MediaQuery.textScalerOf(context).scale(1) >
+        AppBreakpoints.largeTextScale;
     final labels = Row(
       children: [
         Expanded(

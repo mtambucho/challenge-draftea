@@ -16,7 +16,19 @@
   <sc-if value="{{expanded}}" hint-placeholder-val="{{ true }}">
     <header style="padding: 40px 20px 20px; flex: none; background: radial-gradient(120% 100% at 0% 0%, rgba(198,244,50,0.10) 0%, rgba(11,11,18,0) 60%)">
       <span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 12px; background: #1C1C2A; color: #C6F432; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase">National index</span>
-      <h1 style="margin: 12px 0 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 48px; line-height: 52px; letter-spacing: -0.03em">Pokédex</h1>
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 12px">
+        <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 48px; line-height: 52px; letter-spacing: -0.03em">Pokédex</h1>
+        <sc-if value="{{showRefreshBtn}}" hint-placeholder-val="{{ false }}">
+          <button aria-label="{{refreshLabel}}" aria-disabled="{{refreshDisabled}}" title="Refresh" style="width: 48px; height: 48px; flex: none; border: 0; border-radius: 24px; background: #1C1C2A; color: {{refreshFg}}; display: flex; align-items: center; justify-content: center">
+            <sc-if value="{{refreshIdle}}" hint-placeholder-val="{{ true }}">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+            </sc-if>
+            <sc-if value="{{refreshBusy}}" hint-placeholder-val="{{ false }}">
+              <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#272739" stroke-width="3"/><circle cx="10" cy="10" r="7.5" fill="none" stroke="#C6F432" stroke-width="3" stroke-linecap="round" stroke-dasharray="14 100" transform="rotate(-90 10 10)"/></svg>
+            </sc-if>
+          </button>
+        </sc-if>
+      </div>
     </header>
   </sc-if>
   <sc-if value="{{collapsed}}" hint-placeholder-val="{{ false }}">
@@ -26,9 +38,9 @@
   </sc-if>
 
   <sc-if value="{{showBanner}}" hint-placeholder-val="{{ false }}">
-    <div role="status" style="display: flex; align-items: center; gap: 8px; min-height: 36px; margin: 0 16px 12px; padding: 6px 14px; box-sizing: border-box; border-radius: 18px; background: #2A2216; color: #FFB23E; flex: none">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4c-1.48 0-2.85.43-4.01 1.17l1.46 1.46A5.497 5.497 0 0 1 17.5 11.5v.5H19c1.66 0 3 1.34 3 3 0 1.13-.64 2.11-1.56 2.62l1.45 1.45C23.16 18.16 24 16.68 24 15c0-2.64-2.05-4.78-4.65-4.96zM3 5.27l2.75 2.74C2.56 8.15 0 10.77 0 14c0 3.31 2.69 6 6 6h11.73l2 2L21 20.73 4.27 4 3 5.27zM7.73 10l8 8H6c-2.21 0-4-1.79-4-4s1.79-4 4-4h1.73z"/></svg>
-      <span style="font-size: 13px; line-height: 18px; font-weight: 600">Offline — showing saved data</span>
+    <div role="status" style="display: flex; align-items: center; gap: 8px; min-height: 36px; margin: 0 16px 12px; padding: 6px 14px; box-sizing: border-box; border-radius: 18px; background: {{bannerBg}}; color: {{bannerFg}}; flex: none">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="{{bannerIconColor}}" aria-hidden="true" style="flex: none"><path d="{{bannerIcon}}"/></svg>
+      <span style="font-size: 13px; line-height: 18px; font-weight: 600">{{bannerText}}</span>
     </div>
   </sc-if>
 
@@ -47,10 +59,10 @@
       </sc-if>
       <sc-if value="{{showErrorNext}}" hint-placeholder-val="{{ false }}">
         <div style="display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 12px 12px 12px 16px; box-sizing: border-box; border-radius: 20px; background: #1C1C2A">
-          <span style="width: 40px; height: 40px; flex: none; border-radius: 20px; background: #FF6B57; color: #0B0B12; display: flex; align-items: center; justify-content: center">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+          <span style="width: 40px; height: 40px; flex: none; border-radius: 20px; background: {{nextColor}}; color: #0B0B12; display: flex; align-items: center; justify-content: center">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="{{nextIcon}}"/></svg>
           </span>
-          <span style="flex: 1; display: flex; flex-direction: column"><span style="font-weight: 600; font-size: 15px; line-height: 20px">Couldn't load more</span><span style="font-size: 13px; line-height: 18px; color: #ABAAC8">The next page didn't make it.</span></span>
+          <span style="flex: 1; display: flex; flex-direction: column"><span style="font-weight: 600; font-size: 15px; line-height: 20px">Couldn't load more</span><span style="font-size: 13px; line-height: 18px; color: #ABAAC8">{{nextBody}}</span></span>
           <button style="height: 48px; padding: 0 18px; border: 0; border-radius: 24px; background: #C6F432; color: #0B0B12; font: 700 15px/20px 'Space Grotesk', sans-serif">Retry</button>
         </div>
       </sc-if>
@@ -89,40 +101,87 @@
       </sc-if>
     </div>
   </sc-if>
+
+  <sc-if value="{{showSnack}}" hint-placeholder-val="{{ false }}">
+    <div role="status" aria-live="polite" style="position: absolute; z-index: 5; left: 16px; right: 16px; bottom: 24px; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 16px; box-sizing: border-box; border-radius: 20px; background: #272739; color: #F4F3FF">
+      <span style="width: 32px; height: 32px; flex: none; border-radius: 16px; background: {{snackColor}}; color: #0B0B12; display: flex; align-items: center; justify-content: center">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="{{snackIcon}}"/></svg>
+      </span>
+      <span style="flex: 1; font-size: 14px; line-height: 20px">{{snackText}}</span>
+    </div>
+  </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"variant":{"editor":"enum","options":["default","collapsed","loading","error","offline","empty","loadingNext","errorNext","offlineBanner"],"default":"default"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"variant":{"editor":"enum","options":["default","collapsed","loading","error","offline","noResponse","empty","loadingNext","errorNext","errorNextOffline","errorNextNoResponse","offlineBanner","staleBanner"],"default":"default"},"platform":{"editor":"enum","options":["mobile","web"],"default":"mobile"},"refreshing":{"editor":"boolean","default":false},"snack":{"editor":"enum","options":["none","offline","noResponse","server"],"default":"none"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
     const v = this.props.variant ?? 'default';
+    const web = (this.props.platform ?? 'mobile') === 'web';
+    const busy = !!(this.props.refreshing ?? false);
+    const snack = this.props.snack ?? 'none';
     const names = ['Bulbasaur','Ivysaur','Venusaur','Charmander','Charmeleon','Charizard','Squirtle','Wartortle','Blastoise','Caterpie','Metapod','Butterfree','Weedle','Kakuna','Beedrill','Pidgey','Pidgeotto','Pidgeot','Rattata','Raticate','Spearow','Fearow','Ekans','Arbok','Pikachu','Raichu','Sandshrew','Sandslash','Nidoran♀','Nidorina'];
     const all = names.map((n, i) => ({ name: n, num: i + 1 }));
-    const scrolled = ['collapsed', 'loadingNext', 'errorNext'].includes(v);
-    const items = v === 'collapsed' ? all.slice(6, 14) : (v === 'loadingNext' || v === 'errorNext') ? all.slice(24, 30) : all.slice(0, 6);
+    const nextVariants = ['errorNext', 'errorNextOffline', 'errorNextNoResponse'];
+    const scrolled = v === 'collapsed' || v === 'loadingNext' || nextVariants.includes(v);
+    const items = v === 'collapsed' ? all.slice(6, 14) : scrolled ? all.slice(24, 30) : all.slice(0, 6);
     const ICON = {
       error: 'M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z',
       offline: 'M19.35 10.04A7.49 7.49 0 0 0 12 4c-1.48 0-2.85.43-4.01 1.17l1.46 1.46A5.497 5.497 0 0 1 17.5 11.5v.5H19c1.66 0 3 1.34 3 3 0 1.13-.64 2.11-1.56 2.62l1.45 1.45C23.16 18.16 24 16.68 24 15c0-2.64-2.05-4.78-4.65-4.96zM3 5.27l2.75 2.74C2.56 8.15 0 10.77 0 14c0 3.31 2.69 6 6 6h11.73l2 2L21 20.73 4.27 4 3 5.27zM7.73 10l8 8H6c-2.21 0-4-1.79-4-4s1.79-4 4-4h1.73z',
+      noResponse: 'M20 13H4c-.55 0-1 .45-1 1v6c0 .55.45 1 1 1h16c.55 0 1-.45 1-1v-6c0-.55-.45-1-1-1zM7 19c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM20 3H4c-.55 0-1 .45-1 1v6c0 .55.45 1 1 1h16c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1zM7 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z',
+      stale: 'M3 12c0 2.21.91 4.2 2.36 5.64L3 20h6v-6l-2.24 2.24A6.003 6.003 0 0 1 5 12a5.99 5.99 0 0 1 4-5.65V4.26C5.55 5.15 3 8.27 3 12zm8 5h2v-2h-2v2zM21 4h-6v6l2.24-2.24A6.003 6.003 0 0 1 19 12a5.99 5.99 0 0 1-4 5.65v2.09c3.45-.89 6-4.01 6-7.74 0-2.21-.91-4.2-2.36-5.64L21 4zm-10 9h2V7h-2v6z',
       empty: 'M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.22-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z'
+    };
+    const CASE = {
+      offline: { c: '#45B5FF', i: ICON.offline },
+      noResponse: { c: '#FFB23E', i: ICON.noResponse },
+      server: { c: '#FF6B57', i: ICON.error }
     };
     const MSG = {
       error: { t: 'Our Pokédex took a tumble', b: 'Something broke on our side. Give it another go.', c: [255, 107, 87], i: ICON.error, r: true },
       offline: { t: 'No signal in the tall grass', b: "You're offline and nothing is saved yet. Connect and we'll fetch your Pokédex.", c: [69, 181, 255], i: ICON.offline, r: true },
-      empty: { t: 'No Pokémon found', b: 'This patch of grass is empty. Pull down to check again.', c: [165, 133, 255], i: ICON.empty, r: false }
+      noResponse: { t: "Can't reach the server", b: 'Check your connection and try again.', c: [255, 178, 62], i: ICON.noResponse, r: true },
+      empty: { t: 'No Pokémon found', b: 'This patch of grass is empty. Refresh to check again.', c: [165, 133, 255], i: ICON.empty, r: false }
     };
     const m = MSG[v] || MSG.error;
     const rgba = (a) => 'rgba(' + m.c.join(',') + ',' + a + ')';
+    const NEXT = {
+      errorNext: { b: "The next page didn't make it.", k: 'server' },
+      errorNextOffline: { b: "You're offline.", k: 'offline' },
+      errorNextNoResponse: { b: "Can't reach the server.", k: 'noResponse' }
+    };
+    const nx = NEXT[v] || NEXT.errorNext;
+    const stale = v === 'staleBanner';
+    const SNACK = {
+      offline: "Couldn't refresh: you're offline.",
+      noResponse: "Couldn't refresh: can't reach the server.",
+      server: "Couldn't refresh: the server returned an error."
+    };
+    const sk = CASE[snack] || CASE.server;
     return {
       expanded: !scrolled,
       collapsed: scrolled,
       gridPadTop: scrolled ? 12 : 0,
       items,
       skeleton: [92, 120, 104, 84, 112, 96].map((w, i) => ({ w, a: 10 + i * 4, b: 30 + i * 4, c: 50 + i * 4 })),
-      showGrid: ['default', 'collapsed', 'loadingNext', 'errorNext', 'offlineBanner'].includes(v),
+      showGrid: ['default', 'collapsed', 'loadingNext', 'offlineBanner', 'staleBanner'].concat(nextVariants).includes(v),
       showSkeleton: v === 'loading',
       showMessage: !!MSG[v],
-      showBanner: v === 'offlineBanner',
+      showBanner: v === 'offlineBanner' || stale,
+      bannerText: stale ? "Showing saved data — couldn't update" : 'Offline — showing saved data',
+      bannerBg: stale ? '#272739' : '#2A2216',
+      bannerFg: stale ? '#F4F3FF' : '#FFB23E',
+      bannerIconColor: stale ? '#FFB23E' : '#FFB23E',
+      bannerIcon: stale ? ICON.stale : ICON.offline,
       showLoadingNext: v === 'loadingNext',
-      showErrorNext: v === 'errorNext',
+      showErrorNext: nextVariants.includes(v),
+      nextBody: nx.b, nextColor: CASE[nx.k].c, nextIcon: CASE[nx.k].i,
+      showRefreshBtn: web,
+      refreshIdle: !busy, refreshBusy: busy,
+      refreshLabel: busy ? 'Refreshing' : 'Refresh',
+      refreshDisabled: busy ? 'true' : 'false',
+      refreshFg: busy ? '#8E8DAB' : '#F4F3FF',
+      showSnack: !!SNACK[snack],
+      snackText: SNACK[snack] || '', snackColor: sk.c, snackIcon: sk.i,
       msgTitle: m.t, msgBody: m.b, msgIcon: m.i, msgRetry: m.r,
       msgColor: rgba(1), ring1: rgba(0.06), ring2: rgba(0.12)
     };

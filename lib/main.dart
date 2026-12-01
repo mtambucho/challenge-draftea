@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pokedex/app/app.dart';
+import 'package:pokedex/app/failure/failure.dart';
 import 'package:pokedex/app/network_status.dart';
 import 'package:pokemon_api_client/pokemon_api_client.dart';
 import 'package:pokemon_cache/pokemon_cache.dart';
@@ -20,7 +21,9 @@ Future<void> main() async {
     MultiRepositoryProvider(
       providers: [
         RepositoryProvider.value(value: repository),
-        RepositoryProvider(create: (_) => NetworkStatus()),
+        RepositoryProvider(
+          create: (_) => FailureClassifier(networkStatus: NetworkStatus()),
+        ),
       ],
       child: const App(),
     ),

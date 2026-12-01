@@ -18,29 +18,6 @@ enum PokedexStatus {
 /// Status of the request for the page after the loaded items.
 enum PokedexNextPageStatus { idle, loading, failure }
 
-/// Why a request failed, as far as the view needs to know (spec, F3).
-enum PokedexFailure {
-  /// No response, and the system reports that the device has no network.
-  offline,
-
-  /// No response, with a network available: connection error or timeout.
-  /// Not "offline".
-  noResponse,
-
-  /// The server answered with an error or with an invalid body.
-  badResponse,
-}
-
-/// Why the list shows saved data that could not be updated (spec, F3).
-enum PokedexSavedData {
-  /// The update got no response and the system reports no network.
-  offline,
-
-  /// Any other failure: no response with a network, server error or
-  /// invalid response.
-  couldNotUpdate,
-}
-
 /// State of the Pokédex list.
 ///
 /// A single class instead of a sealed hierarchy: the loaded items survive
@@ -72,25 +49,25 @@ final class PokedexState extends Equatable {
   final int nextOffset;
 
   /// Why the first page failed, when [status] is [PokedexStatus.failure].
-  final PokedexFailure? failure;
+  final LoadFailure? failure;
 
   final PokedexNextPageStatus nextPageStatus;
 
   /// Why the next page failed, when [nextPageStatus] is
   /// [PokedexNextPageStatus.failure].
-  final PokedexFailure? nextPageFailure;
+  final LoadFailure? nextPageFailure;
 
   /// A refresh is in flight. The visible list stays while it lasts.
   final bool isRefreshing;
 
   /// Why the last refresh failed. Set when a refresh ends with an error and
   /// cleared when the next one starts; the view shows it as a notice.
-  final PokedexFailure? refreshFailure;
+  final LoadFailure? refreshFailure;
 
   /// Set when some loaded page is saved data that could not be updated; the
   /// view shows a banner. Cleared by a successful refresh. "Offline" turns
   /// into "couldn't update" once a page arrives from the network.
-  final PokedexSavedData? savedData;
+  final SavedDataNotice? savedData;
 
   bool get isEmpty => status == PokedexStatus.success && items.isEmpty;
 
@@ -99,12 +76,12 @@ final class PokedexState extends Equatable {
     List<PokemonListItem>? items,
     bool? hasMore,
     int? nextOffset,
-    PokedexFailure? Function()? failure,
+    LoadFailure? Function()? failure,
     PokedexNextPageStatus? nextPageStatus,
-    PokedexFailure? Function()? nextPageFailure,
+    LoadFailure? Function()? nextPageFailure,
     bool? isRefreshing,
-    PokedexFailure? Function()? refreshFailure,
-    PokedexSavedData? Function()? savedData,
+    LoadFailure? Function()? refreshFailure,
+    SavedDataNotice? Function()? savedData,
   }) {
     return PokedexState(
       status: status ?? this.status,

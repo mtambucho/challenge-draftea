@@ -14,9 +14,26 @@ abstract final class AppMotion {
   static const Curve standard = Curves.easeOutCubic;
   static const Curve emphasized = Curves.easeOutQuart;
 
-  /// The single place where "reduce motion" is honoured: returns
-  /// [Duration.zero] when the platform asks to disable animations.
+  /// Whether the platform asks to reduce motion. When it does, every
+  /// animation of the app is an instant change: no tweens, no fades, no
+  /// shimmer sweep, and bars and counters drawn at their final value
+  /// (`design/README.md`, Motion).
+  static bool reduced(BuildContext context) {
+    return MediaQuery.disableAnimationsOf(context);
+  }
+
+  /// The single place where "reduce motion" is honoured for durations:
+  /// [duration], or [Duration.zero] when the platform asks to disable
+  /// animations. Every animated widget of the app takes its duration from
+  /// here.
   static Duration resolve(BuildContext context, Duration duration) {
-    return MediaQuery.disableAnimationsOf(context) ? Duration.zero : duration;
+    return reduced(context) ? Duration.zero : duration;
+  }
+
+  /// The animation style for Material widgets that take one, such as a
+  /// snack bar: no animation when the platform asks to reduce motion, the
+  /// widget default otherwise.
+  static AnimationStyle? animationStyle(BuildContext context) {
+    return reduced(context) ? AnimationStyle.noAnimation : null;
   }
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:pokedex/app/failure/failure.dart';
 import 'package:pokedex/app/network_status.dart';
 import 'package:pokedex/pokedex/pokedex.dart';
 import 'package:pokemon_repository/pokemon_repository.dart';
@@ -63,8 +64,10 @@ void main() {
       ).thenAnswer((_) async => Fetched(await answer()));
     }
 
-    PokedexCubit build() =>
-        PokedexCubit(repository: repository, networkStatus: networkStatus);
+    PokedexCubit build() => PokedexCubit(
+      repository: repository,
+      classifier: FailureClassifier(networkStatus: networkStatus),
+    );
 
     test('starts in the initial state', () {
       expect(build().state, const PokedexState());
@@ -110,7 +113,7 @@ void main() {
           const PokedexState(status: PokedexStatus.loading),
           const PokedexState(
             status: PokedexStatus.failure,
-            failure: PokedexFailure.noResponse,
+            failure: NoResponseFailure(),
           ),
         ],
       );
@@ -128,7 +131,7 @@ void main() {
             const PokedexState(status: PokedexStatus.loading),
             const PokedexState(
               status: PokedexStatus.failure,
-              failure: PokedexFailure.badResponse,
+              failure: ServerFailure(),
             ),
           ],
         );
@@ -253,7 +256,7 @@ void main() {
         expect: () => [
           _loaded(_page0.items).copyWith(
             nextPageStatus: PokedexNextPageStatus.failure,
-            nextPageFailure: () => PokedexFailure.noResponse,
+            nextPageFailure: () => const NoResponseFailure(),
           ),
         ],
       );
@@ -263,7 +266,7 @@ void main() {
         build: build,
         seed: () => _loaded(_page0.items).copyWith(
           nextPageStatus: PokedexNextPageStatus.failure,
-          nextPageFailure: () => PokedexFailure.badResponse,
+          nextPageFailure: () => const ServerFailure(),
         ),
         act: (cubit) => cubit.loadMore(),
         expect: () => const <PokedexState>[],
@@ -288,7 +291,7 @@ void main() {
         build: build,
         seed: () => const PokedexState(
           status: PokedexStatus.failure,
-          failure: PokedexFailure.noResponse,
+          failure: NoResponseFailure(),
         ),
         act: (cubit) => cubit.retry(),
         expect: () => [
@@ -318,7 +321,7 @@ void main() {
               .copyWith(nextPageStatus: PokedexNextPageStatus.loading),
           _loaded(_page0.items).copyWith(
             nextPageStatus: PokedexNextPageStatus.failure,
-            nextPageFailure: () => PokedexFailure.badResponse,
+            nextPageFailure: () => const ServerFailure(),
           ),
           _loaded(_page0.items)
               .copyWith(nextPageStatus: PokedexNextPageStatus.loading),
@@ -372,7 +375,7 @@ void main() {
           _loaded(
             _items(1, 80),
             nextOffset: 80,
-          ).copyWith(refreshFailure: () => PokedexFailure.noResponse),
+          ).copyWith(refreshFailure: () => const NoResponseFailure()),
         ],
       );
 
@@ -382,7 +385,7 @@ void main() {
         build: build,
         seed: () =>
             _loaded(_page0.items)
-                .copyWith(refreshFailure: () => PokedexFailure.badResponse),
+                .copyWith(refreshFailure: () => const ServerFailure()),
         act: (cubit) => cubit.refresh(),
         expect: () => [
           _loaded(_page0.items).copyWith(isRefreshing: true),
@@ -484,7 +487,7 @@ void main() {
         const PokedexState(status: PokedexStatus.loading),
         const PokedexState(
           status: PokedexStatus.failure,
-          failure: PokedexFailure.noResponse,
+          failure: NoResponseFailure(),
         ),
       ]) {
         blocTest<PokedexCubit, PokedexState>(
@@ -556,7 +559,7 @@ void main() {
           const PokedexState(status: PokedexStatus.loading),
           const PokedexState(
             status: PokedexStatus.failure,
-            failure: PokedexFailure.offline,
+            failure: OfflineFailure(),
           ),
         ],
       );
@@ -576,28 +579,24 @@ void main() {
         expect: () => [
           const PokedexState(
             status: PokedexStatus.failure,
-            failure: PokedexFailure.badResponse,
+            failure: ServerFailure(),
           ),
         ],
         verify: (_) => verifyNever(() => networkStatus.isOffline()),
       );
 
       for (final (reason, offline, expected)
-          in <(PokemonRepositoryException, bool, PokedexSavedData)>[
-            (
-              const PokemonNoResponseException(),
-              true,
-              PokedexSavedData.offline,
-            ),
+          in <(PokemonRepositoryException, bool, SavedDataNotice)>[
+            (const PokemonNoResponseException(), true, SavedDataNotice.offline),
             (
               const PokemonNoResponseException(),
               false,
-              PokedexSavedData.couldNotUpdate,
+              SavedDataNotice.couldNotUpdate,
             ),
             (
               const PokemonBadResponseException(),
               true,
-              PokedexSavedData.couldNotUpdate,
+              SavedDataNotice.couldNotUpdate,
             ),
           ]) {
         blocTest<PokedexCubit, PokedexState>(
@@ -633,7 +632,7 @@ void main() {
         expect: () => [
           _loaded(_page0.items).copyWith(
             nextPageStatus: PokedexNextPageStatus.failure,
-            nextPageFailure: () => PokedexFailure.offline,
+            nextPageFailure: () => const OfflineFailure(),
           ),
         ],
       );
@@ -650,7 +649,7 @@ void main() {
           _loaded(
             [..._page0.items, ..._page1.items],
             nextOffset: 80,
-          ).copyWith(savedData: () => PokedexSavedData.couldNotUpdate),
+          ).copyWith(savedData: () => SavedDataNotice.couldNotUpdate),
         ],
       );
 
@@ -660,14 +659,14 @@ void main() {
         build: build,
         seed: () =>
             _loaded(_page0.items)
-                .copyWith(savedData: () => PokedexSavedData.couldNotUpdate),
+                .copyWith(savedData: () => SavedDataNotice.couldNotUpdate),
         act: (cubit) => cubit.loadMore(),
         skip: 1,
         expect: () => [
           _loaded(
             [..._page0.items, ..._page1.items],
             nextOffset: 80,
-          ).copyWith(savedData: () => PokedexSavedData.couldNotUpdate),
+          ).copyWith(savedData: () => SavedDataNotice.couldNotUpdate),
         ],
       );
 
@@ -679,14 +678,14 @@ void main() {
         build: build,
         seed: () =>
             _loaded(_page0.items)
-                .copyWith(savedData: () => PokedexSavedData.offline),
+                .copyWith(savedData: () => SavedDataNotice.offline),
         act: (cubit) => cubit.loadMore(),
         skip: 1,
         expect: () => [
-          _loaded(
-            [..._page0.items, ..._page1.items],
-            nextOffset: 80,
-          ).copyWith(savedData: () => PokedexSavedData.offline),
+          _loaded([
+            ..._page0.items,
+            ..._page1.items,
+          ], nextOffset: 80).copyWith(savedData: () => SavedDataNotice.offline),
         ],
       );
 
@@ -696,14 +695,14 @@ void main() {
         build: build,
         seed: () =>
             _loaded(_page0.items)
-                .copyWith(savedData: () => PokedexSavedData.offline),
+                .copyWith(savedData: () => SavedDataNotice.offline),
         act: (cubit) => cubit.loadMore(),
         skip: 1,
         expect: () => [
           _loaded(
             [..._page0.items, ..._page1.items],
             nextOffset: 80,
-          ).copyWith(savedData: () => PokedexSavedData.couldNotUpdate),
+          ).copyWith(savedData: () => SavedDataNotice.couldNotUpdate),
         ],
       );
 
@@ -728,7 +727,7 @@ void main() {
           _loaded(
             [..._page0.items, ..._page1.items],
             nextOffset: 80,
-          ).copyWith(refreshFailure: () => PokedexFailure.offline),
+          ).copyWith(refreshFailure: () => const OfflineFailure()),
         ],
       );
 
@@ -745,13 +744,13 @@ void main() {
         build: build,
         seed: () => const PokedexState(
           status: PokedexStatus.failure,
-          failure: PokedexFailure.noResponse,
+          failure: NoResponseFailure(),
         ),
         act: (cubit) => cubit.refresh(),
         skip: 1,
         expect: () => [
           _loaded(_page0.items)
-              .copyWith(savedData: () => PokedexSavedData.couldNotUpdate),
+              .copyWith(savedData: () => SavedDataNotice.couldNotUpdate),
         ],
       );
 
@@ -761,7 +760,7 @@ void main() {
         build: build,
         seed: () =>
             _loaded(_page0.items)
-                .copyWith(savedData: () => PokedexSavedData.offline),
+                .copyWith(savedData: () => SavedDataNotice.offline),
         act: (cubit) => cubit.refresh(),
         skip: 1,
         expect: () => [_loaded(_page0.items)],
@@ -783,8 +782,33 @@ void main() {
         skip: 1,
         expect: () => [
           _loaded(_page0.items)
-              .copyWith(refreshFailure: () => PokedexFailure.offline),
+              .copyWith(refreshFailure: () => const OfflineFailure()),
         ],
+      );
+
+      late Completer<bool> nextPageOfflineAnswer;
+      blocTest<PokedexCubit, PokedexState>(
+        'a refresh while a next-page failure is classified drops that failure',
+        setUp: () {
+          nextPageOfflineAnswer = Completer<bool>();
+          when(() => networkStatus.isOffline())
+              .thenAnswer((_) => nextPageOfflineAnswer.future);
+          answerPage(
+            40,
+            () => Future.error(const PokemonNoResponseException()),
+          );
+          answerPage(0, () async => _page0, forceRefresh: true);
+        },
+        build: build,
+        seed: () => _loaded(_page0.items),
+        act: (cubit) async {
+          final loadMore = cubit.loadMore();
+          await Future<void>.delayed(Duration.zero);
+          await cubit.refresh();
+          nextPageOfflineAnswer.complete(false);
+          await loadMore;
+        },
+        verify: (cubit) => expect(cubit.state, _loaded(_page0.items)),
       );
 
       late Completer<bool> offlineAnswer;
