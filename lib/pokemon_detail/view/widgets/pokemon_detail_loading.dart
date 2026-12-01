@@ -3,13 +3,13 @@ import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/l10n/l10n.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_hero.dart';
 
-/// Static skeleton of the hero, for the stacked or the side-by-side layout.
+/// The hero while the detail loads, for the stacked or the side-by-side
+/// layout.
 ///
 /// It uses the same frame as the loaded hero, not the 328 dp hero with a
-/// 200 dp block of `V2_S_Detail_Loading`: the sprite's flight from the list
-/// lands on the same rectangle whether the data has arrived or not, and the
-/// content does not jump when it does. Instead of the skeleton block, the
-/// Pokéball waits in the artwork square (spec, F7, A1; D32, D33).
+/// 200 dp block of `V2_S_Detail_Loading`: the Pokéball waits in the artwork
+/// square, in the same place whether the data has arrived or not, and the
+/// content does not jump when it does (spec, F7, A1; D32, D33).
 class PokemonDetailLoadingHero extends StatelessWidget {
   const new({required this.sideBySide, this.artworkKey, super.key});
   final bool sideBySide;

@@ -39,6 +39,10 @@ abstract final class AppMotion {
   /// width (D32; not in tokens.json).
   static const double pokeballWobbleShift = 0.06;
 
+  /// Each swing of the waiting Pokéball eases in and out (D32; not in
+  /// tokens.json).
+  static const Curve pokeballWobbleCurve = Curves.easeInOut;
+
   static const Curve standard = Curves.easeOutCubic;
   static const Curve emphasized = Curves.easeOutQuart;
 

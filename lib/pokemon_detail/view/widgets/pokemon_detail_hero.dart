@@ -252,20 +252,24 @@ class PokemonDetailArtwork extends StatefulWidget {
   }
 
   @override
-  State<PokemonDetailArtwork> createState() => PokemonDetailArtworkState();
+  State<PokemonDetailArtwork> createState() => _PokemonDetailArtworkState();
 }
 
-class PokemonDetailArtworkState extends State<PokemonDetailArtwork> {
+class _PokemonDetailArtworkState extends State<PokemonDetailArtwork> {
   ImageStream? _stream;
   late final _listener = ImageStreamListener(
-    (_, _) => _settle(ready: true),
+    // The stream hands each listener its own copy of the image, which the
+    // listener must release; [Image] decodes and holds its own.
+    (info, _) {
+      info.dispose();
+      _settle(ready: true);
+    },
     onError: (_, _) => _settle(failed: true),
   );
   bool _ready = false;
   bool _failed = false;
 
   /// The image being loaded or shown, if any.
-  @visibleForTesting
   ImageProvider? image;
 
   @override

@@ -80,6 +80,18 @@ class _PokeballRevealState extends State<PokeballReveal>
   late final Animation<double> _childOpacity = _interval(0.2, 0.35);
   late final Animation<double> _silhouetteOut = _interval(0.45, 0.75);
 
+  // Built once, not on every frame of the opening.
+  late final Animation<double> _halvesOpacity = ReverseAnimation(_halvesOut);
+  late final Animation<double> _silhouetteOpacity = ReverseAnimation(
+    _silhouetteOut,
+  );
+  late final Animation<Offset> _topOffset = _part.drive(
+    Tween(begin: Offset.zero, end: _topPart),
+  );
+  late final Animation<Offset> _bottomOffset = _part.drive(
+    Tween(begin: Offset.zero, end: _bottomPart),
+  );
+
   static const double _childStartScale = 0.3;
 
   /// How far each half travels from the seam, relative to the Pokéball.
@@ -99,7 +111,7 @@ class _PokeballRevealState extends State<PokeballReveal>
     tween: Tween(
       begin: Offset(from * AppMotion.pokeballWobbleShift, 0),
       end: Offset(to * AppMotion.pokeballWobbleShift, 0),
-    ).chain(CurveTween(curve: Curves.easeInOut)),
+    ).chain(CurveTween(curve: AppMotion.pokeballWobbleCurve)),
     weight: weight,
   );
 
@@ -146,83 +158,77 @@ class _PokeballRevealState extends State<PokeballReveal>
   Widget build(BuildContext context) {
     final child = widget.child;
     final ballWidth = widget.size * PokeballReveal.ballFraction;
-    return SizedBox.square(
-      dimension: widget.size,
-      child: AnimatedBuilder(
-        animation: _open,
-        builder: (context, _) {
-          final opening = child != null && _open.isAnimating;
-          return Stack(
-            alignment: Alignment.center,
-            clipBehavior: Clip.none,
-            children: [
-              // Behind the Pokémon: the flash, the ring and the orbs.
-              if (opening) _Burst(progress: _open, size: widget.size),
-              if (child != null)
-                FadeTransition(
-                  opacity: _childOpacity,
-                  child: ScaleTransition(
-                    scale: _childScale,
-                    child: SizedBox.expand(
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          child,
-                          // A white copy on top that fades: the Pokémon
-                          // comes out as a silhouette of light.
-                          if (opening && widget.silhouette)
-                            ExcludeSemantics(
-                              child: FadeTransition(
-                                key: const Key('pokeballReveal_silhouette'),
-                                opacity: ReverseAnimation(_silhouetteOut),
-                                child: ColorFiltered(
-                                  colorFilter: ColorFilter.mode(
-                                    context.palette.text,
-                                    BlendMode.srcATop,
-                                  ),
-                                  child: child,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              if (child == null || opening)
-                ExcludeSemantics(
-                  child: SlideTransition(
-                    key: const Key('pokeballReveal_ball'),
-                    position: _shift,
-                    child: FadeTransition(
-                      opacity: ReverseAnimation(_halvesOut),
-                      child: SizedBox(
-                        width: ballWidth,
-                        height: ballWidth / PokeballReveal.assetAspectRatio,
+    // Its own layer: the endless wobble and the opening repaint only the
+    // square, not the scrolling detail around it.
+    return RepaintBoundary(
+      child: SizedBox.square(
+        dimension: widget.size,
+        child: AnimatedBuilder(
+          animation: _open,
+          builder: (context, _) {
+            final opening = child != null && _open.isAnimating;
+            return Stack(
+              alignment: Alignment.center,
+              clipBehavior: Clip.none,
+              children: [
+                // Behind the Pokémon: the flash, the ring and the orbs.
+                if (opening) _Burst(progress: _open, size: widget.size),
+                if (child != null)
+                  FadeTransition(
+                    opacity: _childOpacity,
+                    child: ScaleTransition(
+                      scale: _childScale,
+                      child: SizedBox.expand(
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
-                            _Half(
-                              top: true,
-                              offset: _part.drive(
-                                Tween(begin: Offset.zero, end: _topPart),
+                            child,
+                            // A white copy on top that fades: the Pokémon
+                            // comes out as a silhouette of light.
+                            if (opening && widget.silhouette)
+                              ExcludeSemantics(
+                                child: FadeTransition(
+                                  key: const Key('pokeballReveal_silhouette'),
+                                  opacity: _silhouetteOpacity,
+                                  child: ColorFiltered(
+                                    colorFilter: ColorFilter.mode(
+                                      context.palette.text,
+                                      BlendMode.srcATop,
+                                    ),
+                                    child: child,
+                                  ),
+                                ),
                               ),
-                            ),
-                            _Half(
-                              top: false,
-                              offset: _part.drive(
-                                Tween(begin: Offset.zero, end: _bottomPart),
-                              ),
-                            ),
                           ],
                         ),
                       ),
                     ),
                   ),
-                ),
-            ],
-          );
-        },
+                if (child == null || opening)
+                  ExcludeSemantics(
+                    child: SlideTransition(
+                      key: const Key('pokeballReveal_ball'),
+                      position: _shift,
+                      child: FadeTransition(
+                        opacity: _halvesOpacity,
+                        child: SizedBox(
+                          width: ballWidth,
+                          height: ballWidth / PokeballReveal.assetAspectRatio,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              _Half(top: true, offset: _topOffset),
+                              _Half(top: false, offset: _bottomOffset),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

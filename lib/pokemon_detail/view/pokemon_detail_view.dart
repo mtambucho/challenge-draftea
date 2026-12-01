@@ -10,18 +10,24 @@ import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_hero.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_layout.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_loading.dart';
 
-class PokemonDetailView extends StatelessWidget {
+class PokemonDetailView extends StatefulWidget {
   const new({super.key});
 
   @override
+  State<PokemonDetailView> createState() => _PokemonDetailViewState();
+}
+
+class _PokemonDetailViewState extends State<PokemonDetailView> {
+  // One key per page for the artwork square, so it is the same element in
+  // loading and loaded, stacked or side by side, and the Pokéball waiting in
+  // it does not start over.
+  final GlobalKey _artworkKey = GlobalKey();
+
+  @override
   Widget build(BuildContext context) {
-    final cubit = context.watch<PokemonDetailCubit>();
-    final state = cubit.state;
+    final state = context.watch<PokemonDetailCubit>().state;
     if (state is PokemonDetailNotFound) return const NotFoundView();
-    // One key per page for the artwork square, so it is the same element in
-    // loading and loaded, stacked or side by side, and the Pokéball waiting
-    // in it does not start over.
-    final artworkKey = GlobalObjectKey(cubit);
+    final artworkKey = _artworkKey;
     return Scaffold(
       body: SafeArea(
         child: Stack(
