@@ -84,7 +84,7 @@ Use the design system's state components.
 - Lists and grids with lazy constructors (`SliverGrid`, `builder`).
 - `const` wherever possible.
 - No blur, no large shadows.
-- Images: on mobile they are decoded at the size they are shown; on Web that adjustment does not apply, so the list uses only the small sprite.
+- Images: on mobile they are decoded at the size they are shown; on Web that adjustment does not apply, so the list uses the SVG (D40) and the large artwork only as its fallback.
 - An animation only changes position, scale or opacity, and does not run if `MediaQuery.disableAnimationsOf(context)` is true.
 
 ## 8. Tests
