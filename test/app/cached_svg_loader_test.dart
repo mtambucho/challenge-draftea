@@ -1,3 +1,6 @@
+import 'dart:io' show SocketException;
+import 'dart:typed_data';
+
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -40,27 +43,75 @@ void main() {
       svg.cache.clear();
     });
 
-    test('loads the SVG from the cache manager', () async {
+    Future<FileInfo> saved({required Duration validFor}) async {
       final file = await MemoryCacheSystem().createFile('25.svg');
       await file.writeAsString(svgText);
-      when(() => cacheManager.getSingleFile(url)).thenAnswer((_) async => file);
-
-      final bytes = await CachedSvgLoader(
+      return FileInfo(
+        file,
+        FileSource.Cache,
+        DateTime.now().add(validFor),
         url,
-        cacheManager: cacheManager,
-      ).loadBytes(null);
+      );
+    }
 
-      expect(bytes.lengthInBytes, greaterThan(0));
-      verify(() => cacheManager.getSingleFile(url)).called(1);
+    Future<ByteData> load() =>
+        CachedSvgLoader(url, cacheManager: cacheManager).loadBytes(null);
+
+    test('uses a saved SVG that is still valid, without the network', () async {
+      final info = await saved(validFor: const Duration(minutes: 1));
+      when(() => cacheManager.getFileFromCache(url))
+          .thenAnswer((_) async => info);
+
+      expect((await load()).lengthInBytes, greaterThan(0));
+      verifyNever(() => cacheManager.downloadFile(url));
     });
 
-    test('fails when the download fails, such as on a 404', () async {
-      when(() => cacheManager.getSingleFile(url))
+    test('uses a saved SVG past its max-age, so it shows offline, and '
+        'refreshes it in the background', () async {
+      final info = await saved(validFor: const Duration(minutes: -10));
+      when(() => cacheManager.getFileFromCache(url))
+          .thenAnswer((_) async => info);
+      // No network: the refresh fails and the saved copy still loads.
+      when(() => cacheManager.downloadFile(url))
+          .thenAnswer((_) => Future.error(const SocketException('offline')));
+
+      expect((await load()).lengthInBytes, greaterThan(0));
+      verify(() => cacheManager.downloadFile(url)).called(1);
+    });
+
+    test('downloads an SVG never saved', () async {
+      final info = await saved(validFor: const Duration(days: 1));
+      when(() => cacheManager.getFileFromCache(url))
+          .thenAnswer((_) async => null);
+      when(() => cacheManager.downloadFile(url)).thenAnswer((_) async => info);
+
+      expect((await load()).lengthInBytes, greaterThan(0));
+    });
+
+    test('fails when an SVG never saved cannot be downloaded, such as on a '
+        '404', () async {
+      when(() => cacheManager.getFileFromCache(url))
+          .thenAnswer((_) async => null);
+      when(() => cacheManager.downloadFile(url))
           .thenThrow(const HttpExceptionWithStatus(404, 'Not found'));
 
-      await expectLater(
-        CachedSvgLoader(url, cacheManager: cacheManager).loadBytes(null),
-        throwsA(isA<HttpExceptionWithStatus>()),
+      await expectLater(load(), throwsA(isA<HttpExceptionWithStatus>()));
+    });
+
+    test('equals another loader of the same SVG, so a rebuilt card does not '
+        'load it again', () {
+      expect(
+        CachedSvgLoader(url, cacheManager: cacheManager),
+        CachedSvgLoader(url, cacheManager: cacheManager),
+      );
+      expect(
+        CachedSvgLoader(url, cacheManager: cacheManager),
+        isNot(
+          CachedSvgLoader(
+            'https://example.com/6.svg',
+            cacheManager: cacheManager,
+          ),
+        ),
       );
     });
 

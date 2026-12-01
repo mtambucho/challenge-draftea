@@ -59,6 +59,7 @@ void main() {
     testWidgets('opens with a flash when the Pokémon is ready, and the '
         'Pokémon grows out of it', (tester) async {
       await tester.pumpApp(reveal(ready: false));
+      await tester.pump(AppMotion.pokeballMinWait);
       await tester.pumpApp(reveal(ready: true));
       await tester.pump(AppMotion.pokeballOpen * 0.2);
 
@@ -88,7 +89,7 @@ void main() {
     ) async {
       final silhouette = find.byKey(const Key('pokeballReveal_silhouette'));
       await tester.pumpApp(reveal(ready: true));
-      await tester.pump();
+      await tester.pump(AppMotion.pokeballMinWait);
       await tester.pump(AppMotion.pokeballOpen * 0.3);
       expect(tester.widget<FadeTransition>(silhouette).opacity.value, 1);
       await tester.pump(AppMotion.pokeballOpen * 0.3);
@@ -108,20 +109,59 @@ void main() {
           child: Text('Artwork unavailable'),
         ),
       );
+      await tester.pump(AppMotion.pokeballMinWait);
       await tester.pump(AppMotion.pokeballOpen * 0.3);
       expect(find.byKey(const Key('pokeballReveal_silhouette')), findsNothing);
       expect(find.text('Artwork unavailable'), findsOneWidget);
       await tester.pumpAndSettle();
     });
 
-    testWidgets('opens at once when the Pokémon is ready from the start', (
-      tester,
-    ) async {
+    testWidgets('waits a moment before opening, even when the Pokémon is '
+        'ready from the start', (tester) async {
       await tester.pumpApp(reveal(ready: true));
+      await tester.pump(AppMotion.pokeballMinWait * 0.9);
+      expect(ball, findsOneWidget);
+      expect(light, findsNothing);
+      expect(find.byKey(pokemon), findsNothing);
+
+      await tester.pump(AppMotion.pokeballMinWait * 0.1);
       await tester.pump(AppMotion.pokeballOpen * 0.2);
       expect(light, findsOneWidget);
       await tester.pumpAndSettle();
       expect(ball, findsNothing);
+      expect(opacityOf(tester, find.byKey(pokemon)), 1);
+    });
+
+    testWidgets('starts the wait when the page transition ends', (
+      tester,
+    ) async {
+      final route = MaterialPageRoute<void>(
+        builder: (_) => reveal(ready: true),
+      );
+      await tester.pumpApp(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(route),
+            child: const Text('open'),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pump();
+
+      // The transition runs; the Pokéball waits through all of it.
+      while (!route.animation!.isCompleted) {
+        expect(find.byKey(pokemon), findsNothing);
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.pump(AppMotion.pokeballMinWait * 0.9);
+      expect(ball, findsOneWidget);
+      expect(find.byKey(pokemon), findsNothing);
+
+      await tester.pump(AppMotion.pokeballMinWait * 0.1);
+      await tester.pump(AppMotion.pokeballOpen * 0.2);
+      expect(light, findsOneWidget);
+      await tester.pumpAndSettle();
       expect(opacityOf(tester, find.byKey(pokemon)), 1);
     });
 
@@ -145,6 +185,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpApp(reveal(ready: false));
+      await tester.pump(AppMotion.pokeballMinWait);
       await tester.pumpApp(reveal(ready: true));
       await tester.pump(AppMotion.pokeballOpen * 0.2);
       expect(light, findsOneWidget);
@@ -154,6 +195,63 @@ void main() {
       expect(ball, findsNothing);
       expect(light, findsNothing);
       expect(opacityOf(tester, find.byKey(pokemon)), 1);
+    });
+
+    testWidgets('with reduce motion turned on during the wait, the Pokémon '
+        'appears at once', (tester) async {
+      await tester.pumpApp(reveal(ready: true));
+      await tester.pump(AppMotion.pokeballMinWait * 0.5);
+      expect(find.byKey(pokemon), findsNothing);
+
+      reduceMotion(tester);
+      await tester.pump();
+      expect(ball, findsNothing);
+      expect(light, findsNothing);
+      expect(opacityOf(tester, find.byKey(pokemon)), 1);
+    });
+
+    Future<MaterialPageRoute<void>> push(WidgetTester tester) async {
+      final route = MaterialPageRoute<void>(
+        builder: (_) => reveal(ready: true),
+      );
+      await tester.pumpApp(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(route),
+            child: const Text('open'),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pump();
+      return route;
+    }
+
+    testWidgets('a page closed during its transition leaves nothing behind', (
+      tester,
+    ) async {
+      final route = await push(tester);
+      await tester.pump(const Duration(milliseconds: 50));
+      route.navigator!.pop();
+      await tester.pumpAndSettle();
+
+      expect(ball, findsNothing);
+      expect(find.text('open'), findsOneWidget);
+    });
+
+    testWidgets('does not open while its page is leaving', (tester) async {
+      final route = await push(tester);
+      while (!route.animation!.isCompleted) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.pump(AppMotion.pokeballMinWait * 0.5);
+      route.navigator!.pop();
+      await tester.pump(AppMotion.pokeballMinWait * 0.6);
+
+      expect(light, findsNothing);
+      expect(find.byKey(pokemon), findsNothing);
+      await tester.pumpAndSettle();
+      expect(ball, findsNothing);
     });
   });
 }

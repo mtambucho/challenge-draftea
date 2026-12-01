@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -14,8 +15,14 @@ import 'package:pokedex/design_system/tokens/app_motion.dart';
 /// while a few star sparkles shine, in [AppMotion.pokeballOpen]. Only
 /// position, scale and opacity change: nothing turns.
 ///
+/// The Pokéball always waits a moment before it opens, even when [child]
+/// is ready from the start (an artwork already in the cache): until the
+/// page transition ends and then for [AppMotion.pokeballMinWait]. Otherwise
+/// the opening would run, unseen, during the transition.
+///
 /// With "reduce motion" on the Pokéball stands still and [child] replaces
-/// it at once, with no flash. Tickers stop while the route is covered.
+/// it at once, with no flash and no wait. Tickers stop while the route is
+/// covered.
 class PokeballReveal extends StatefulWidget {
   const new({
     required this.size,
@@ -115,17 +122,69 @@ class _PokeballRevealState extends State<PokeballReveal>
     weight: weight,
   );
 
+  /// Whether the Pokéball is still in its minimum wait: the child is held
+  /// back until it ends.
+  bool _holding = true;
+  bool _holdStarted = false;
+  Timer? _holdTimer;
+  Animation<double>? _routeAnimation;
+
+  /// What comes out of the Pokéball now: [PokeballReveal.child], once the
+  /// wait is over.
+  Widget? get _child => _holding ? null : widget.child;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _sync(arrived: widget.child != null && _open.isDismissed);
+    if (!_holdStarted) {
+      _holdStarted = true;
+      // After the first frame: during the first build of a pushed route,
+      // `ModalRoute.of(context)?.animation` still reads as completed (seen
+      // in the test of the transition), so the wait would not see it.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _startHold();
+      });
+    }
+    _sync(arrived: _child != null && _open.isDismissed);
   }
 
   @override
   void didUpdateWidget(PokeballReveal oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.child == null && oldWidget.child != null) _open.value = 0;
-    _sync(arrived: widget.child != null && oldWidget.child == null);
+    final had = _holding ? null : oldWidget.child;
+    if (_child == null && had != null) _open.value = 0;
+    _sync(arrived: _child != null && had == null);
+  }
+
+  /// Waits for the page transition, if one is running, and then for
+  /// [AppMotion.pokeballMinWait].
+  void _startHold() {
+    final route = ModalRoute.of(context)?.animation;
+    if (route != null && !route.isCompleted) {
+      _routeAnimation = route..addStatusListener(_onRouteStatus);
+    } else {
+      _holdTimer = Timer(AppMotion.pokeballMinWait, _release);
+    }
+  }
+
+  void _onRouteStatus(AnimationStatus status) {
+    if (!status.isCompleted) return;
+    _routeAnimation?.removeStatusListener(_onRouteStatus);
+    _routeAnimation = null;
+    _holdTimer ??= Timer(AppMotion.pokeballMinWait, _release);
+  }
+
+  void _release() {
+    _holdTimer = null;
+    if (!mounted || !_holding) return;
+    // Not while the page is leaving or covered: the opening would run
+    // unseen. Checked again later; a page that goes away cancels it.
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) {
+      _holdTimer = Timer(AppMotion.pokeballMinWait, _release);
+      return;
+    }
+    setState(() => _holding = false);
+    _sync(arrived: _child != null);
   }
 
   /// Starts what the current state needs: the wobble while waiting, the
@@ -133,13 +192,14 @@ class _PokeballRevealState extends State<PokeballReveal>
   /// end.
   void _sync({required bool arrived}) {
     if (AppMotion.reduced(context)) {
+      _holding = false;
       _wobble
         ..stop()
         ..value = 0;
       if (widget.child != null) _open.value = 1;
       return;
     }
-    if (widget.child == null) {
+    if (_child == null) {
       if (!_wobble.isAnimating) _wobble.repeat();
       return;
     }
@@ -149,6 +209,8 @@ class _PokeballRevealState extends State<PokeballReveal>
 
   @override
   void dispose() {
+    _holdTimer?.cancel();
+    _routeAnimation?.removeStatusListener(_onRouteStatus);
     _wobble.dispose();
     _open.dispose();
     super.dispose();
@@ -156,7 +218,7 @@ class _PokeballRevealState extends State<PokeballReveal>
 
   @override
   Widget build(BuildContext context) {
-    final child = widget.child;
+    final child = _child;
     final ballWidth = widget.size * PokeballReveal.ballFraction;
     // Its own layer: the endless wobble and the opening repaint only the
     // square, not the scrolling detail around it.

@@ -2,7 +2,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pokedex/app/cached_svg_loader.dart';
 import 'package:pokedex/app/image_cache.dart';
 import 'package:pokedex/pokedex/view/widgets/pokemon_list_image.dart';
 
@@ -29,7 +28,8 @@ void main() {
     const url = 'https://example.com/dream-world/25.svg';
     const fallbackUrl = 'https://example.com/official-artwork/25.png';
 
-    tearDown(() => PokemonListImage.svgLoaderFor = cachedSvgLoader);
+    final original = PokemonListImage.svgLoaderFor;
+    tearDown(() => PokemonListImage.svgLoaderFor = original);
 
     Future<void> pumpImage(WidgetTester tester) async {
       await tester.pumpApp(
