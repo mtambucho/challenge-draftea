@@ -1,0 +1,43 @@
+docs/features/02-pokemon-detail.md
+  839e6b5f9191b3b3 47
+docs/features/06-review-hardening.md
+  839e6b5f9191b3b3 12,39
+docs/spec.md
+  839e6b5f9191b3b3 31
+.claude/skills/pokeapi/SKILL.md
+  839e6b5f9191b3b3 25
+docs/features/05b-motion-hero.md
+  839e6b5f9191b3b3 42,80,82
+docs/features/01-pokedex-list.md
+  839e6b5f9191b3b3 68
+docs/features/08-web-offline.md
+  839e6b5f9191b3b3 17,68
+docs/features/05a-motion.md
+  839e6b5f9191b3b3 48,85
+docs/features/04-responsive-web.md
+  839e6b5f9191b3b3 17,67
+docs/features/03b-design-v2-states.md
+  839e6b5f9191b3b3 48
+docs/features/00-project-setup.md
+  839e6b5f9191b3b3 58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "1d5da0156ed67543d269fb6a0a932a08975b1589",
+  "prompts": {
+    "839e6b5f9191b3b3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c8c1e146-2afb-45f5-99d1-5ddafc81536e",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 17,
+      "total_deletions": 17,
+      "accepted_lines": 17,
+      "overriden_lines": 0
+    }
+  }
+}
