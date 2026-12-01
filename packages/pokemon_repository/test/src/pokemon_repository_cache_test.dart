@@ -48,8 +48,11 @@ PokemonDetailResponse _detailResponse({String name = 'pikachu'}) {
       PokemonAbilityResponse(name: 'lightning-rod', isHidden: true),
     ],
     artworkUrl: null,
+    animatedArtworkUrl: _animated,
   );
 }
+
+const _animated = 'https://example.com/scarlet-violet/25.webp';
 
 PokemonDetail _detail({String name = 'pikachu'}) {
   return PokemonDetail(
@@ -71,6 +74,7 @@ PokemonDetail _detail({String name = 'pikachu'}) {
       PokemonAbility(name: 'lightning-rod', isHidden: true),
     ],
     artworkUrl: null,
+    animatedArtworkUrl: _animated,
   );
 }
 
@@ -575,6 +579,31 @@ void main() {
             emitsDone,
           ]),
         );
+      });
+
+      test('reads a detail saved before the animated artwork existed as '
+          'one without it', () async {
+        await cache.writeDetail(
+          CachedDetail(
+            id: 25,
+            fields: const {
+              'name': 'pikachu',
+              'heightMetres': 0.4,
+              'weightKilograms': 6,
+              'types': ['electric'],
+              'stats': [
+                {'name': 'hp', 'value': 35},
+              ],
+              'abilities': <Object?>[],
+              'artworkUrl': null,
+            },
+            fetchedAt: now,
+          ),
+        );
+
+        final saved = (await detail()).single.value;
+        expect(saved.name, 'pikachu');
+        expect(saved.animatedArtworkUrl, isNull);
       });
 
       test('a saved detail with unexpected fields is treated as '
