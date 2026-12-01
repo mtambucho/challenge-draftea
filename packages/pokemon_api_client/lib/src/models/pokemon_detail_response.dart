@@ -22,6 +22,7 @@ final class PokemonDetailResponse {
     required this.stats,
     required this.abilities,
     required this.artworkUrl,
+    this.animatedArtworkUrl,
   });
 
   /// Validates the fields the detail cannot be shown without. An explicitly
@@ -88,7 +89,26 @@ final class PokemonDetailResponse {
       }),
       abilities: List.unmodifiable(abilities),
       artworkUrl: url as String?,
+      animatedArtworkUrl: _animatedArtwork(body['sprites']),
     );
+  }
+
+  /// The animated 3D model of the latest games, if the response has one:
+  /// Scarlet/Violet first, then Legends: Z-A. Never a reason to reject the
+  /// response (D35): anything unexpected reads as no animation.
+  static String? _animatedArtwork(Object? sprites) {
+    final generation = switch (sprites) {
+      {'versions': {'generation-ix': final Map<String, Object?> generation}} =>
+        generation,
+      _ => null,
+    };
+    for (final game in const ['scarlet-violet', 'legends-za']) {
+      if (generation?[game] case {'front_default': final String url}
+          when url.isNotEmpty) {
+        return url;
+      }
+    }
+    return null;
   }
 
   /// Pokémon identifier.
@@ -114,6 +134,9 @@ final class PokemonDetailResponse {
 
   /// Official artwork, or null when unavailable.
   final String? artworkUrl;
+
+  /// Animated WebP of the 3D model, or null when the response has none.
+  final String? animatedArtworkUrl;
 }
 
 /// An ability as returned by the detail endpoint.

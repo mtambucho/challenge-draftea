@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/l10n/l10n.dart';
+import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_artwork.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_hero.dart';
 
 /// The hero while the detail loads, for the stacked or the side-by-side
@@ -21,7 +22,7 @@ class PokemonDetailLoadingHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final background = ColoredBox(color: context.palette.surface3);
     // The Pokéball waits here until the detail and its artwork arrive.
-    final artwork = PokemonDetailArtwork(key: artworkKey, loaded: false);
+    final artwork = PokemonDetailArtwork(key: artworkKey);
     return ExcludeSemantics(
       child: sideBySide
           ? PokemonDetailSideHeroFrame(background: background, artwork: artwork)

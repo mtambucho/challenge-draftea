@@ -19,12 +19,15 @@ Future<void> main() async {
     cache: await _openCache(),
   );
 
+  final networkStatus = NetworkStatus();
+
   runApp(
     MultiRepositoryProvider(
       providers: [
         RepositoryProvider.value(value: repository),
+        RepositoryProvider.value(value: networkStatus),
         RepositoryProvider(
-          create: (_) => FailureClassifier(networkStatus: NetworkStatus()),
+          create: (_) => FailureClassifier(networkStatus: networkStatus),
         ),
       ],
       child: const App(),

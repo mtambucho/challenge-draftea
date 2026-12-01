@@ -74,6 +74,16 @@
       "official-artwork": {
         "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/6.png"
       }
+    },
+    "versions": {
+      "generation-ix": {
+        "legends-za": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-ix/legends-za/6.webp"
+        },
+        "scarlet-violet": {
+          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-ix/scarlet-violet/6.webp"
+        }
+      }
     }
   }
 }
