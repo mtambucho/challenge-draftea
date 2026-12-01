@@ -31,6 +31,11 @@ abstract final class AppMotion {
   /// D32; not in tokens.json).
   static const pokeballOpen = Duration(milliseconds: 1000);
 
+  /// The least the Pokéball waits, after the page transition, before it
+  /// opens: a first swing to each side, so the opening is always seen (D32;
+  /// not in tokens.json).
+  static const pokeballMinWait = Duration(milliseconds: 700);
+
   /// One back-and-forth of the waiting Pokéball, pause included (D32; not
   /// in tokens.json).
   static const pokeballWobble = Duration(milliseconds: 1400);

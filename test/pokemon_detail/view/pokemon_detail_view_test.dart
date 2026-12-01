@@ -208,6 +208,9 @@ void main() {
     });
     testWidgets('missing artwork leaves the detail available', (tester) async {
       await pump(tester, PokemonDetailLoaded(pokemonDetailFixture()));
+      // The placeholder comes out of the Pokéball after its wait.
+      await tester.pump(AppMotion.pokeballMinWait);
+      await tester.pump();
       expect(find.text('Artwork unavailable'), findsOneWidget);
       expect(find.text('Pikachu'), findsOneWidget);
       expect(find.text('Retry'), findsNothing);
@@ -269,6 +272,8 @@ void main() {
           () => Future<void>.delayed(const Duration(milliseconds: 100)),
         );
         await tester.pump();
+        // The Pokéball always waits a moment, even for an artwork at hand.
+        await tester.pump(AppMotion.pokeballMinWait);
         await tester.pump(AppMotion.pokeballOpen ~/ 2);
         expect(ball(), findsOneWidget);
         expect(find.byKey(const Key('pokeballReveal_light')), findsOneWidget);
