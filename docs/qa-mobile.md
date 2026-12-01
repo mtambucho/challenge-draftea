@@ -21,7 +21,7 @@
 - **Network without Internet:** Wi-Fi connected with no Internet access (or `pokeapi.co` blocked); an unvisited detail must show "Can't reach the server", not the offline state. Never run on any platform.
 - **TalkBack** full pass on Android.
 - **Reconnecting with the detail open:** the still image is replaced by the animated model.
-- **Reduce motion** turned on in the system.
+- **System animations off** (spec, section 7; D45): with "Transition animation scale" at 0 on Android and "Reduce motion" on iOS, the Poké Ball and the animated model still show. It replaces the old "reduce motion" check.
 - **Web QA** (section 7) on the current pipeline: not recorded. The only record is delivery 8 (`docs/features/08-web-offline.md`), before the SVG pipeline.
 
 The remainder of this report describes the earlier QA session on `b380bc4` and its limits at that time. Its "Not verified" table is superseded by the follow-up above for iOS offline, enlarged text, VoiceOver and physical devices.
