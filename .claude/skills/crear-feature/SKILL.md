@@ -85,7 +85,7 @@ Use the design system's state components.
 - `const` wherever possible.
 - No blur, no large shadows.
 - Images: on mobile they are decoded at the size they are shown; on Web that adjustment does not apply, so the list uses the SVG (D40) and the large artwork only as its fallback.
-- An animation only changes position, scale or opacity, and does not run if `MediaQuery.disableAnimationsOf(context)` is true.
+- An animation only changes position, scale or opacity. It does not check `MediaQuery.disableAnimationsOf(context)`: the app does not honor "reduce motion" (D45).
 
 ## 8. Tests
 

@@ -10,7 +10,6 @@ import 'package:pokedex/pokedex/cubit/pokedex_cubit.dart';
 /// A pinned header that collapses as the list scrolls.
 ///
 /// Its heights follow the measured text to avoid clipping at larger scales.
-/// Reduced motion replaces the transition with an immediate change.
 class PokedexHeader extends StatefulWidget {
   const new({required this.showRefreshButton, super.key});
 
@@ -69,7 +68,6 @@ class _PokedexHeaderState extends State<PokedexHeader> {
         delegate: _PokedexHeaderDelegate(
           layout: _layoutFor(context, constraints.crossAxisExtent),
           showRefreshButton: widget.showRefreshButton,
-          reduceMotion: AppMotion.reduced(context),
         ),
       ),
     );
@@ -173,15 +171,10 @@ class _HeaderLayout {
 }
 
 class _PokedexHeaderDelegate extends SliverPersistentHeaderDelegate {
-  const new({
-    required this.layout,
-    required this.showRefreshButton,
-    required this.reduceMotion,
-  });
+  const new({required this.layout, required this.showRefreshButton});
 
   final _HeaderLayout layout;
   final bool showRefreshButton;
-  final bool reduceMotion;
 
   /// The header glow: the accent at this opacity, fading out from the
   /// top-left corner.
@@ -196,8 +189,7 @@ class _PokedexHeaderDelegate extends SliverPersistentHeaderDelegate {
   @override
   bool shouldRebuild(_PokedexHeaderDelegate oldDelegate) =>
       layout != oldDelegate.layout ||
-      showRefreshButton != oldDelegate.showRefreshButton ||
-      reduceMotion != oldDelegate.reduceMotion;
+      showRefreshButton != oldDelegate.showRefreshButton;
 
   @override
   Widget build(
@@ -209,31 +201,21 @@ class _PokedexHeaderDelegate extends SliverPersistentHeaderDelegate {
     final textTheme = Theme.of(context).textTheme;
     final l10n = context.l10n;
     final range = maxExtent - minExtent;
-    final progress = range <= 0 ? 1.0 : (shrinkOffset / range).clamp(0.0, 1.0);
-    // With reduce motion the header does not morph: it is either expanded,
-    // scrolling with the list, or docked.
-    final docked = progress >= 1;
-    final t = reduceMotion ? (docked ? 1.0 : 0.0) : progress;
-    // Expanded, the row scrolls with the list only under reduce motion;
-    // otherwise it slides into the bar.
-    final scroll = reduceMotion && !docked ? shrinkOffset : 0.0;
-    final badgeOpacity = reduceMotion
-        ? 1 - t
-        : 1 - (shrinkOffset / AppMotion.headerBadgeFade).clamp(0.0, 1.0);
+    final t = range <= 0 ? 1.0 : (shrinkOffset / range).clamp(0.0, 1.0);
+    final badgeOpacity =
+        1 - (shrinkOffset / AppMotion.headerBadgeFade).clamp(0.0, 1.0);
 
     final scale = ui.lerpDouble(1, layout.titleScale, t)!;
     final expandedTitleTop =
         layout.expandedRowTop + (layout.rowHeight - layout.titleHeight) / 2;
     final dockedTitleTop =
         (minExtent - layout.titleHeight * layout.titleScale) / 2;
-    final titleTop =
-        ui.lerpDouble(expandedTitleTop, dockedTitleTop, t)! - scroll;
+    final titleTop = ui.lerpDouble(expandedTitleTop, dockedTitleTop, t)!;
     final expandedButtonTop =
         layout.expandedRowTop +
         (layout.rowHeight - AppSizes.minTouchTarget) / 2;
     final dockedButtonTop = (minExtent - AppSizes.minTouchTarget) / 2;
-    final buttonTop =
-        ui.lerpDouble(expandedButtonTop, dockedButtonTop, t)! - scroll;
+    final buttonTop = ui.lerpDouble(expandedButtonTop, dockedButtonTop, t)!;
 
     return Stack(
       fit: StackFit.expand,

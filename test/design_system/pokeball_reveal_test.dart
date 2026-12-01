@@ -19,14 +19,6 @@ void main() {
       ),
     );
 
-    void reduceMotion(WidgetTester tester) {
-      tester.platformDispatcher.accessibilityFeaturesTestValue =
-          const FakeAccessibilityFeatures(disableAnimations: true);
-      addTearDown(
-        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-      );
-    }
-
     Offset ballCentre(WidgetTester tester) => tester.getCenter(
       find.descendant(of: ball, matching: find.byType(Image)).first,
     );
@@ -162,51 +154,6 @@ void main() {
       await tester.pump(AppMotion.pokeballOpen * 0.2);
       expect(light, findsOneWidget);
       await tester.pumpAndSettle();
-      expect(opacityOf(tester, find.byKey(pokemon)), 1);
-    });
-
-    testWidgets('with reduce motion the Pokéball stands still and the '
-        'Pokémon appears at once, without light', (tester) async {
-      reduceMotion(tester);
-      await tester.pumpApp(reveal(ready: false));
-      final rest = ballCentre(tester);
-      await tester.pump(AppMotion.pokeballWobble * 0.15);
-      expect(ballCentre(tester), rest);
-
-      await tester.pumpApp(reveal(ready: true));
-      await tester.pump();
-      expect(ball, findsNothing);
-      expect(light, findsNothing);
-      expect(scaleOf(tester, find.byKey(pokemon)), 1);
-      expect(opacityOf(tester, find.byKey(pokemon)), 1);
-    });
-
-    testWidgets('jumps to the end when reduce motion turns on mid-opening', (
-      tester,
-    ) async {
-      await tester.pumpApp(reveal(ready: false));
-      await tester.pump(AppMotion.pokeballMinWait);
-      await tester.pumpApp(reveal(ready: true));
-      await tester.pump(AppMotion.pokeballOpen * 0.2);
-      expect(light, findsOneWidget);
-
-      reduceMotion(tester);
-      await tester.pump();
-      expect(ball, findsNothing);
-      expect(light, findsNothing);
-      expect(opacityOf(tester, find.byKey(pokemon)), 1);
-    });
-
-    testWidgets('with reduce motion turned on during the wait, the Pokémon '
-        'appears at once', (tester) async {
-      await tester.pumpApp(reveal(ready: true));
-      await tester.pump(AppMotion.pokeballMinWait * 0.5);
-      expect(find.byKey(pokemon), findsNothing);
-
-      reduceMotion(tester);
-      await tester.pump();
-      expect(ball, findsNothing);
-      expect(light, findsNothing);
       expect(opacityOf(tester, find.byKey(pokemon)), 1);
     });
 

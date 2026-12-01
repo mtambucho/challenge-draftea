@@ -6,7 +6,7 @@ import 'package:pokedex/design_system/design_system.dart';
 /// When it appears, its bar fills from empty to [value],
 /// [order] steps of `AppMotion.statFillStagger` after the first bar. Only
 /// the bar moves: the number and what screen readers announce are the final
-/// value from the start. With "reduce motion" on, the bar is drawn full.
+/// value from the start.
 class StatBar extends StatefulWidget {
   const new({
     required this.label,
@@ -46,18 +46,7 @@ class _StatBarState extends State<StatBar> with SingleTickerProviderStateMixin {
         curve: AppMotion.standard,
       ),
     );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Checked first: turning "reduce motion" on mid-fill draws the bar full
-    // at once.
-    if (AppMotion.reduced(context)) {
-      _fill.value = 1;
-    } else if (!_fill.isCompleted && !_fill.isAnimating) {
-      _fill.forward();
-    }
+    _fill.forward();
   }
 
   @override

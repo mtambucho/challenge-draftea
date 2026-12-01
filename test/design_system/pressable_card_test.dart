@@ -39,14 +39,6 @@ void main() {
     final content = find.byKey(const Key('content'));
     const restRect = Rect.fromLTWH(320, 200, 160, 200);
 
-    void reduceMotion(WidgetTester tester) {
-      tester.platformDispatcher.accessibilityFeaturesTestValue =
-          const FakeAccessibilityFeatures(disableAnimations: true);
-      addTearDown(
-        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-      );
-    }
-
     Future<TestGesture> hover(WidgetTester tester, Offset at) async {
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       addTearDown(mouse.removePointer);
@@ -190,50 +182,6 @@ void main() {
       expect(
         tester.getRect(focusRing),
         ringAtRest.shift(const Offset(0, -AppMotion.hoverLift)),
-      );
-    });
-
-    testWidgets('changes at once with reduce motion', (tester) async {
-      reduceMotion(tester);
-      await pumpCard(tester);
-
-      final press = await tester.startGesture(restRect.center);
-      await tester.pump();
-      expect(
-        tester.getRect(content).width,
-        closeTo(160 * AppMotion.pressScale, 0.01),
-      );
-
-      await press.up();
-      await tester.pump();
-      expect(tester.getRect(content), restRect);
-
-      await hover(tester, restRect.center);
-      await tester.pump();
-      expect(
-        tester.getRect(content),
-        restRect.shift(const Offset(0, -AppMotion.hoverLift)),
-      );
-    });
-
-    testWidgets('turning reduce motion on mid-hover ends the rise at once', (
-      tester,
-    ) async {
-      await pumpCard(tester);
-      await hover(tester, restRect.center);
-      await tester.pump();
-      await tester.pump(AppMotion.hover ~/ 4);
-      expect(
-        tester.getRect(content).top,
-        greaterThan(restRect.top - AppMotion.hoverLift),
-      );
-
-      reduceMotion(tester);
-      await tester.pump();
-
-      expect(
-        tester.getRect(content),
-        restRect.shift(const Offset(0, -AppMotion.hoverLift)),
       );
     });
 

@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pokedex/design_system/theme/app_palette.dart';
-import 'package:pokedex/design_system/tokens/app_motion.dart';
 import 'package:pokedex/design_system/tokens/app_radius.dart';
 import 'package:pokedex/design_system/tokens/app_spacing.dart';
 
@@ -12,8 +11,7 @@ abstract final class NoticeSnackBar {
   static const double _iconSize = 18;
   static const double _minHeight = 56;
 
-  /// Replaces the current notice, if any, with this one. With "reduce
-  /// motion" on it appears and leaves without animation.
+  /// Replaces the current notice, if any, with this one.
   static void show(
     BuildContext context, {
     required IconData icon,
@@ -60,9 +58,6 @@ abstract final class NoticeSnackBar {
     );
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(
-        snackBar,
-        snackBarAnimationStyle: AppMotion.animationStyle(context),
-      );
+      ..showSnackBar(snackBar);
   }
 }

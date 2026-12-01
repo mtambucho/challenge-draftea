@@ -7,8 +7,7 @@ import 'package:pokedex/design_system/tokens/app_motion.dart';
 
 /// Shares one synchronized shimmer across visible skeletons.
 ///
-/// The controller runs only while animated skeletons are mounted; reduced
-/// motion leaves them static.
+/// The controller runs only while animated skeletons are mounted.
 class SkeletonShimmer extends StatefulWidget {
   const new({required this.child, super.key});
 
