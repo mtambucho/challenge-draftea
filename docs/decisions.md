@@ -10,4 +10,4 @@
 | Cache Web resources with a service worker | Allow subsequent offline launch | Requires an online visit and browser storage; release-build testing is needed |
 | Keep displayed detail fields | Limit stored data | Additional fields require another request |
 | English, dark theme and first-page refresh | Bound scope | Additional languages, themes and detail refresh are unavailable |
-| Animations do not honor reduced motion | Current behavior | Users requesting reduced motion still see animations; restoration is a priority |
+| Animations do not honor reduced motion | Flutter reads Android's "animation scale 0", a common developer setting, as reduce motion, which left the detail without its artwork reveal | Users requesting reduced motion still see animations; restoration is a priority |
