@@ -1,0 +1,25 @@
+docs/decisiones.md
+  839e6b5f9191b3b3 38
+docs/spec.md
+  839e6b5f9191b3b3 146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "f580102c56b6fc3db868186ac2010a310b9e2510",
+  "prompts": {
+    "839e6b5f9191b3b3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c8c1e146-2afb-45f5-99d1-5ddafc81536e",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 2,
+      "total_deletions": 0,
+      "accepted_lines": 2,
+      "overriden_lines": 0
+    }
+  }
+}
