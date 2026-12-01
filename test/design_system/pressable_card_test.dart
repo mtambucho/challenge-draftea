@@ -216,6 +216,27 @@ void main() {
       );
     });
 
+    testWidgets('turning reduce motion on mid-hover ends the rise at once', (
+      tester,
+    ) async {
+      await pumpCard(tester);
+      await hover(tester, restRect.center);
+      await tester.pump();
+      await tester.pump(AppMotion.hover ~/ 4);
+      expect(
+        tester.getRect(content).top,
+        greaterThan(restRect.top - AppMotion.hoverLift),
+      );
+
+      reduceMotion(tester);
+      await tester.pump();
+
+      expect(
+        tester.getRect(content),
+        restRect.shift(const Offset(0, -AppMotion.hoverLift)),
+      );
+    });
+
     testWidgets('is announced as one button with its label', (tester) async {
       final semantics = tester.ensureSemantics();
       await pumpCard(tester);

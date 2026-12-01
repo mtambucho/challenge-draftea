@@ -47,7 +47,7 @@ Tests nuevos (25):
 
 | Verificación | Resultado |
 |---|---|
-| `make check` | Pasa: formato sin cambios, análisis sin observaciones; app 225, cliente 71, caché 33, repositorio 53 |
+| `make check` | Pasa: formato sin cambios, análisis sin observaciones; app 227, cliente 71, caché 33, repositorio 53 |
 | `fvm flutter build web --release` | Compila |
 | Mutaciones (se deshace la conducta y se corre el test; código restaurado) | Fallan los tests que corresponden en todas: shimmer apagado (6 tests), shimmer con "reducir movimiento", área de toque que sigue la subida o la escala, card y barras con "reducir movimiento", barras sin escalonado, header con "reducir movimiento", header no fijo (4 tests) |
 
@@ -71,6 +71,8 @@ Un agente independiente, de solo lectura, revisó el PR #7 con el skill `pr-revi
 - **RTL:** el título y el botón usan `PositionedDirectional`, con test.
 
 Todas, salvo la de la medición, tienen un test que falla al deshacerlas. Con texto al 200 % en horizontal la barra fija puede pasar de 100 dp; queda para el QA manual de la entrega 6.
+
+**Observación en el PR (P3):** si se activaba "reducir movimiento" durante el llenado, las barras no se detenían. `didChangeDependencies` retornaba con la animación en curso antes de consultar la preferencia. Ahora la consulta primero y dibuja la barra llena. `PressableCard` tenía el mismo caso con la presión y el hover, y ahora salta al final. Cada caso tiene un test que falla sin la corrección. El header y el shimmer no lo tenían, porque consultan la preferencia en cada build.
 
 ## Esfuerzo real
 

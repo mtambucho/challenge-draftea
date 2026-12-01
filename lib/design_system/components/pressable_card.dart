@@ -71,6 +71,8 @@ class _PressableCardState extends State<PressableCard>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _reduceMotion = AppMotion.reduced(context);
+    // Turning "reduce motion" on mid-animation jumps to the end at once.
+    if (_reduceMotion) _onStates();
   }
 
   @override

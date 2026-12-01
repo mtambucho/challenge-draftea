@@ -92,6 +92,21 @@ void main() {
       expect(tester.hasRunningAnimations, isFalse);
     });
 
+    testWidgets('turning reduce motion on mid-fill draws the bars full', (
+      tester,
+    ) async {
+      await pumpBars(tester);
+      await tester.pump(AppMotion.statFill ~/ 4);
+      expect(fillWidth(tester, 0), lessThan(fullWidth(tester, 0)));
+
+      reduceMotion(tester);
+      await tester.pump();
+
+      expect(fillWidth(tester, 0), fullWidth(tester, 0));
+      expect(fillWidth(tester, 1), fullWidth(tester, 1));
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
     testWidgets('a lower value fills a shorter bar', (tester) async {
       await tester.pumpApp(
         const Material(

@@ -51,10 +51,11 @@ class _StatBarState extends State<StatBar> with SingleTickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_fill.isCompleted || _fill.isAnimating) return;
+    // Checked first: turning "reduce motion" on mid-fill draws the bar full
+    // at once.
     if (AppMotion.reduced(context)) {
       _fill.value = 1;
-    } else {
+    } else if (!_fill.isCompleted && !_fill.isAnimating) {
       _fill.forward();
     }
   }
