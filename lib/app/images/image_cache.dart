@@ -16,7 +16,7 @@ abstract final class ImageCacheLimits {
 /// the app cache directory, which the operating system may clear.
 ///
 /// Not used on Web, where the browser fetches the images and the service
-/// worker keeps the ones already seen (`web/pokedex_sw.js`, decision D38).
+/// worker keeps the ones already seen (`web/pokedex_sw.js`).
 CacheManager createPokemonImageCacheManager() => CacheManager(
   Config(
     'pokemonImages',

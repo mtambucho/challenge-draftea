@@ -1,6 +1,6 @@
 'use strict';
 
-// Service worker of the Pokédex (spec F3, decision D38). Written by hand:
+// Service worker of the Pokédex. Written by hand:
 // the Flutter build no longer ships one that keeps the app for offline use.
 //
 // What it keeps, so the app can be opened or reloaded with no network:
@@ -30,7 +30,7 @@ const FONT_CACHE = `${PREFIX}fonts-${VERSION}`;
 const IMAGE_CACHE = `${PREFIX}images-${VERSION}`;
 const CURRENT_CACHES = [APP_CACHE, ENGINE_CACHE, FONT_CACHE, IMAGE_CACHE];
 
-// Same limit as the image cache on iOS and Android (decision D18).
+// Same limit as the image cache on iOS and Android.
 const MAX_IMAGES = 2000;
 // Fallback fonts have their own cache and cap, so they can never push the
 // engine out. The engine cache has no cap: it is a handful of files per
@@ -42,7 +42,7 @@ const MAX_FONTS = 40;
 const TRIM_EVERY = 50;
 const NO_LIMIT = Infinity;
 
-// Navigations are stored under one key: with hash URLs (decision D9) every
+// Navigations are stored under one key: with hash URLs every
 // route is the same document.
 const SHELL_URL = self.registration.scope;
 
@@ -119,7 +119,7 @@ function kindOf(rawUrl) {
     url.hostname === 'raw.githubusercontent.com' &&
     url.pathname.startsWith('/PokeAPI/sprites/') &&
     // The animated models of the detail (1 to 3 MB) are never saved: without
-    // a network the detail shows the saved artwork instead (decision D46).
+    // a network the detail shows the saved artwork instead.
     !url.pathname.endsWith('.webp')
   ) {
     return 'image';

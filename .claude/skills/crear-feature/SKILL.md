@@ -24,7 +24,7 @@ lib/<feature>/
 ```
 
 - **Page:** provides the Cubit. No layout.
-  - **Exception: the list.** Its Cubit is created once above the router (spec, F2), to keep the items when navigating. The list Page consumes that instance and never creates another with `BlocProvider(create: …)`.
+  - **Exception: the list.** Its Cubit is created once above the router, to keep the items when navigating. The list Page consumes that instance and never creates another with `BlocProvider(create: …)`.
 - **View:** consumes the state and composes widgets.
 - A widget that serves more than one screen goes to `lib/design_system/`.
 
@@ -46,7 +46,7 @@ If a token is missing, it is added to the design system, taken from `design/toke
 - Fixed texts go in `lib/l10n/arb/app_en.arb` and are read with `context.l10n`.
 - Remote data (names, types, abilities) is shown with formatting and does not go to the ARB.
 - A Cubit does not return texts: it emits a state or an error type and the view translates it.
-- The app says "offline" only when, after a no-response failure, the system reports that there is no network at all; otherwise, "Can't reach the server" (spec, F3; D19).
+- The app says "offline" only when, after a no-response failure, the system reports that there is no network at all; otherwise, "Can't reach the server".
 
 ## 4. States
 
@@ -54,7 +54,7 @@ Each view implements the states the spec defines for its feature, no more and no
 
 - loading, with skeleton;
 - **recoverable** error (no response, or an error or invalid response): the message that matches the failure type and a retry;
-- **nonexistent** resource (404 on the detail): "not found" with a link to the list and **no** retry, because retrying does not change the result (spec, F2);
+- **nonexistent** resource (404 on the detail): "not found" with a link to the list and **no** retry, because retrying does not change the result;
 - empty, only where it applies: the list has it, the detail does not;
 - data, and saved data that could not be refreshed (non-blocking notice).
 
@@ -65,7 +65,7 @@ Use the design system's state components.
 ## 5. Responsive
 
 - The layout depends on the **available width** (`LayoutBuilder` or `MediaQuery.sizeOf`). Never on orientation.
-- The columns and the detail layout are those in the F4 tables of the spec.
+- The columns and detail layout follow the current specification.
 - All content scrolls; nothing has a fixed height that cuts text.
 - `SafeArea` on the screen edges.
 
@@ -84,8 +84,8 @@ Use the design system's state components.
 - Lists and grids with lazy constructors (`SliverGrid`, `builder`).
 - `const` wherever possible.
 - No blur, no large shadows.
-- Images: through `PokemonImages`, decoded at the size they are shown on mobile; on Web that adjustment does not apply (D47).
-- An animation only changes position, scale or opacity. It does not check `MediaQuery.disableAnimationsOf(context)`: the app does not honor "reduce motion" (D45).
+- Images: through `PokemonImages`, decoded at the size they are shown on mobile; on Web that adjustment does not apply.
+- An animation only changes position, scale or opacity. It does not check `MediaQuery.disableAnimationsOf(context)`: the app does not honor "reduce motion".
 
 ## 8. Tests
 

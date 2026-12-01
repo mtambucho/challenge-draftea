@@ -13,7 +13,7 @@ class PokemonCache {
 
   /// Version of the stored format. Raise it on every incompatible change
   /// (for example, the page size or the shape of the detail fields): opening
-  /// a database with another version deletes every entry (spec, F3; D17).
+  /// a database with another version deletes every entry.
   /// Adding an optional field with a default value is compatible.
   static const schemaVersion = 1;
 

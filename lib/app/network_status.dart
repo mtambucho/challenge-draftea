@@ -1,7 +1,6 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
 
-/// Whether the system reports that the device has no network at all (spec,
-/// F3; decision D19).
+/// Whether the system reports that the device has no network at all.
 ///
 /// It is asked after a request failed with no response, to choose the
 /// message; it never decides whether to try a request. "Has a network"

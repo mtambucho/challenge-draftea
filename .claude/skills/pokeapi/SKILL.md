@@ -8,7 +8,7 @@ when_to_use: Use before writing or changing the API client, the parsers, the mod
 
 Base: `https://pokeapi.co/api/v2/`. GET only, no authentication. **Two** endpoints are used and no others.
 
-The size and header values are observations from 2026-11-30 (see `docs/decisions.md`), not guarantees of the API.
+Size and header values are observations from 2026-11-30, not guarantees of the API.
 
 ## List
 
@@ -38,7 +38,7 @@ The size and header values are observations from 2026-11-30 (see `docs/decisions
 | Stats | `stats[].stat.name` and `stats[].base_stat` |
 | Abilities | `abilities[].ability.name` and `abilities[].is_hidden` |
 | Artwork | `sprites.other["official-artwork"].front_default`, may be `null` |
-| Animated model | `sprites.versions["generation-ix"]["scarlet-violet"].front_default`, else `["legends-za"]`; WebP, 1 to 3 MB; may be `null` or missing, never a reason to reject the response (D46) |
+| Animated model | `sprites.versions["generation-ix"]["scarlet-violet"].front_default`, else `["legends-za"]`; WebP, 1 to 3 MB; may be `null` or missing, never a reason to reject the response |
 
 - A nonexistent id answers **404**. It is "not found", not a network error.
 - Height in meters = `height / 10`. Weight in kilograms = `weight / 10`.
@@ -47,7 +47,7 @@ The size and header values are observations from 2026-11-30 (see `docs/decisions
 
 - **List image** (official artwork, 475 px, about 120 KB; 1,347 of the 1,351 ids have one):
   `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/{id}.png`
-- **Detail image:** the animated model (WebP, 1 to 3 MB, URL in the detail response), kept in memory only; if it does not load, the official artwork URL of the detail response, or the list URL by id (D46).
+- **Detail image:** the animated model (WebP, 1 to 3 MB, URL in the detail response), kept in memory only; if it does not load, the official artwork URL of the detail response, or the list URL by id.
 - The URL by id is built in **a single function** (`artworkUrlFor`). It is a convention of the sprites repository, not part of the API contract.
 - An image may not exist (mostly for ids above 10000): there is always a placeholder.
 
@@ -68,7 +68,7 @@ The size and header values are observations from 2026-11-30 (see `docs/decisions
 
 ## Errors the rest of the app sees
 
-The repository translates everything into three cases (spec, F3):
+The repository translates everything into three cases:
 
 | Case | Origin |
 |---|---|
@@ -76,4 +76,4 @@ The repository translates everything into three cases (spec, F3):
 | Error or invalid response | HTTP 5xx, other codes, or JSON that fails validation |
 | Not found | HTTP 404 on the detail |
 
-"No response" does not mean "offline": the app says "offline" only if, after that failure, the system reports that there is no network at all (D19).
+"No response" does not mean "offline": the app says "offline" only if, after that failure, the system reports that there is no network at all.

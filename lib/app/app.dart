@@ -14,7 +14,7 @@ import 'package:pokedex/pokedex/pokedex.dart';
 /// `PokemonImages` above it (see `main`).
 ///
 /// The [PokedexCubit] is created here, once and above [MaterialApp], so the
-/// list keeps its items across navigation (spec, F2). The list page consumes
+/// list keeps its items across navigation. The list page consumes
 /// this instance.
 class App extends StatefulWidget {
   const new({this.router, super.key});

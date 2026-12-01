@@ -27,25 +27,21 @@ abstract final class AppMotion {
   /// pixels (`V2_Motion`, header collapse).
   static const double headerBadgeFade = 40;
 
-  /// The Pokéball opening and the Pokémon coming out of it (spec, F7, A1;
-  /// D32; not in tokens.json).
+  /// The Pokéball opening and the Pokémon coming out of it.
   static const pokeballOpen = Duration(milliseconds: 1000);
 
   /// The least the Pokéball waits, after the page transition, before it
-  /// opens: a first swing to each side, so the opening is always seen (D32;
-  /// not in tokens.json).
+  /// opens: a first swing to each side, so the opening is always seen.
   static const pokeballMinWait = Duration(milliseconds: 700);
 
-  /// One back-and-forth of the waiting Pokéball, pause included (D32; not
-  /// in tokens.json).
+  /// One back-and-forth of the waiting Pokéball, pause included.
   static const pokeballWobble = Duration(milliseconds: 1400);
 
   /// How far the waiting Pokéball shifts to each side, as a fraction of its
-  /// width (D32; not in tokens.json).
+  /// width (not in tokens.json).
   static const double pokeballWobbleShift = 0.06;
 
-  /// Each swing of the waiting Pokéball eases in and out (D32; not in
-  /// tokens.json).
+  /// Each swing of the waiting Pokéball eases in and out (not in tokens.json).
   static const Curve pokeballWobbleCurve = Curves.easeInOut;
 
   static const Curve standard = Curves.easeOutCubic;

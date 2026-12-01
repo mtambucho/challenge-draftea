@@ -6,7 +6,7 @@ when_to_use: Use when starting a delivery, before proposing a commit, before ope
 
 # Flow of a delivery
 
-The spec ([docs/spec.md](../../../docs/spec.md)) is closed. Each delivery in its section 6 follows these steps, in order.
+Use the current [specification](../../../docs/spec.md) and follow these steps in order.
 
 ## Gates that are not skipped
 
@@ -18,11 +18,11 @@ The spec ([docs/spec.md](../../../docs/spec.md)) is closed. Each delivery in its
 ## Steps
 
 1. **Read** the feature in the spec, its acceptance criteria and the decisions it cites.
-2. **New branch** from an updated `main`, with the name from section 6 of the spec.
+2. **New branch** from an updated `main`, named for the change.
 3. **Implement** only that delivery's content. Tests go in the same branch.
 4. **Verify** with `make check`. What the spec asks to check by hand is checked by hand.
 5. **Document:**
-   - note in `docs/features/NN-name.md`, under one page: what was done, how it was verified, what was left out and the real effort (human work, automatic execution, waits);
+   - record what was done, how it was verified and what remains;
    - if there was a new trade-off, its row in `docs/decisions.md`.
 6. **Summary to Martín:** what changed, real output of the checks, what could not be verified and what decisions the agent made on its own. No "it should work": report what was run.
 7. **With his OK:** atomic commits in Conventional Commits, in English and without a co-author line; push the branch; PR against `main` with the summary.

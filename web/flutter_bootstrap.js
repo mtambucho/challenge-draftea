@@ -1,7 +1,7 @@
 {{flutter_js}}
 {{flutter_build_config}}
 
-// Custom bootstrap (decision D38). It differs from the default one in two
+// Custom bootstrap. It differs from the default one in two
 // ways:
 //  - it does not pass `serviceWorkerSettings`, so Flutter does not register
 //    its own `flutter_service_worker.js`, which only unregisters whatever

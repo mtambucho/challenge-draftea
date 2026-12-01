@@ -19,7 +19,7 @@ Code, commits and documentation in English. UI text in English. Commits without 
 - Flutter pinned with FVM (`.fvmrc`): every command goes with `fvm flutter` or `fvm dart`.
 - Material is imported from `package:material_ui/material_ui.dart`, not from `package:flutter/material.dart`.
 - State: `flutter_bloc`, Cubit only. Navigation: `go_router` without code generation.
-- Network: `dio`. Persistence: `sembast` (`sembast_web` in the browser). Images: `cached_network_image`, the official artwork in the list and the detail (D47).
+- Network: `dio`. Persistence: `sembast` (`sembast_web` in the browser). Images: `cached_network_image`, the official artwork in the list and the detail.
 - No code generation, except localizations (`gen-l10n`).
 
 ## Structure and layers
@@ -51,7 +51,7 @@ Dependencies go one way: view → Cubit → repository → clients.
 
 - Immutable states with `Equatable`; `sealed class` when each state carries different data.
 - Page/View: the Page provides the Cubit and the View consumes it.
-- **Exception:** the list Cubit is created once above the router, so the list keeps its items when navigating (spec, F2). Its Page consumes that instance; it does not create another.
+- **Exception:** the list Cubit is created once above the router, so the list keeps its items when navigating. Its Page consumes that instance; it does not create another.
 - Cubits emit states, never texts.
 - Ephemeral UI state (scroll, focus, hover, animations) stays in the widget.
 

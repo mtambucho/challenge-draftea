@@ -10,7 +10,7 @@ import 'package:pokedex/l10n/l10n.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_hero.dart';
 
 /// The artwork square of the detail, in the loading skeleton and in the
-/// loaded hero (spec, F2 and F7, A1; D32, D46).
+/// loaded hero.
 ///
 /// The Pokéball waits in it while the detail and then the image load; the
 /// Pokémon comes out of it as soon as an image is ready. The image is the
