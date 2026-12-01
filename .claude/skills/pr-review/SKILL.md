@@ -17,10 +17,10 @@ The reviewer did not write the code and does not assume it works. Each finding c
 
 ## 2. Layers
 
-- [ ] No view imports the repository, `dio`, `sembast` or the client packages.
-- [ ] No Cubit imports `dio`, `sembast` or the client packages.
+- [ ] No view imports the repository, `dio`, `sembast` or `lib/data/api/` or `lib/data/cache/`.
+- [ ] No Cubit imports `dio`, `sembast` or `lib/data/api/` or `lib/data/cache/`.
 - [ ] Only `main` (or the app startup) creates the clients.
-- [ ] Packages do not import Flutter.
+- [ ] Code in `lib/data/` does not import Flutter.
 - [ ] The repository throws only its own errors.
 - [ ] `design_system/` does not import any feature.
 

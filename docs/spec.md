@@ -42,15 +42,15 @@ Four layers. Each one depends only on the one below it.
 |---|---|---|
 | Presentation | Draws the state and turns gestures into calls to the Cubit | `lib/<feature>/view/` |
 | Logic | The Cubits coordinate the states of each feature and the interaction: what is loading, what failed, when to request another page | `lib/<feature>/cubit/` |
-| Repository | Chooses between cache and network, applies the TTL, converts responses into domain models and translates failures into a closed set of errors | `packages/pokemon_repository/` |
-| Data | Two clients: one makes the HTTP calls and validates the shape of the response; the other reads and writes local storage | `packages/pokemon_api_client/`, `packages/pokemon_cache/` |
+| Repository | Chooses between cache and network, applies the TTL, converts responses into domain models and translates failures into a closed set of errors | `lib/data/repository/` |
+| Data | Two clients: one makes the HTTP calls and validates the shape of the response; the other reads and writes local storage | `lib/data/api/`, `lib/data/cache/` |
 
 - There are no layers that only delegate: no use cases and no interfaces with a single implementation.
 - **State (R7):** feature state (data, loading, errors, pagination) is handled with Cubit. Ephemeral UI state (scroll position, focus, hover, animations) stays local in the widgets.
 - **Injection:** `main` opens the local cache (`PokemonCache.open`), creates the HTTP client and the repository, and exposes it with `RepositoryProvider`. The Cubits receive the repository through the constructor. `main` also provides the image sources (`PokemonImages`, in `lib/app/images/`): the widgets ask it for the image of a URL (D44).
-- **Network status:** knowing whether the device has any network uses a Flutter plugin (`connectivity_plus`), so it does not live in the packages. A small service in `lib/app/` wraps it; `main` creates it and the Cubits receive it through the constructor. It is only queried after a failure with no response, to choose the message (F3).
-- **Persistence by platform:** the only thing that changes between platforms is where the database is stored: a file on mobile and IndexedDB on Web. `main` passes how to get the directory (`path_provider`), without distinguishing platforms; `pokemon_cache` chooses the storage for each platform, opens the database and applies the schema version (D25).
-- The data and repository packages do not depend on Flutter. That does not guarantee they work on Web: it is verified by running the app in Chrome (section 7).
+- **Network status:** knowing whether the device has any network uses a Flutter plugin (`connectivity_plus`), so it lives outside `lib/data/`. A small service in `lib/app/` wraps it; `main` creates it and the Cubits receive it through the constructor. It is only queried after a failure with no response, to choose the message (F3).
+- **Persistence by platform:** the only thing that changes between platforms is where the database is stored: a file on mobile and IndexedDB on Web. `main` passes how to get the directory (`path_provider`), without distinguishing platforms; `lib/data/cache/` chooses the storage for each platform, opens the database and applies the schema version (D25).
+- The folders in `lib/data/` do not import Flutter. Tests live in `test/data/{api,cache,repository}/`. `make test-web` verifies real IndexedDB in Chrome and `make build-web` compiles the release app; manual Web QA remains in section 7.
 
 ## 4. Mandatory scope
 
@@ -260,7 +260,7 @@ Nothing in this subsection is a condition for being done. It is done with the av
 
 | # | Polish | Estimate |
 |---|---|---|
-| P3 | CI in GitHub Actions: format, analysis and tests of the app and each package | 15 min |
+| P3 | CI in GitHub Actions: format, analysis and all VM tests, IndexedDB tests in Chrome and a Web release build | 15 min |
 | P4 | Full offline on Web: a service worker that stores the application and the images, so it can be reopened without network. **Done** in `feat/web-offline` (F3, D6, D38; note `docs/features/08-web-offline.md`) | 1 to 2 h, with risk |
 | P8 | Test that fails if a literal color appears in a screen, limited to colors to avoid false positives | 20 min |
 
@@ -277,7 +277,7 @@ One branch and one PR per delivery. Each delivery leaves a short note in `docs/f
 
 | # | Branch | What it delivers | Estimate |
 |---|---|---|---|
-| 0 | `chore/project-setup` | Project, the three packages, tokens, theme, fonts, texts file and a single verification command | 1 h |
+| 0 | `chore/project-setup` | Project, data folders (originally three packages), tokens, theme, fonts, texts file and a single verification command | 1 h |
 | 1 | `feat/pokedex-list` | F1 | 1.75 h |
 | 2 | `feat/pokemon-detail` | F2 | 1.25 h |
 | 3 | `feat/offline-cache` | F3 | 1.5 h |
@@ -378,7 +378,7 @@ The README is complete when it has:
 ## 11. Definition of done (for each delivery)
 
 1. It meets the acceptance criteria of its feature. The animations (F7) are mandatory; the optional polish is not a condition for being done.
-2. The verification command passes: format, analysis and tests of the app and each package.
+2. The verification command passes: format, analysis and all VM tests, IndexedDB tests in Chrome and a Web release build.
 3. It has its note in `docs/features/`, with the real effort, and, if there was a trade-off, its entry in `decisions.md`.
 4. Martín read the summary and approved: only then is it committed and the PR opened.
 5. Martín does the merge. **Nothing enters `main` without his approval.**

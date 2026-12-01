@@ -67,7 +67,7 @@ The size and header values are observations from 2026-11-30 (see `docs/decisions
 
 - checks types and required fields, and throws a format error if they do not match;
 - treats fields that may be missing (artwork) as optional;
-- is tested against fixtures in `test/fixtures/` taken from real responses and trimmed.
+- is tested against fixtures in `test/data/api/fixtures/` taken from real responses and trimmed.
 
 ## Errors the rest of the app sees
 

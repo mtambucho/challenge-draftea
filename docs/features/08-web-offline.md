@@ -1,5 +1,7 @@
 # Delivery 8 — Full offline on Web
 
+> Historical delivery note. The local packages were later moved to `lib/data/` and their tests to `test/data/`; current commands are `make check`, `make test-web` and `make build-web`. See [delivery 19](19-inline-data-packages.md).
+
 **Branch:** `feat/web-offline` · **Spec:** F3 (Scope on Web, Images), optional P4, S3 · **Decisions:** D6, D18, D38.
 
 ## What was done
