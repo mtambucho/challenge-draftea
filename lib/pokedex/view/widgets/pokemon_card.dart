@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/l10n/l10n.dart';
-import 'package:pokedex/pokedex/view/widgets/pokemon_sprite.dart';
+import 'package:pokedex/pokedex/view/widgets/pokemon_list_image.dart';
 import 'package:pokemon_repository/pokemon_repository.dart';
 
-/// A list card: watermark number, sprite, `#025` and the name, over a
+/// A list card: watermark number, image, `#025` and the name, over a
 /// gradient of the card tint.
 class PokemonCard extends StatelessWidget {
   const new({required this.pokemon, required this.onTap, super.key});
@@ -35,15 +35,12 @@ class PokemonCard extends StatelessWidget {
   static const double _watermarkScale = 0.52;
   static const Offset _watermarkOffset = Offset(10, -6);
 
-  /// Height of the area that shows the sprite, from the top of the card.
-  /// The sprite is clipped to it, so it never paints over the labels.
-  static const double spriteAreaHeight = 150;
+  /// Height of the area that shows the image, from the top of the card.
+  static const double imageAreaHeight = 150;
 
-  /// The 2× sprite (192 dp) is taller than the creature it holds: drawing it
-  /// from this offset centres the creature in [spriteAreaHeight]. The
-  /// clipped band keeps rows 10 to 85 of the 96 px source, where nearly
-  /// every sprite fits.
-  static const double _spriteTop = -20;
+  /// How far the image goes down into the top padding of the labels: it
+  /// rests right on `#025`, so the watermark number stays visible above it.
+  static const double _imageDrop = AppSpacing.sm;
 
   /// Space left under the labels (`V2_Card4Col`).
   static const double _labelBottom = 14;
@@ -126,27 +123,26 @@ class PokemonCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  // Sprite on top and labels at the bottom, in a Column: the
+                  // Image on top and labels at the bottom, in a Column: the
                   // labels can only push the card taller, never slide under
-                  // the sprite.
+                  // the image. Both go to the bottom of a taller row, so the
+                  // image always rests on `#025` and the extra space goes to
+                  // the watermark.
                   Column(
                     mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    mainAxisAlignment: MainAxisAlignment.end,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       SizedBox(
-                        key: const Key('pokemonCard_spriteArea'),
-                        height: spriteAreaHeight,
-                        child: ClipRect(
-                          child: OverflowBox(
-                            alignment: Alignment.topCenter,
-                            minWidth: PokemonSprite.size,
-                            maxWidth: PokemonSprite.size,
-                            minHeight: PokemonSprite.size,
-                            maxHeight: PokemonSprite.size,
-                            child: Transform.translate(
-                              offset: const Offset(0, _spriteTop),
-                              child: PokemonSprite(url: pokemon.spriteUrl),
+                        key: const Key('pokemonCard_imageArea'),
+                        height: imageAreaHeight,
+                        child: Align(
+                          alignment: Alignment.bottomCenter,
+                          child: Transform.translate(
+                            offset: const Offset(0, _imageDrop),
+                            child: PokemonListImage(
+                              url: pokemon.imageUrl,
+                              fallbackUrl: pokemon.fallbackImageUrl,
                             ),
                           ),
                         ),
