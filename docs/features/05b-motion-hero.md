@@ -6,7 +6,7 @@ Es la última parte de la entrega 5. Sale de `main` con las entregas 4 y 5a ya m
 
 ## Historia de la entrega
 
-1. **Hero del sprite.** La primera versión hacía lo que pedía A1: el sprite de la card volaba al lugar del artwork. Tenía su PR (#9) y una revisión independiente, con todas las correcciones aplicadas.
+1. **Hero del sprite.** La primera versión hacía lo que pedía A1: el sprite de la card volaba al lugar del artwork. Tenía su PR (#9) y una revisión independiente, con todas las correcciones aplicadas. Martín agregó después una corrección propia (`00bb960`): `HeroMode` no detenía un vuelo ya iniciado si se activaba "reducir movimiento" en plena transición. Esa corrección quedó sin efecto con el paso 3, que quita el `Hero`. La Pokébola cubre el caso equivalente: si "reducir movimiento" se activa a mitad de la apertura, salta al final, con test.
 2. **Prueba en la web.** Martín vio dos problemas. El sprite aterrizaba y, mientras bajaba el artwork, aparecía un cuadrado oscuro. Además, el salto del pixel art al dibujo oficial se veía mal; como D13 excluye el cross-fade, no había cómo suavizarlo.
 3. **Cambio de alcance (D32).** Martín decidió reemplazar el `Hero` por la salida del Pokémon desde la Pokébola, como en los juegos, y aportó el PNG de la Pokébola. Primero se probó una versión con humo. Siguiendo sus referencias, la versión final la reemplaza por la apertura en dos mitades con luz. Antes del código se actualizaron el spec (A1) y las decisiones.
 
