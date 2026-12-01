@@ -1,76 +1,76 @@
-# Pokédex — challenge técnico de Draftea
+# Pokédex — Draftea technical challenge
 
-## Qué es
+## What it is
 
-Una Pokédex en Flutter (iOS, Android y Web) contra PokéAPI: listado paginado, detalle y datos visitados disponibles sin conexión. Es un challenge de selección con un máximo de un día de desarrollo efectivo: primero requisitos, pruebas y documentación; el pulido, con el tiempo disponible.
+A Flutter Pokédex (iOS, Android and Web) against PokéAPI: paginated list, detail, and visited data available offline. It is a selection challenge with a maximum of one day of effective development: requirements, tests and documentation first; polish with the time left.
 
-- Qué se construye: [docs/spec.md](docs/spec.md). **Es el contrato.** Si difiere de `design/`, gana el spec.
-- Por qué: [docs/decisiones.md](docs/decisiones.md).
-- Diseño: [design/README.md](design/README.md) y [design/tokens.json](design/tokens.json).
+- What is built: [docs/spec.md](docs/spec.md). **It is the contract.** If it differs from `design/`, the spec wins.
+- Why: [docs/decisions.md](docs/decisions.md).
+- Design: [design/README.md](design/README.md) and [design/tokens.json](design/tokens.json).
 
-## Regla de trabajo
+## Working rule
 
-**Nada se commitea sin la aprobación de Martín, y nada entra a `main` sin que él haga el merge.** El flujo completo está en el skill `sdd`. Nunca `git push` a `main` ni `gh pr merge`.
+**Nothing is committed without Martín's approval, and nothing reaches `main` without him doing the merge.** The full flow is in the `sdd` skill. Never `git push` to `main` or `gh pr merge`.
 
-Código y commits en inglés. Documentación en español. Textos de la interfaz en inglés. Commits sin línea de co-autoría.
+Code, commits and documentation in English. UI text in English. Commits without a co-author line.
 
 ## Stack
 
-- Flutter fijado con FVM (`.fvmrc`): todo comando va con `fvm flutter` o `fvm dart`.
-- Material se importa de `package:material_ui/material_ui.dart`, no de `package:flutter/material.dart`.
-- Estado: `flutter_bloc`, solo Cubit. Navegación: `go_router` sin generación de código.
-- Red: `dio`. Persistencia: `sembast` (`sembast_web` en el navegador). Imágenes: `cached_network_image`.
-- Sin generación de código, salvo las localizaciones (`gen-l10n`).
+- Flutter pinned with FVM (`.fvmrc`): every command goes with `fvm flutter` or `fvm dart`.
+- Material is imported from `package:material_ui/material_ui.dart`, not from `package:flutter/material.dart`.
+- State: `flutter_bloc`, Cubit only. Navigation: `go_router` without code generation.
+- Network: `dio`. Persistence: `sembast` (`sembast_web` in the browser). Images: `cached_network_image`.
+- No code generation, except localizations (`gen-l10n`).
 
-## Estructura y capas
+## Structure and layers
 
 ```
 lib/
-  app/              arranque, router, inyección
-  design_system/    tokens, tema y componentes reutilizables
-  l10n/             textos (ARB)
-  pokedex/          cubit/ · view/     (listado)
+  app/              startup, router, injection
+  design_system/    tokens, theme and reusable components
+  l10n/             texts (ARB)
+  pokedex/          cubit/ · view/     (list)
   pokemon_detail/   cubit/ · view/
 packages/
-  pokemon_api_client/   HTTP y validación de respuestas
-  pokemon_cache/        almacenamiento local
-  pokemon_repository/   modelos de dominio, caché contra red, TTL
+  pokemon_api_client/   HTTP and response validation
+  pokemon_cache/        local storage
+  pokemon_repository/   domain models, cache against network, TTL
 ```
 
-Dependencias en un solo sentido: vista → Cubit → repositorio → clientes.
+Dependencies go one way: view → Cubit → repository → clients.
 
-- Una vista no llama al repositorio ni a los clientes; un Cubit no conoce `dio` ni `sembast`.
-- `main` es el único lugar de `lib/` que crea los clientes.
-- Los paquetes no dependen de Flutter.
-- El repositorio lanza solo sus propios errores; el Cubit los convierte en estados.
-- `design_system/` no importa ninguna feature.
+- A view does not call the repository or the clients; a Cubit does not know `dio` or `sembast`.
+- `main` is the only place in `lib/` that creates the clients.
+- Packages do not depend on Flutter.
+- The repository throws only its own errors; the Cubit turns them into states.
+- `design_system/` does not import any feature.
 
-## Convenciones
+## Conventions
 
 **Cubit**
 
-- Estados inmutables con `Equatable`; `sealed class` cuando cada estado lleva datos distintos.
-- Page/View: la Page provee el Cubit y la View lo consume.
-- **Excepción:** el Cubit del listado se crea una sola vez por encima del router, para que el listado conserve sus ítems al navegar (spec, F2). Su Page consume esa instancia; no crea otra.
-- Los Cubits emiten estados, nunca textos.
-- El estado efímero de interfaz (scroll, foco, hover, animaciones) queda en el widget.
+- Immutable states with `Equatable`; `sealed class` when each state carries different data.
+- Page/View: the Page provides the Cubit and the View consumes it.
+- **Exception:** the list Cubit is created once above the router, so the list keeps its items when navigating (spec, F2). Its Page consumes that instance; it does not create another.
+- Cubits emit states, never texts.
+- Ephemeral UI state (scroll, focus, hover, animations) stays in the widget.
 
 **Tests**
 
-- `group` por clase y por método; el nombre del test describe el comportamiento.
-- Mocks con `mocktail`, privados al archivo (`_MockX`). Cubits con `blocTest`.
-- Parsers contra fixtures tomados de respuestas reales.
-- Widgets con el helper `pumpApp` y Cubits simulados.
+- `group` per class and per method; the test name describes the behavior.
+- Mocks with `mocktail`, private to the file (`_MockX`). Cubits with `blocTest`.
+- Parsers against fixtures taken from real responses.
+- Widgets with the `pumpApp` helper and mocked Cubits.
 
-## Comandos
+## Commands
 
-- `make check` — formato, análisis y tests de la app y de cada paquete. Tiene que pasar antes de proponer un commit.
-- `make run-web` / `make run` — la app en Chrome o en el dispositivo conectado.
-- `make l10n` — regenera las localizaciones desde el ARB.
+- `make check` — format, analysis and tests of the app and of each package. It must pass before proposing a commit.
+- `make run-web` / `make run` — the app in Chrome or on the connected device.
+- `make l10n` — regenerates the localizations from the ARB.
 
 ## Skills
 
-- `sdd` — el flujo de cada entrega y sus puertas de aprobación.
-- `crear-feature` — checklist para cualquier pantalla o widget.
-- `pokeapi` — lo verificado de la API; leer antes de tocar la capa de datos.
-- `pr-review` — checklist para revisar un PR contra el spec.
+- `sdd` — the flow of each delivery and its approval gates.
+- `crear-feature` — checklist for any screen or widget.
+- `pokeapi` — what was verified about the API; read before touching the data layer.
+- `pr-review` — checklist for reviewing a PR against the spec.

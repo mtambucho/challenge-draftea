@@ -1,41 +1,41 @@
 ---
 name: sdd
-description: Flujo spec-driven de cada entrega del challenge, con sus puertas de aprobación humana.
-when_to_use: Usar al empezar una entrega, antes de proponer un commit, antes de abrir un PR y ante cualquier cambio de alcance.
+description: Spec-driven flow of each challenge delivery, with its human approval gates.
+when_to_use: Use when starting a delivery, before proposing a commit, before opening a PR and on any scope change.
 ---
 
-# Flujo de una entrega
+# Flow of a delivery
 
-El spec ([docs/spec.md](../../../docs/spec.md)) está cerrado. Cada entrega de su sección 6 sigue estos pasos, en orden.
+The spec ([docs/spec.md](../../../docs/spec.md)) is closed. Each delivery in its section 6 follows these steps, in order.
 
-## Puertas que no se saltan
+## Gates that are not skipped
 
-- **Nada se commitea sin que Martín apruebe el resumen.**
-- **Nada entra a `main` sin que Martín haga el merge.** El agente no hace `git push` a `main` ni `gh pr merge`.
-- **El alcance no cambia en silencio.** Si algo del spec no se puede cumplir o conviene cambiarlo, se frena, se explica y se actualiza el spec antes de tocar código.
-- **Prioridad del tiempo.** Requisitos funcionales, pruebas y documentación van antes que cualquier pulido. Se registra el tiempo real de cada entrega.
+- **Nothing is committed until Martín approves the summary.**
+- **Nothing reaches `main` until Martín does the merge.** The agent does not `git push` to `main` or `gh pr merge`.
+- **The scope does not change silently.** If something in the spec cannot be met or it is better to change it, stop, explain and update the spec before touching code.
+- **Time priority.** Functional requirements, tests and documentation come before any polish. The real time of each delivery is recorded.
 
-## Pasos
+## Steps
 
-1. **Leer** la feature en el spec, sus criterios de aceptación y las decisiones que cita.
-2. **Rama nueva** desde `main` actualizado, con el nombre de la sección 6 del spec.
-3. **Implementar** solo lo de esa entrega. Los tests van en la misma rama.
-4. **Verificar** con `make check`. Lo que el spec pide comprobar a mano, se comprueba a mano.
-5. **Documentar:**
-   - nota en `docs/features/NN-nombre.md`, de menos de una página: qué se hizo, cómo se verificó, qué quedó afuera y el esfuerzo real (trabajo humano, ejecución automática, esperas);
-   - si hubo un trade-off nuevo, su fila en `docs/decisiones.md`.
-6. **Resumen a Martín:** qué cambió, salida real de las verificaciones, qué no se pudo verificar y qué decisiones tomó el agente por su cuenta. Sin "debería funcionar": se informa lo que se corrió.
-7. **Con su OK:** commits atómicos en Conventional Commits, en inglés y sin línea de co-autoría; push de la rama; PR contra `main` con el resumen.
-8. **Revisión del PR** con el skill `pr-review`. Los hallazgos se corrigen en la misma rama.
-9. **Merge:** lo hace Martín.
+1. **Read** the feature in the spec, its acceptance criteria and the decisions it cites.
+2. **New branch** from an updated `main`, with the name from section 6 of the spec.
+3. **Implement** only that delivery's content. Tests go in the same branch.
+4. **Verify** with `make check`. What the spec asks to check by hand is checked by hand.
+5. **Document:**
+   - note in `docs/features/NN-name.md`, under one page: what was done, how it was verified, what was left out and the real effort (human work, automatic execution, waits);
+   - if there was a new trade-off, its row in `docs/decisions.md`.
+6. **Summary to Martín:** what changed, real output of the checks, what could not be verified and what decisions the agent made on its own. No "it should work": report what was run.
+7. **With his OK:** atomic commits in Conventional Commits, in English and without a co-author line; push the branch; PR against `main` with the summary.
+8. **PR review** with the `pr-review` skill. Findings are fixed in the same branch.
+9. **Merge:** done by Martín.
 
 ## Commits
 
-- Uno por cambio coherente: se puede revisar y revertir solo.
-- `feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`. Asunto en imperativo, de menos de 72 caracteres.
-- El cuerpo explica el porqué cuando no es obvio.
+- One per coherent change: it can be reviewed and reverted on its own.
+- `feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`. Subject in imperative, under 72 characters.
+- The body explains the why when it is not obvious.
 
-## Si algo falla
+## If something fails
 
-- Un test rojo no se silencia ni se borra: se arregla la causa o se informa.
-- Si una decisión del spec resulta inviable en una plataforma, se informa con la evidencia y se propone la alternativa. No se resuelve por fuera del spec.
+- A red test is not silenced or deleted: the cause is fixed or reported.
+- If a spec decision turns out to be unviable on a platform, report it with the evidence and propose the alternative. It is not resolved outside the spec.
