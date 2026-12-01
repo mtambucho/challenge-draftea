@@ -8,27 +8,45 @@ import 'package:flutter/scheduler.dart';
 ///
 /// Spreads work that runs on the UI thread across frames, so many requests
 /// at once never take a single frame. Newest first: during a fast scroll,
-/// the cards that just entered the screen go before the ones already gone.
+/// the cards that just entered the screen go before the ones already gone,
+/// and [promote] moves a waiting job back to the front when it is asked for
+/// again. A job that takes longer than its timeout fails, and the next one
+/// runs.
 class FramePacedQueue {
-  final _waiting = <Future<void> Function()>[];
+  final _waiting = <_Job>[];
   bool _draining = false;
 
-  /// Whether a job is running or waiting.
+  /// Whether the queue is running a job, has jobs waiting, or is waiting
+  /// for the frame after the last one.
   @visibleForTesting
   bool get isBusy => _draining;
 
-  /// Queues [job] and completes with its result.
-  Future<T> run<T>(Future<T> Function() job) {
+  /// Queues [job] under [key] and completes with its result, or fails with
+  /// a [TimeoutException] if it takes longer than [timeout].
+  Future<T> run<T>(
+    Object key,
+    Future<T> Function() job, {
+    required Duration timeout,
+  }) {
     final result = Completer<T>();
-    _waiting.add(() async {
-      try {
-        result.complete(await job());
-      } on Object catch (error, stackTrace) {
-        result.completeError(error, stackTrace);
-      }
-    });
+    _waiting.add(
+      _Job(key, () async {
+        try {
+          result.complete(await job().timeout(timeout));
+        } on Object catch (error, stackTrace) {
+          result.completeError(error, stackTrace);
+        }
+      }),
+    );
     unawaited(_drain());
     return result.future;
+  }
+
+  /// Moves the waiting job under [key], if any, to the front: it runs next.
+  void promote(Object key) {
+    final index = _waiting.lastIndexWhere((job) => job.key == key);
+    if (index < 0 || index == _waiting.length - 1) return;
+    _waiting.add(_waiting.removeAt(index));
   }
 
   Future<void> _drain() async {
@@ -36,11 +54,18 @@ class FramePacedQueue {
     _draining = true;
     try {
       while (_waiting.isNotEmpty) {
-        await _waiting.removeLast()();
+        await _waiting.removeLast().run();
         await SchedulerBinding.instance.endOfFrame;
       }
     } finally {
       _draining = false;
     }
   }
+}
+
+class _Job {
+  const new(this.key, this.run);
+
+  final Object key;
+  final Future<void> Function() run;
 }

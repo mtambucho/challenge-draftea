@@ -25,7 +25,8 @@ import 'package:vector_graphics/vector_graphics_compat.dart'
 ///
 /// 1. the animated 3D model, only when the system reports a network and
 ///    "reduce motion" is off. It is kept in memory only, never on disk;
-/// 2. the SVG illustration of the list card, from the image cache;
+/// 2. the SVG illustration of the list card, from the image cache (on
+///    Web, drawn by the browser from the service worker);
 /// 3. the official artwork, from the image cache;
 /// 4. the "Artwork unavailable" placeholder.
 ///

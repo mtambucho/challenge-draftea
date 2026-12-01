@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokedex/app/frame_paced_queue.dart';
+
+const _timeout = Duration(seconds: 2);
 
 void main() {
   group(FramePacedQueue, () {
@@ -9,14 +13,14 @@ void main() {
         final queue = FramePacedQueue();
         final started = <int>[];
 
-        final first = queue.run(() async {
+        final first = queue.run(1, () async {
           started.add(1);
           return 'one';
-        });
-        final second = queue.run(() async {
+        }, timeout: _timeout);
+        final second = queue.run(2, () async {
           started.add(2);
           return 'two';
-        });
+        }, timeout: _timeout);
         await tester.idle();
 
         expect(started, [1]);
@@ -33,7 +37,9 @@ void main() {
         final queue = FramePacedQueue();
         final started = <int>[];
         for (var job = 1; job <= 3; job++) {
-          queue.run(() async => started.add(job)).ignore();
+          queue
+              .run(job, () async => started.add(job), timeout: _timeout)
+              .ignore();
         }
 
         for (var frame = 0; frame < 3; frame++) {
@@ -48,8 +54,12 @@ void main() {
           'one', (tester) async {
         final queue = FramePacedQueue();
 
-        final failing = queue.run<void>(() async => throw StateError('404'));
-        final next = queue.run(() async => 'next');
+        final failing = queue.run<void>(
+          1,
+          () async => throw StateError('404'),
+          timeout: _timeout,
+        );
+        final next = queue.run(2, () async => 'next', timeout: _timeout);
         await expectLater(failing, throwsStateError);
         await tester.pump();
         await tester.idle();
@@ -57,6 +67,67 @@ void main() {
         expect(await next, 'next');
         await tester.pump();
         expect(queue.isBusy, isFalse);
+      });
+
+      testWidgets('fails a job that never ends once its timeout passes, and '
+          'goes on with the next one', (tester) async {
+        final queue = FramePacedQueue();
+        final never = Completer<String>();
+
+        final stuck = queue.run(1, () => never.future, timeout: _timeout);
+        final next = queue.run(2, () async => 'next', timeout: _timeout);
+        Object? failure;
+        stuck.catchError((Object error) {
+          failure = error;
+          return '';
+        }).ignore();
+
+        await tester.pump(_timeout);
+        expect(failure, isA<TimeoutException>());
+
+        await tester.pump();
+        await tester.idle();
+        expect(await next, 'next');
+      });
+    });
+
+    group('promote', () {
+      testWidgets('moves a waiting job to the front', (tester) async {
+        final queue = FramePacedQueue();
+        final started = <int>[];
+        for (var job = 1; job <= 4; job++) {
+          queue
+              .run(job, () async => started.add(job), timeout: _timeout)
+              .ignore();
+        }
+
+        queue.promote(2);
+        for (var frame = 0; frame < 4; frame++) {
+          await tester.idle();
+          await tester.pump();
+        }
+
+        expect(started, [1, 2, 4, 3]);
+      });
+
+      testWidgets('does nothing for a job that is not waiting', (tester) async {
+        final queue = FramePacedQueue();
+        final started = <int>[];
+        for (var job = 1; job <= 2; job++) {
+          queue
+              .run(job, () async => started.add(job), timeout: _timeout)
+              .ignore();
+        }
+
+        queue
+          ..promote(1)
+          ..promote(99);
+        for (var frame = 0; frame < 2; frame++) {
+          await tester.idle();
+          await tester.pump();
+        }
+
+        expect(started, [1, 2]);
       });
     });
   });

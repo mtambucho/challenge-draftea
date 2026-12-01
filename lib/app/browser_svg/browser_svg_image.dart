@@ -19,8 +19,12 @@ ImageProvider Function(String url, int size)? browserSvgImageFor = kIsWeb
 ///
 /// The download goes through the browser, so the service worker keeps the
 /// SVG for offline use (decision D38). The drawing, which runs on the UI
-/// thread, goes one per frame (see `FramePacedQueue`). A download that
-/// fails, a 404 included, fails the image.
+/// thread, goes one per frame, newest first (see `FramePacedQueue`); an
+/// image asked for again while its drawing waits goes next. A download that
+/// fails, a 404 included, or a drawing that takes over 2 s fails the image.
+///
+/// Its natural size is [size] pixels at scale 1: show it with a width and
+/// height, as the views do.
 @immutable
 class BrowserSvgImage extends ImageProvider<BrowserSvgImage> {
   const new(this.url, this.size);
@@ -31,8 +35,12 @@ class BrowserSvgImage extends ImageProvider<BrowserSvgImage> {
   final int size;
 
   @override
-  Future<BrowserSvgImage> obtainKey(ImageConfiguration configuration) =>
-      SynchronousFuture(this);
+  Future<BrowserSvgImage> obtainKey(ImageConfiguration configuration) {
+    // Called on every resolve, also when the image cache already holds a
+    // pending load: a card back on screen moves its drawing to the front.
+    promoteSvg(url, size);
+    return SynchronousFuture(this);
+  }
 
   @override
   ImageStreamCompleter loadImage(
