@@ -89,13 +89,17 @@ class _PokemonDetailViewState extends State<PokemonDetailView> {
               },
               // Keep the back button mounted across states and breakpoints so
               // keyboard focus survives loading, errors and window resizing.
+              // It follows the centred frame of the layout; the error state
+              // has no frame and keeps it at the edge of the window.
               Positioned(
                 top: AppSpacing.md,
                 left:
                     AppSpacing.md +
-                    (constraints.maxWidth - AppBreakpoints.maxDetailWidth)
-                            .clamp(0, double.infinity) /
-                        2,
+                    (state is PokemonDetailError
+                        ? 0
+                        : (constraints.maxWidth - AppBreakpoints.maxDetailWidth)
+                                  .clamp(0, double.infinity) /
+                              2),
                 child: const DetailBackButton(),
               ),
             ],

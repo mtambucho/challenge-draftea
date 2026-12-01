@@ -425,6 +425,17 @@ void main() {
         variant: TargetPlatformVariant.only(TargetPlatform.macOS),
       );
 
+      testWidgets('above 1120 dp the back button follows the centred frame, '
+          'and stays at the edge on an error', (tester) async {
+        _setSize(tester, const Size(1920, 900));
+        await pump(tester, PokemonDetailLoaded(pokemonDetailFixture()));
+        expect(tester.getTopLeft(find.byType(DetailBackButton)).dx, 412);
+
+        await tester.pumpWidget(const SizedBox());
+        await pump(tester, const PokemonDetailError(ServerFailure()));
+        expect(tester.getTopLeft(find.byType(DetailBackButton)).dx, 12);
+      });
+
       testWidgets('the back button keeps keyboard focus across 600 dp', (
         tester,
       ) async {
@@ -651,6 +662,10 @@ void main() {
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pump();
         final focused = FocusManager.instance.primaryFocus;
+        expect(
+          focused!.context!.findAncestorWidgetOfExactType<DetailBackButton>(),
+          isNotNull,
+        );
         await tester.pump(const Duration(seconds: 1));
         await tester.pumpAndSettle();
         expect(find.text('This one got away'), findsOneWidget);

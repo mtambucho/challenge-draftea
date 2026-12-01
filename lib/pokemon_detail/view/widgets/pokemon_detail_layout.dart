@@ -68,8 +68,8 @@ class _PokemonDetailLayoutState extends State<PokemonDetailLayout> {
         key: PokemonDetailLayout.scrollKey,
         child: SingleChildScrollView(
           key: _scrollViewKey,
-          // Primary, so PageDown and the arrow keys scroll it on desktop even
-          // when the focus is on the back button, outside the scroll view.
+          // Primary, so PageDown and PageUp scroll it on desktop even when
+          // the focus is on the back button, outside the scroll view.
           primary: true,
           child: Column(children: [hero(sideBySide: false), content]),
         ),
