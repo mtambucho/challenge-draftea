@@ -1,0 +1,25 @@
+docs/decisiones.md
+  839e6b5f9191b3b3 52
+docs/features/08-web-offline.md
+  839e6b5f9191b3b3 15,32,36-49,66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "8c7b6484800ff1b719a3d8ef515add2d9a1d40d2",
+  "prompts": {
+    "839e6b5f9191b3b3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c8c1e146-2afb-45f5-99d1-5ddafc81536e",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 18,
+      "total_deletions": 4,
+      "accepted_lines": 18,
+      "overriden_lines": 0
+    }
+  }
+}
