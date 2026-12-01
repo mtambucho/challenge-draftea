@@ -1,40 +1,40 @@
-# Correcciones de la revisión de arquitectura
+# Fixes from the architecture review
 
-**Rama:** `fix/review-hardening` · **Spec:** F2 y F3, sin cambio de alcance.
+**Branch:** `fix/review-hardening` · **Spec:** F2 and F3, no scope change.
 
-Salen de una revisión completa del código hecha el 1/12/2026, con el criterio de un evaluador exigente. Dos hallazgos se corrigen acá; el resto queda como pendiente.
+They come from a full code review done on 2026-12-01, with the criteria of a demanding evaluator. Two findings are fixed here; the rest stays as pending.
 
-## Qué se hizo
+## What was done
 
-- **Errores imprevistos (D34):** los Cubits del listado y del detalle atrapan también lo que no es `PokemonRepositoryException`. Emiten el estado de error con "Retry" y lo informan con `addError`. `AppBlocObserver` (`lib/app/`) lo registra en el log; `main` lo instala.
-- **Parser del detalle menos estricto (D35):** acepta habilidades vacías y ya no rechaza slots repetidos (un tipo repetido se muestra una vez) ni URLs de artwork sin `http`. Sin habilidades, el detalle no muestra esa sección.
+- **Unexpected errors (D34):** the list and detail Cubits also catch anything that is not a `PokemonRepositoryException`. They emit the error state with "Retry" and report it with `addError`. `AppBlocObserver` (`lib/app/`) logs it; `main` installs it.
+- **Less strict detail parser (D35):** it accepts empty abilities and no longer rejects repeated slots (a repeated type is shown once) or artwork URLs without `http`. Without abilities, the detail does not show that section.
 
-## Cómo se verificó
+## How it was checked
 
-| Verificación | Resultado |
+| Check | Result |
 |---|---|
-| `make check` | Pasa. App 272 (antes 267, con el PR #10 ya integrado), cliente 71, caché 33, repositorio 53: 429 |
-| Tests nuevos | Error imprevisto en la primera carga, en la página siguiente, en el refresh y en el detalle (estado de error y `addError`); detalle sin habilidades en el parser y en la vista; tipo repetido y URL de artwork sin validar en el parser |
-| Tests quitados | Tres rechazos del parser (habilidades vacías, slot repetido, URL inválida) |
+| `make check` | Passes. App 272 (before 267, with PR #10 already integrated), client 71, cache 33, repository 53: 429 |
+| New tests | Unexpected error on the first load, on the next page, on refresh and on the detail (error state and `addError`); detail without abilities in the parser and in the view; repeated type and unvalidated artwork URL in the parser |
+| Removed tests | Three parser rejections (empty abilities, repeated slot, invalid URL) |
 
-## Qué no se verificó
+## What was not verified
 
-- No se comprobó contra la API si existe algún Pokémon sin habilidades: el cambio es preventivo.
-- No se probó en un dispositivo ni en el navegador: no cambia nada visible salvo el caso sin habilidades.
+- It was not checked against the API whether any Pokémon without abilities exists: the change is preventive.
+- It was not tried on a device or in the browser: nothing visible changes except the case without abilities.
 
-## Orden de escrituras del repositorio
+## Repository write ordering
 
-En el PR de esta entrega se quitó el orden de escrituras (`_lastRequest`, `_lastStore`) y se revirtió, porque reabría dos carreras que el spec no declaraba. Se retomó en un PR aparte (`refactor/drop-write-ordering`), esta vez con el cambio de spec: F3 lo declara como limitación y D36 explica por qué se acepta. Tests: repositorio 51 (antes 53).
+In this delivery's PR the write ordering (`_lastRequest`, `_lastStore`) was removed and then reverted, because it reopened two races that the spec did not declare. It was taken up again in a separate PR (`refactor/drop-write-ordering`), this time with the spec change: F3 declares it as a limitation and D36 explains why it is accepted. Tests: repository 51 (before 53).
 
-## Fuera de esta entrega
+## Out of this delivery
 
-- Mostrar el dato guardado al instante cuando está vencido y actualizar por detrás (pendiente 3, D3): cambia el contrato del repositorio y el spec.
-- Cancelar el pedido HTTP cuando vence el timeout del repositorio.
-- CI y un test de integración de punta a punta.
+- Show the saved data instantly when it is stale and refresh behind it (pending item 3, D3): it changes the repository contract and the spec.
+- Cancel the HTTP request when the repository timeout expires.
+- CI and an end-to-end integration test.
 
-## Esfuerzo real
+## Actual effort
 
-| Tipo | Tiempo |
+| Type | Time |
 |---|---|
-| Ejecución automática del agente | 1/12/2026, de 10:46 a 10:55 y de 11:20 a 11:02 -03 (`date`), incluidas las correcciones de las dos revisiones del PR y seis corridas de `make check` |
-| Trabajo humano (dirección y revisión) | A completar por Martín |
+| Automatic agent execution | 2026-12-01, from 10:46 to 10:55 and from about 11:00 to 11:03 -03 (`date` and commit times), including the fixes from the two PR reviews and six runs of `make check` |
+| Human work (direction and review) | To be filled in by Martín |

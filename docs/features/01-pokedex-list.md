@@ -1,78 +1,78 @@
-# Entrega 1 — Listado
+# Delivery 1 — List
 
-**Rama:** `feat/pokedex-list` · **Spec:** F1; F3 (solo errores y textos); F5 (componentes que estrena esta pantalla).
+**Branch:** `feat/pokedex-list` · **Spec:** F1; F3 (only errors and texts); F5 (components that this screen introduces).
 
-## Qué se hizo
+## What was done
 
-- **`pokemon_api_client`:** `PokemonApiClient.getPokemonList` (`GET /pokemon?limit&offset`) con `dio`, timeouts de 10 s para conectar y para recibir, y tres errores propios: sin respuesta, HTTP con error y formato inválido. El cuerpo se pide como texto y se decodifica en el cliente, para que un JSON roto sea "formato inválido" y no una falla de transporte. El parser valida tipos y campos obligatorios y extrae el id de la `url`.
-- **`pokemon_repository`:** `PokemonListItem` (id, nombre, URL del sprite armada en una sola función), `PokemonPage` (`items`, `hasMore`), los tres errores del repositorio (`PokemonNoResponseException`, `PokemonBadResponseException`, `PokemonNotFoundException`) y `fetchPage(offset, forceRefresh)`. Va solo por red; `forceRefresh` ya existe para que la caché de la entrega 3 entre sin cambiar al Cubit.
-- **`lib/pokedex/`:** `PokedexCubit` y una `PokedexPage` que consume la instancia creada en `App`, por encima de `MaterialApp`. `PokedexView` tiene:
-  - skeletons al cargar la primera página;
-  - error sin datos con "Retry", que distingue "Can't reach the server" de "Our Pokédex took a tumble";
-  - vacío ("No Pokémon found");
-  - "Loading more…" y "Couldn't load more" con "Retry" al pie, sin perder los ítems;
-  - pull-to-refresh, y botón de refresh en Web con su indicador de progreso;
-  - un aviso no bloqueante (snackbar) cuando el refresh falla.
-- **Concurrencia del Cubit:** nunca hay dos pedidos de página a la vez. El offset avanza solo después de una carga exitosa. No hay ids repetidos. El final del listado lo marca solo `next == null`. Cada refresh incrementa una generación que invalida las cargas en curso. "Cargar más" durante un refresh se ignora y no se encola. Después de un error de página, la carga espera al "Retry": no se reintenta sola al scrollear.
+- **`pokemon_api_client`:** `PokemonApiClient.getPokemonList` (`GET /pokemon?limit&offset`) with `dio`, 10 s timeouts for connecting and for receiving, and three errors of its own: no response, HTTP error and invalid format. The body is requested as text and decoded in the client, so that broken JSON is "invalid format" and not a transport failure. The parser validates types and required fields and extracts the id from the `url`.
+- **`pokemon_repository`:** `PokemonListItem` (id, name, sprite URL built in a single function), `PokemonPage` (`items`, `hasMore`), the three repository errors (`PokemonNoResponseException`, `PokemonBadResponseException`, `PokemonNotFoundException`) and `fetchPage(offset, forceRefresh)`. It goes through the network only; `forceRefresh` already exists so that the cache of delivery 3 can plug in without changing the Cubit.
+- **`lib/pokedex/`:** `PokedexCubit` and a `PokedexPage` that consumes the instance created in `App`, above `MaterialApp`. `PokedexView` has:
+  - skeletons while loading the first page;
+  - error with no data with "Retry", which tells "Can't reach the server" from "Our Pokédex took a tumble";
+  - empty ("No Pokémon found");
+  - "Loading more…" and "Couldn't load more" with "Retry" at the bottom, without losing the items;
+  - pull-to-refresh, and a refresh button on Web with its progress indicator;
+  - a non-blocking notice (snackbar) when the refresh fails.
+- **Cubit concurrency:** there are never two page requests at once. The offset advances only after a successful load. There are no repeated ids. The end of the list is marked only by `next == null`. Each refresh increments a generation that invalidates the loads in progress. "Load more" during a refresh is ignored and not queued. After a page error, the load waits for "Retry": it does not retry on its own when scrolling.
 - **`lib/design_system/`:**
-  - componentes nuevos: `SkeletonBox` (estático), `PressableCard` (presión, hover y foco de teclado con anillo lima de 3 dp a 3 dp del borde), `StateView`, `PrimaryButton` y `ResponsiveSliverGrid` (usa `AppBreakpoints.listColumns` y limita el contenido a 1280 dp);
-  - tokens nuevos: `focusRing`, `cardStroke`, `AppSizes`, y los estilos `cardNumber`, `watermark`, `bodyStrong` y `caption`;
-  - `DisplayFormat` para `#025` y los nombres capitalizados.
-- **`main`** crea el cliente y el repositorio y los inyecta con `RepositoryProvider`.
+  - new components: `SkeletonBox` (static), `PressableCard` (press, hover and keyboard focus with a lime ring of 3 dp at 3 dp from the edge), `StateView`, `PrimaryButton` and `ResponsiveSliverGrid` (uses `AppBreakpoints.listColumns` and limits the content to 1280 dp);
+  - new tokens: `focusRing`, `cardStroke`, `AppSizes`, and the styles `cardNumber`, `watermark`, `bodyStrong` and `caption`;
+  - `DisplayFormat` for `#025` and capitalized names.
+- **`main`** creates the client and the repository and injects them with `RepositoryProvider`.
 
-## Cómo se verificó
+## How it was verified
 
-| Verificación | Resultado |
+| Check | Result |
 |---|---|
-| `make check` | Pasa: formato sin cambios, análisis sin observaciones. Tests: 85 de la app, 24 del cliente y 10 del repositorio |
-| `flutter build web --release` | Compila |
-| `flutter build apk --release` | Compila; el APK declara el permiso `INTERNET` |
-| App en Chrome headless (build de release, API real) | Capturas a 390, 700 y 1440 dp: 2, 4 y 6 columnas, sprites reales y contenido centrado a 1280 dp en 1440. Con `pokeapi.co` bloqueado, la pantalla muestra "Can't reach the server" con "Retry" |
-| Tests contra mutaciones | Sin el chequeo de generación ni la deduplicación, fallan 4 tests del Cubit |
+| `make check` | Passes: format with no changes, analysis with no issues. Tests: 85 for the app, 24 for the client and 10 for the repository |
+| `flutter build web --release` | Builds |
+| `flutter build apk --release` | Builds; the APK declares the `INTERNET` permission |
+| App in headless Chrome (release build, real API) | Screenshots at 390, 700 and 1440 dp: 2, 4 and 6 columns, real sprites and content centered at 1280 dp on 1440. With `pokeapi.co` blocked, the screen shows "Can't reach the server" with "Retry" |
+| Tests against mutations | Without the generation check and the deduplication, 4 Cubit tests fail |
 
-- Los fixtures son respuestas reales del 30/11/2026, recortadas: página 0, última página (`offset=1320`, `next: null`, ids 10324 a 10326) y una página a la que le falta una `url`.
-- La captura a 700 dp mostró que el sprite a 2x pisaba el número en las cards angostas. Se corrigió: la celda nunca baja de los 212 dp de la card de teléfono. Lo cubre un test.
+- The fixtures are real responses from 2026-11-30, trimmed: page 0, the last page (`offset=1320`, `next: null`, ids 10324 to 10326) and a page that is missing a `url`.
+- The screenshot at 700 dp showed that the 2x sprite overlapped the number on narrow cards. Fixed: the cell never goes below the 212 dp of the phone card. A test covers it.
 
-## Revisión del PR
+## PR review
 
-Revisaron el PR Martín y un agente independiente, de solo lectura, con el skill `pr-review`. Se corrigió:
+Martín and an independent, read-only agent reviewed the PR, with the `pr-review` skill. Fixed:
 
-- **Permiso de Internet en Android release.** Estaba solo en los manifests de `debug` y `profile` (heredado de la entrega 0); un build de release no tenía red. Se agregó al manifest principal.
-- **Refresh repetido sin listado.** Mientras cargaba la primera página o en el estado de error, cada clic en el botón de refresh lanzaba otro pedido. Ahora esa carga queda marcada como refresh y los clics siguientes se ignoran. Lo cubre un test.
-- **`next` ausente.** El parser aceptaba una respuesta sin la clave `next` como última página y cortaba la paginación. Ahora es un error de formato; `null` sigue siendo el final. Lo cubre un test con un fixture real sin esa clave.
-- **`bodyLarge` del tema.** Se había cambiado a Inter 600 para un solo título; eso afectaba a cualquier widget de Material que lo lea. Volvió a su valor y el título usa `AppTextStyle.bodyStrong`.
+- **Internet permission on Android release.** It was only in the `debug` and `profile` manifests (inherited from delivery 0); a release build had no network. It was added to the main manifest.
+- **Repeated refresh with no list.** While the first page was loading or in the error state, each click on the refresh button launched another request. Now that load is marked as a refresh and the following clicks are ignored. A test covers it.
+- **Missing `next`.** The parser accepted a response without the `next` key as the last page and cut off pagination. Now it is a format error; `null` is still the end. A test with a real fixture without that key covers it.
+- **Theme `bodyLarge`.** It had been changed to Inter 600 for a single title; that affected any Material widget that reads it. It went back to its value and the title uses `AppTextStyle.bodyStrong`.
 
-Se dejó como está, a conciencia: una carga de página invalidada por un refresh no se cancela en la red, solo se descarta su respuesta (el spec pide eso). Cancelarla con un `CancelToken` se puede evaluar con la caché.
+Left as is, on purpose: a page load invalidated by a refresh is not cancelled on the network, only its response is discarded (the spec asks for that). Cancelling it with a `CancelToken` can be evaluated together with the cache.
 
-## Qué no se verificó
+## What was not verified
 
-- No se corrió en Android ni en iOS (ni dispositivo ni simulador). Para Android se compiló el APK de release; iOS no se compiló en esta entrega.
-- En Chrome no se probó a mano el scroll hasta la página siguiente, el pull-to-refresh, el hover ni el teclado. Esos comportamientos los cubren tests de widgets, no una prueba en el navegador.
-- Texto al 200 %, lector de pantalla real y landscape: son de la entrega 4.
+- It was not run on Android or iOS (neither device nor simulator). For Android the release APK was built; iOS was not built in this delivery.
+- In Chrome, scrolling to the next page, pull-to-refresh, hover and the keyboard were not tried by hand. Widget tests cover those behaviors, not a test in the browser.
+- Text at 200 %, a real screen reader and landscape: these belong to delivery 4.
 
-## Decisiones tomadas en esta entrega
+## Decisions made in this delivery
 
-Ninguna cambia el spec. Se proponen para `decisiones.md` si Martín lo considera.
+None changes the spec. They are proposed for `decisions.md` if Martín sees fit.
 
-- **Un solo `retry()` en el Cubit.** Reintenta lo que falló: la primera página o la siguiente, siempre con el mismo offset.
-- **Después de un error de página no hay reintento automático al scrollear.** Así el pie no parpadea entre error y carga sin red.
-- **Estado del listado como una clase, no `sealed`.** Los ítems sobreviven a errores de página y a refreshes, así que todos los estados llevan los mismos datos (CLAUDE.md pide `sealed` solo cuando difieren).
-- **Un 404 en el listado se muestra como "error del servidor".** El "not found" es de F2. El repositorio igual traduce el 404 a `PokemonNotFoundException`, de forma uniforme.
-- **Refresh sin listado visible** (cargando o en error): reinicia la carga de la primera página con skeletons e invalida la anterior. Queda marcado como refresh, así que los clics repetidos se ignoran hasta que termina.
-- **Texto del vacío:** "This patch of grass is empty. Refresh to check again." El diseño decía "Pull down", que en Web no aplica.
-- **Textos al pie y en el aviso de refresh** distinguen "sin respuesta" de "error del servidor", como pide F3 para los errores, y ninguno dice "Offline".
-- **Sin animaciones:** la imagen no hace fade (`fadeInDuration: 0`); presión y hover cambian color y borde, sin escala ni desplazamiento (eso es P7).
-- **Header grande fijo, que scrollea con el contenido.** El colapso es P6.
-- **Celda de la grilla:** proporción 173 × 212 con 212 dp de alto mínimo.
+- **A single `retry()` in the Cubit.** It retries what failed: the first page or the next one, always with the same offset.
+- **After a page error there is no automatic retry when scrolling.** This way the footer does not flicker between error and loading with no network.
+- **List state as one class, not `sealed`.** Items survive page errors and refreshes, so all states carry the same data (CLAUDE.md asks for `sealed` only when they differ).
+- **A 404 in the list is shown as "server error".** "Not found" belongs to F2. The repository still translates the 404 to `PokemonNotFoundException`, uniformly.
+- **Refresh with no visible list** (loading or in error): restarts the load of the first page with skeletons and invalidates the previous one. It is marked as a refresh, so repeated clicks are ignored until it finishes.
+- **Empty text:** "This patch of grass is empty. Refresh to check again." The design said "Pull down", which does not apply on Web.
+- **Texts at the bottom and in the refresh notice** tell "no response" from "server error", as F3 asks for errors, and none says "Offline".
+- **No animations:** the image does not fade (`fadeInDuration: 0`); press and hover change color and border, with no scale or shift (that is P7).
+- **Large header, fixed, scrolling with the content.** The collapse is P6.
+- **Grid cell:** 173 × 212 ratio with a minimum height of 212 dp.
 
-## Fuera de esta entrega
+## Outside this delivery
 
-Caché y persistencia (entrega 3), router y detalle (entrega 2), animaciones (pulido), scrollbar visible y verificación de texto grande (entrega 4).
+Cache and persistence (delivery 3), router and detail (delivery 2), animations (polish), visible scrollbar and large text verification (delivery 4).
 
-## Esfuerzo real
+## Actual effort
 
-| Tipo | Tiempo |
+| Type | Time |
 |---|---|
-| Ejecución automática del agente | Unos 16 minutos de reloj (16:09 a 16:25 del 30/11/2026), incluidas las compilaciones y las capturas |
-| Trabajo humano (revisión de esta entrega) | A completar por Martín |
-| Esperas | A completar |
+| Automatic agent execution | About 16 minutes of wall-clock time (16:09 to 16:25 on 2026-11-30), including the builds and the screenshots |
+| Human work (review of this delivery) | To be filled in by Martín |
+| Waiting | To be filled in |

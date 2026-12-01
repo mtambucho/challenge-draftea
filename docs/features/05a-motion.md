@@ -1,85 +1,85 @@
-# Entrega 5a — Animaciones sin el Hero
+# Delivery 5a — Animations without the Hero
 
-**Rama:** `feat/motion` · **Spec:** F7 (A2 a A5), sección 6 (Trabajo en paralelo) · **Diseño:** `V2_Motion`, `tokens.json → motion`, `V2_List_Collapsed`, `V2_Card`.
+**Branch:** `feat/motion` · **Spec:** F7 (A2 to A5), section 6 (Parallel work) · **Design:** `V2_Motion`, `tokens.json → motion`, `V2_List_Collapsed`, `V2_Card`.
 
-Va en paralelo con la entrega 4 (`feat/responsive-web`). A1 (Hero) queda para `feat/motion-hero`, después del merge de la 4. El primer commit registra esta excepción en el spec.
+It runs in parallel with delivery 4 (`feat/responsive-web`). A1 (Hero) is left for `feat/motion-hero`, after the merge of 4. The first commit records this exception in the spec.
 
-## Qué se hizo
+## What was done
 
-- **A2, shimmer:** `SkeletonShimmer` tiene el único `AnimationController` del shimmer y va una sola vez en `MaterialApp.builder`. Cada `SkeletonBox` pinta la banda (blanco al 7 %, 105°) en las coordenadas de ese ancestro, así todas las de la pantalla van en fase. El controlador corre solo mientras hay al menos un skeleton montado. Cada frame repinta sin reconstruir widgets. Con "reducir movimiento" el skeleton es estático.
-- **A3, presión y hover:** `PressableCard` escala a 0,97 al presionar (90 ms) y sube 4 dp con hover (160 ms). El anillo de foco se mueve con la card. Solo se mueve lo que se pinta: el área que recibe el puntero queda fija, así una card que sube no se escapa del mouse. No cambia el layout de la card ni el archivo de la card.
-- **A4, header que colapsa:** el header pasa a ser un `SliverPersistentHeader` fijo:
-  - el badge se funde en los primeros 40 dp de scroll;
-  - el título escala de 48 a 22 pt y se acomoda en una barra de 64 dp;
-  - aparece un divisor de 1 dp;
-  - en Web, el botón de refresh queda en la barra (D30);
-  - los altos se miden con el texto real: con texto al 200 % el header crece y la barra también;
-  - "reducir movimiento" sigue D31.
-- **A5, barras de stats:** cada barra se llena de 0 a su valor en 600 ms, escalonadas 40 ms de arriba hacia abajo. Se anima la escala horizontal del relleno, dentro de la misma barra. El número y lo que anuncia el lector de pantalla son el valor final desde el principio. Con "reducir movimiento" la barra aparece llena.
-- **Tokens:** `AppMotion` suma la escala de presión, la subida del hover, la banda del shimmer y la distancia de fundido del badge.
+- **A2, shimmer:** `SkeletonShimmer` holds the only shimmer `AnimationController` and sits once in `MaterialApp.builder`. Each `SkeletonBox` paints the band (white at 7 %, 105°) in the coordinates of that ancestor, so all of them on the screen are in phase. The controller runs only while at least one skeleton is mounted. Each frame repaints without rebuilding widgets. With "reduce motion" the skeleton is static.
+- **A3, press and hover:** `PressableCard` scales to 0.97 on press (90 ms) and rises 4 dp on hover (160 ms). The focus ring moves with the card. Only what is painted moves: the area that receives the pointer stays fixed, so a card that rises does not escape the mouse. It does not change the card layout or the card file.
+- **A4, collapsing header:** the header becomes a pinned `SliverPersistentHeader`:
+  - the badge fades out over the first 40 dp of scroll;
+  - the title scales from 48 to 22 pt and settles into a 64 dp bar;
+  - a 1 dp divider appears;
+  - on Web, the refresh button stays in the bar (D30);
+  - heights are measured with the real text: with text at 200 % the header grows and so does the bar;
+  - "reduce motion" follows D31.
+- **A5, stat bars:** each bar fills from 0 to its value in 600 ms, staggered 40 ms from top to bottom. The horizontal scale of the fill is animated, inside the same bar. The number and what the screen reader announces are the final value from the start. With "reduce motion" the bar appears full.
+- **Tokens:** `AppMotion` adds the press scale, the hover rise, the shimmer band and the badge fade distance.
 
-No se tocaron `pokemon_detail_view.dart` ni `pokemon_detail_hero.dart`. Del detalle solo cambió `pokemon_detail_content.dart`, que le pasa a cada barra su posición.
+`pokemon_detail_view.dart` and `pokemon_detail_hero.dart` were not touched. Of the detail, only `pokemon_detail_content.dart` changed, which gives each bar its position.
 
-## Decisiones del agente
+## Agent decisions
 
-- **Sin números que cuentan y sin rebote de resorte**, aunque `V2_Motion` los pide: D13 los deja fuera. Además, contar el número retrasaría mostrar un dato ya disponible (criterio de F7). La presión vuelve con la curva estándar.
-- **Las barras arrancan al montarse**, no "cuando se asienta el sheet": la subida del sheet no está en F7.
-- **D30 y D31** (botón de refresh en la barra colapsada; "reducir movimiento" en el header). La entrega 4 usó D29 y se mergeó primero: estas eran D29 y D30 y se renumeraron al traer `main`.
+- **No counting numbers and no spring bounce**, although `V2_Motion` asks for them: D13 leaves them out. Also, counting the number would delay showing data that is already available (F7 criterion). The press returns with the standard curve.
+- **The bars start on mount**, not "when the sheet settles": the sheet rise is not in F7.
+- **D30 and D31** (refresh button in the collapsed bar; "reduce motion" in the header). Delivery 4 used D29 and was merged first: these were D29 and D30 and were renumbered when bringing in `main`.
 
-## Tests y el shimmer infinito
+## Tests and the infinite shimmer
 
-El shimmer repite, así que `pumpAndSettle` no termina sobre un estado de carga. Se revisaron los 16 `pumpAndSettle` de la app (`app_navigation_test`, `app_motion_test`, `pokedex_view_test`). Ninguno se ejecuta con skeletons en pantalla: los que siguen a una carga lo hacen con el repositorio simulado ya resuelto. Los 197 tests pasaron sin cambios con el shimmer activo en `App`. **No hubo que cambiar ninguno por cuelgue.**
+The shimmer repeats, so `pumpAndSettle` does not finish on a loading state. The 16 `pumpAndSettle` calls in the app were reviewed (`app_navigation_test`, `app_motion_test`, `pokedex_view_test`). None runs with skeletons on screen: those that follow a load do so with the mocked repository already resolved. The 197 tests passed unchanged with the shimmer active in `App`. **No test had to be changed because of a hang.**
 
-Lo que sí cambió:
+What did change:
 
-- **`pumpApp`** envuelve en `SkeletonShimmer`, como `App`. Sin eso, los tests de vistas nunca habrían ejercitado el shimmer. Su comentario avisa que un estado de carga se avanza con `pump(duración)`.
-- **`pokemon_detail_view_test`:** "shows a static skeleton" pasa a "shows a shimmering skeleton" y comprueba que la animación corre. "shows all data, static bars…" pasa a "stat bars", y comprueba el orden del escalonado. Lo que verificaban antes se mantiene.
+- **`pumpApp`** wraps in `SkeletonShimmer`, like `App`. Without that, the view tests would never have exercised the shimmer. Its comment warns that a loading state is advanced with `pump(duration)`.
+- **`pokemon_detail_view_test`:** "shows a static skeleton" becomes "shows a shimmering skeleton" and checks that the animation runs. "shows all data, static bars…" becomes "stat bars", and checks the stagger order. What they verified before is kept.
 
-**Al traer `main` con la entrega 4** sí hubo un test colgado: "nothing overflows at … with 200 percent text" (`pokemon_detail_view_test`), que la 4 agregó. Hacía `pumpAndSettle` después de scrollear, también sobre el estado de carga del detalle, y fallaba en los cuatro tamaños. Para ese estado ahora avanza 2 s con `pump`, que alcanza para que termine el scroll; el estado con datos sigue con `pumpAndSettle`. Sigue verificando lo mismo: sin desbordes en carga y con datos, en los cuatro tamaños.
+**When bringing in `main` with delivery 4** a test did hang: "nothing overflows at … with 200 percent text" (`pokemon_detail_view_test`), which 4 added. It did `pumpAndSettle` after scrolling, also on the detail loading state, and failed at all four sizes. For that state it now advances 2 s with `pump`, which is enough for the scroll to finish; the state with data still uses `pumpAndSettle`. It still verifies the same: no overflows while loading and with data, at the four sizes.
 
-Tests nuevos (25):
+New tests (25):
 
-- **Shimmer:** un solo controlador para todos los skeletons; corre y se detiene con ellos; pinta la banda; un estado de carga no se asienta; con "reducir movimiento" o sin ancestro, el skeleton es estático.
-- **Card:** escala al presionar y vuelve; sube con hover y baja; recibe el puntero donde estaba, al subir y al presionar el borde; el anillo de foco acompaña; cambio instantáneo con "reducir movimiento".
-- **Barras:** se llenan, respetan el escalonado, muestran y anuncian el valor final desde el principio, aparecen llenas con "reducir movimiento" y el largo es proporcional al valor.
-- **Header:** estado expandido; fundido del badge a 20 y 40 dp; título escalado y acomodado en la barra de 64 con divisor; botón de refresh en la barra, centrado y que funciona; "reducir movimiento"; texto al 200 % a 390 dp.
-- **Vistas:** los skeletons del listado y del detalle comparten el shimmer.
+- **Shimmer:** a single controller for all skeletons; it runs and stops with them; it paints the band; a loading state does not settle; with "reduce motion" or without an ancestor, the skeleton is static.
+- **Card:** scales on press and returns; rises on hover and drops; receives the pointer where it was, when rising and when pressing the edge; the focus ring follows; instant change with "reduce motion".
+- **Bars:** they fill, respect the stagger, show and announce the final value from the start, appear full with "reduce motion" and the length is proportional to the value.
+- **Header:** expanded state; badge fade at 20 and 40 dp; title scaled and settled into the 64 dp bar with divider; refresh button in the bar, centered and working; "reduce motion"; text at 200 % at 390 dp.
+- **Views:** the list and detail skeletons share the shimmer.
 
-## Cómo se verificó
+## How it was checked
 
-| Verificación | Resultado |
+| Check | Result |
 |---|---|
-| `make check` | Pasa: formato sin cambios, análisis sin observaciones; app 248 (después de traer `main` con la entrega 4), cliente 71, caché 33, repositorio 53 |
-| `fvm flutter build web --release` | Compila |
-| Mutaciones (se deshace la conducta y se corre el test; código restaurado) | Fallan los tests que corresponden en todas: shimmer apagado (6 tests), shimmer con "reducir movimiento", área de toque que sigue la subida o la escala, card y barras con "reducir movimiento", barras sin escalonado, header con "reducir movimiento", header no fijo (4 tests) |
+| `make check` | Passes: format unchanged, analysis with no findings; app 248 (after bringing in `main` with delivery 4), client 71, cache 33, repository 53 |
+| `fvm flutter build web --release` | Builds |
+| Mutations (the behavior is undone and the test is run; code restored) | The matching tests fail in all of them: shimmer off (6 tests), shimmer with "reduce motion", touch area that follows the rise or the scale, card and bars with "reduce motion", bars without stagger, header with "reduce motion", header not pinned (4 tests) |
 
-## Qué no se verificó
+## What was not verified
 
-- **Ver las animaciones en un navegador o un dispositivo:** Chrome headless con `--virtual-time-budget` devolvió capturas en blanco, y no hay Playwright ni Puppeteer instalados. Falta mirarlas con `make run-web` y `make run`: fluidez del shimmer, sensación de la presión y del colapso, y el hover con mouse real.
-- iOS, lector de pantalla y teclado reales.
+- **Seeing the animations in a browser or a device:** headless Chrome with `--virtual-time-budget` returned blank screenshots, and Playwright and Puppeteer are not installed. They still need to be watched with `make run-web` and `make run`: shimmer smoothness, the feel of the press and the collapse, and hover with a real mouse.
+- Real iOS, screen reader and keyboard.
 
-## Fuera de esta entrega
+## Out of this delivery
 
-- **A1 (Hero):** va en `feat/motion-hero`, desde `main` después del merge de la 4.
-- **Riesgo de conflicto con la entrega 4:** A4 cambia `pokedex_header.dart` y una línea de `pokedex_view.dart`. Si la 4 toca el header para los layouts anchos, la rama que entre segunda resuelve el conflicto.
+- **A1 (Hero):** goes in `feat/motion-hero`, from `main` after the merge of 4.
+- **Conflict risk with delivery 4:** A4 changes `pokedex_header.dart` and one line of `pokedex_view.dart`. If 4 touches the header for the wide layouts, the branch that comes in second resolves the conflict.
 
-## Revisión del PR
+## PR review
 
-Un agente independiente, de solo lectura, revisó el PR #7 con el skill `pr-review`. No encontró nada bloqueante ni importante. Se corrigieron sus cuatro observaciones menores:
+An independent, read-only agent reviewed PR #7 with the `pr-review` skill. It found nothing blocking or important. Its four minor remarks were fixed:
 
-- **Fase compartida sin test:** ningún test notaba si cada caja barría su propia banda. Ahora `RenderSkeletonShimmer.debugBandCentre` da el centro de la banda en coordenadas globales, y un test comprueba que dos cajas en distintas posiciones tienen el mismo centro.
-- **Shimmer en rutas tapadas:** el controlador vive por encima del Navigator, así que nada lo silenciaba. Ahora `SkeletonBox` queda estático mientras su `TickerMode` está desactivado.
-- **Medición del header:** ahora mide con el estilo que dibuja `Text` (el `DefaultTextStyle` combinado y la negrita del sistema) y lo suma a la clave del memo. No tiene test: la fuente de los tests ignora el peso, así que un test no fallaría sin la corrección.
-- **RTL:** el título y el botón usan `PositionedDirectional`, con test.
+- **Shared phase without a test:** no test noticed whether each box swept its own band. Now `RenderSkeletonShimmer.debugBandCentre` gives the band center in global coordinates, and a test checks that two boxes at different positions have the same center.
+- **Shimmer on covered routes:** the controller lives above the Navigator, so nothing silenced it. Now `SkeletonBox` stays static while its `TickerMode` is disabled.
+- **Header measurement:** it now measures with the style that `Text` paints (the merged `DefaultTextStyle` and the system bold) and adds it to the memo key. It has no test: the test font ignores weight, so a test would not fail without the fix.
+- **RTL:** the title and the button use `PositionedDirectional`, with a test.
 
-Todas, salvo la de la medición, tienen un test que falla al deshacerlas. Con texto al 200 % en horizontal la barra fija puede pasar de 100 dp; queda para el QA manual de la entrega 6.
+All of them, except the measurement one, have a test that fails when they are undone. With text at 200 % in landscape the pinned bar can exceed 100 dp; this is left for the manual QA of delivery 6.
 
-**Observación en el PR (P3):** si se activaba "reducir movimiento" durante el llenado, las barras no se detenían. `didChangeDependencies` retornaba con la animación en curso antes de consultar la preferencia. Ahora la consulta primero y dibuja la barra llena. `PressableCard` tenía el mismo caso con la presión y el hover, y ahora salta al final. Cada caso tiene un test que falla sin la corrección. El header y el shimmer no lo tenían, porque consultan la preferencia en cada build.
+**PR observation (P3):** if "reduce motion" was turned on during the fill, the bars did not stop. `didChangeDependencies` returned with the animation running before checking the preference. Now it checks first and paints the bar full. `PressableCard` had the same case with press and hover, and now it jumps to the end. Each case has a test that fails without the fix. The header and the shimmer did not have it, because they check the preference on every build.
 
-## Esfuerzo real
+## Actual effort
 
-| Tipo | Tiempo |
+| Type | Time |
 |---|---|
-| Ejecución automática del agente | Desde 2026-11-30 22:30:05 -03 (`date`, después de leer el spec y el diseño; esa lectura no se midió) hasta 22:39:24 -03 (`date`, antes de escribir esta nota) |
-| Trabajo humano (dirección y revisión) | A completar por Martín |
-| Esperas | Build de Web (unos 25 s), incluida en el tiempo anterior |
+| Automatic agent execution | From 2026-11-30 22:30:05 -03 (`date`, after reading the spec and the design; that reading was not measured) to 22:39:24 -03 (`date`, before writing this note) |
+| Human work (direction and review) | To be filled in by Martín |
+| Waits | Web build (about 25 s), included in the time above |

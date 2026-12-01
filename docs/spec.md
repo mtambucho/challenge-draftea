@@ -1,369 +1,369 @@
-# Spec — Pokédex (challenge Draftea)
+# Spec — Pokédex (Draftea challenge)
 
-**Estado:** borrador, pendiente de aprobación de Martín.
-**Enunciado:** [challenge.pdf](challenge.pdf) · **Diseño:** [../design/README.md](../design/README.md) · **Decisiones:** [decisiones.md](decisiones.md)
+**Status:** draft, pending Martín's approval.
+**Brief:** [challenge.pdf](challenge.pdf) · **Design:** [../design/README.md](../design/README.md) · **Decisions:** [decisions.md](decisions.md)
 
-Este documento es el contrato de lo que se construye. Una vez aprobado, cualquier cambio de alcance se registra acá antes de tocar código. **Si este spec y las referencias de `design/` difieren, prevalece el spec**; las diferencias de comportamiento están registradas en D22.
+This document is the contract for what gets built. Once approved, any scope change is recorded here before touching code. **If this spec and the `design/` references differ, the spec prevails**; the behavior differences are recorded in D22.
 
-## 1. Objetivo
+## 1. Goal
 
-Una Pokédex en Flutter para iOS, Android y Web (Chrome) que lista Pokémon de PokéAPI, muestra su detalle y permite ver sin conexión los datos ya visitados, con los límites que se declaran en F3.
+A Flutter Pokédex for iOS, Android and Web (Chrome) that lists Pokémon from PokéAPI, shows their detail and lets the user see already visited data without a connection, within the limits declared in F3.
 
-El enunciado pide un alcance chico bien resuelto. Por eso este spec separa lo **obligatorio** (sección 4) del **pulido opcional** (sección 5): lo opcional solo se hace cuando lo obligatorio está completo y verificado.
+The brief asks for a small scope done well. That is why this spec separates what is **mandatory** (section 4) from the **optional polish** (section 5): the optional part is only done when the mandatory part is complete and verified.
 
-## 2. Requerimientos del enunciado
+## 2. Requirements from the brief
 
-Los criterios de aceptación citan estos identificadores.
+The acceptance criteria cite these identifiers.
 
-| # | Requerimiento | Sección del PDF |
+| # | Requirement | PDF section |
 |---|---|---|
-| R1 | Pantalla "Pokédex" con listado obtenido de PokéAPI | Alcance 1 |
-| R2 | Cada ítem muestra nombre, identificador e imagen | Alcance 1 |
-| R3 | Estados loading, error y empty | Alcance 1 |
-| R4 | Paginación | Alcance 1 |
-| R5 | Detalle al seleccionar un Pokémon, con datos del endpoint de detalle | Alcance 2 |
-| R6 | Funciona online y offline con datos persistidos previamente | Alcance 3 |
-| R7 | Manejo de estado con Cubit (`flutter_bloc`) | Alcance 4 |
-| R8 | Corre en iOS, Android y Flutter Web (Chrome) | Alcance 5 |
-| R9 | Responsive: al menos 2 layouts por ancho | Alcance 5 |
-| R10 | Landscape soportado | Alcance 5 |
-| R11 | Listado con `GET /pokemon?limit={n}&offset={m}` | Endpoints A |
-| R12 | Detalle con `GET /pokemon/{id o name}/` | Endpoints B |
-| R13 | Resolver la imagen del listado sin disparar cientos de requests | Nota de Endpoints |
-| R14 | Repositorio o archivo comprimido | Entregable |
-| R15 | README con instrucciones para mobile y web | Entregable |
-| R16 | README con las nueve preguntas obligatorias | Preguntas del README |
+| R1 | "Pokédex" screen with a list obtained from PokéAPI | Scope 1 |
+| R2 | Each item shows name, identifier and image | Scope 1 |
+| R3 | Loading, error and empty states | Scope 1 |
+| R4 | Pagination | Scope 1 |
+| R5 | Detail when selecting a Pokémon, with data from the detail endpoint | Scope 2 |
+| R6 | Works online and offline with previously persisted data | Scope 3 |
+| R7 | State management with Cubit (`flutter_bloc`) | Scope 4 |
+| R8 | Runs on iOS, Android and Flutter Web (Chrome) | Scope 5 |
+| R9 | Responsive: at least 2 layouts by width | Scope 5 |
+| R10 | Landscape supported | Scope 5 |
+| R11 | List with `GET /pokemon?limit={n}&offset={m}` | Endpoints A |
+| R12 | Detail with `GET /pokemon/{id o name}/` | Endpoints B |
+| R13 | Resolve the list image without firing hundreds of requests | Endpoints note |
+| R14 | Repository or compressed file | Deliverable |
+| R15 | README with instructions for mobile and web | Deliverable |
+| R16 | README with the nine mandatory questions | README questions |
 
-## 3. Arquitectura
+## 3. Architecture
 
-Cuatro capas. Cada una depende solo de la que tiene debajo.
+Four layers. Each one depends only on the one below it.
 
-| Capa | Responsabilidad | Ubicación |
+| Layer | Responsibility | Location |
 |---|---|---|
-| Presentación | Dibuja el estado y traduce gestos en llamadas al Cubit | `lib/<feature>/view/` |
-| Lógica | Los Cubits coordinan los estados de cada feature y la interacción: qué se está cargando, qué falló, cuándo pedir otra página | `lib/<feature>/cubit/` |
-| Repositorio | Decide entre caché y red, aplica el TTL, convierte las respuestas en modelos de dominio y traduce las fallas a un conjunto cerrado de errores | `packages/pokemon_repository/` |
-| Datos | Dos clientes: uno hace las llamadas HTTP y valida la forma de la respuesta; el otro lee y escribe el almacenamiento local | `packages/pokemon_api_client/`, `packages/pokemon_cache/` |
+| Presentation | Draws the state and turns gestures into calls to the Cubit | `lib/<feature>/view/` |
+| Logic | The Cubits coordinate the states of each feature and the interaction: what is loading, what failed, when to request another page | `lib/<feature>/cubit/` |
+| Repository | Chooses between cache and network, applies the TTL, converts responses into domain models and translates failures into a closed set of errors | `packages/pokemon_repository/` |
+| Data | Two clients: one makes the HTTP calls and validates the shape of the response; the other reads and writes local storage | `packages/pokemon_api_client/`, `packages/pokemon_cache/` |
 
-- No hay capas que solo deleguen: no hay casos de uso ni interfaces con una única implementación.
-- **Estado (R7):** el estado de las features (datos, carga, errores, paginación) se maneja con Cubit. El estado efímero de la interfaz (posición de scroll, foco, hover, animaciones) queda local en los widgets.
-- **Inyección:** `main` abre la caché local (`PokemonCache.open`), crea el cliente HTTP y el repositorio, y lo expone con `RepositoryProvider`. Los Cubits reciben el repositorio por constructor.
-- **Estado de la red:** saber si el dispositivo tiene alguna red usa un plugin de Flutter (`connectivity_plus`), así que no vive en los paquetes. Un servicio chico de `lib/app/` lo envuelve; `main` lo crea y los Cubits lo reciben por constructor. Solo se consulta después de una falla sin respuesta, para elegir el mensaje (F3).
-- **Persistencia por plataforma:** lo único que cambia entre plataformas es dónde se guarda la base: un archivo en mobile e IndexedDB en Web. `main` pasa cómo obtener el directorio (`path_provider`), sin distinguir plataformas; `pokemon_cache` elige el almacenamiento de cada plataforma, abre la base y aplica la versión de esquema (D25).
-- Los paquetes de datos y repositorio no dependen de Flutter. Eso no garantiza que funcionen en Web: se verifica corriendo la app en Chrome (sección 7).
+- There are no layers that only delegate: no use cases and no interfaces with a single implementation.
+- **State (R7):** feature state (data, loading, errors, pagination) is handled with Cubit. Ephemeral UI state (scroll position, focus, hover, animations) stays local in the widgets.
+- **Injection:** `main` opens the local cache (`PokemonCache.open`), creates the HTTP client and the repository, and exposes it with `RepositoryProvider`. The Cubits receive the repository through the constructor.
+- **Network status:** knowing whether the device has any network uses a Flutter plugin (`connectivity_plus`), so it does not live in the packages. A small service in `lib/app/` wraps it; `main` creates it and the Cubits receive it through the constructor. It is only queried after a failure with no response, to choose the message (F3).
+- **Persistence by platform:** the only thing that changes between platforms is where the database is stored: a file on mobile and IndexedDB on Web. `main` passes how to get the directory (`path_provider`), without distinguishing platforms; `pokemon_cache` chooses the storage for each platform, opens the database and applies the schema version (D25).
+- The data and repository packages do not depend on Flutter. That does not guarantee they work on Web: it is verified by running the app in Chrome (section 7).
 
-## 4. Alcance obligatorio
+## 4. Mandatory scope
 
-Cada criterio se verifica con un test automático o con un paso de QA manual de la sección 7.
+Each criterion is verified with an automated test or with a manual QA step from section 7.
 
-### F1 — Listado (R1, R2, R3, R4, R11, R13)
+### F1 — List (R1, R2, R3, R4, R11, R13)
 
-**Contenido**
+**Content**
 
-- Grilla de cards con sprite, número (`#025`, mínimo 3 dígitos) y nombre capitalizado.
-- Los datos salen de `GET /pokemon?limit=40&offset=n`.
-- El id se extrae de la `url` de cada ítem y con él se arma la URL del sprite: no hay requests adicionales al endpoint de detalle. Cada sprite se descarga como imagen cuando su card entra en pantalla.
+- Grid of cards with sprite, number (`#025`, at least 3 digits) and capitalized name.
+- The data comes from `GET /pokemon?limit=40&offset=n`.
+- The id is extracted from the `url` of each item and used to build the sprite URL: there are no additional requests to the detail endpoint. Each sprite is downloaded as an image when its card enters the screen.
 
-**Estados**
+**States**
 
-- Cargando la primera página: skeletons.
-- Error sin datos que mostrar: mensaje y "Retry". El mensaje distingue "sin red", "no se pudo conectar" y "el servidor respondió con error" (ver F3).
-- Vacío: "No Pokémon found", con un texto que no depende del gesto ("Refresh to check again.").
-- Error al cargar una página siguiente: los ítems cargados se conservan y aparece un reintento al pie.
+- Loading the first page: skeletons.
+- Error with no data to show: message and "Retry". The message distinguishes "no network", "could not connect" and "the server responded with an error" (see F3).
+- Empty: "No Pokémon found", with a text that does not depend on the gesture ("Refresh to check again.").
+- Error loading a next page: the loaded items are kept and a retry appears at the bottom.
 
-**Paginación y concurrencia**
+**Pagination and concurrency**
 
-- Al acercarse al final se pide la página siguiente. Nunca hay dos pedidos de página a la vez.
-- El offset avanza solo después de una carga exitosa. Reintentar usa el mismo offset.
-- No aparecen ítems duplicados.
-- El final del listado se determina únicamente por la respuesta del servidor (`next == null`). Que una página no esté guardada nunca se interpreta como final: sin red, esa página termina en el reintento al pie.
-- Refrescar (pull-to-refresh en mobile, botón en Web, también en el navegador de un teléfono) vuelve a pedir la primera página a la red:
-  - mientras dura, el listado visible se mantiene, con un indicador de progreso;
-  - si sale bien, el listado se reemplaza por esa primera página;
-  - si falla, el listado visible se conserva y aparece un aviso no bloqueante;
-  - las cargas que estaban en curso quedan invalidadas: sus respuestas no modifican el listado;
-  - los pedidos de "cargar más" durante un refresh se ignoran, no se encolan.
+- When the user gets near the end, the next page is requested. There are never two page requests at the same time.
+- The offset advances only after a successful load. Retrying uses the same offset.
+- No duplicate items appear.
+- The end of the list is determined only by the server response (`next == null`). A page not being saved is never interpreted as the end: with no network, that page ends in the retry at the bottom.
+- Refresh (pull-to-refresh on mobile, button on Web, also in a phone's browser) requests the first page from the network again:
+  - while it lasts, the visible list is kept, with a progress indicator;
+  - if it succeeds, the list is replaced by that first page;
+  - if it fails, the visible list is kept and a non-blocking notice appears;
+  - loads that were in progress are invalidated: their responses do not modify the list;
+  - "load more" requests during a refresh are ignored, not queued.
 
-### F2 — Detalle y navegación (R5, R12)
+### F2 — Detail and navigation (R5, R12)
 
-**Contenido**
+**Content**
 
-- Los datos salen de `GET /pokemon/{id}/`: artwork, número, nombre, tipos, altura (m), peso (kg), los 6 stats base con su total y las habilidades, marcando la oculta.
+- The data comes from `GET /pokemon/{id}/`: artwork, number, name, types, height (m), weight (kg), the 6 base stats with their total and the abilities, marking the hidden one.
 
-**Estados**
+**States**
 
-- Cargando, error con "Retry" (con la misma distinción de mensajes que el listado) y artwork faltante (placeholder).
-- Pokémon inexistente (la API responde 404): pantalla "not found" con un enlace al listado, sin "Retry". Vale también si había un detalle guardado (ver F3).
+- Loading, error with "Retry" (with the same message distinction as the list) and missing artwork (placeholder).
+- Nonexistent Pokémon (the API responds 404): "not found" screen with a link to the list, no "Retry". This also applies if a saved detail existed (see F3).
 
-**Navegación**
+**Navigation**
 
-- Dos rutas declaradas con `go_router`: `/` (listado) y, como ruta hija, `/pokemon/:id` (detalle). Al ser hija, el listado queda en la pila debajo del detalle y no se desmonta.
-- La URL del navegador refleja la pantalla visible.
-- Atrás y adelante del navegador recorren listado y detalle.
-- Abrir o recargar la URL de un detalle funciona sin haber pasado por el listado.
-- Un parámetro que no es un entero positivo (`/pokemon/abc`, `/pokemon/0`) y cualquier ruta desconocida muestran "not found" con un enlace al listado.
-- El botón de volver de la app siempre lleva al listado, también cuando se entró directo al detalle.
-- Al volver del detalle durante la sesión, el listado conserva sus ítems y su posición de scroll, tanto con el botón de la app como con atrás del navegador. Los ítems los conserva el Cubit del listado, que vive por encima del router; el scroll, la pantalla que sigue montada. No se conserva después de recargar la página o reiniciar la app.
+- Two routes declared with `go_router`: `/` (list) and, as a child route, `/pokemon/:id` (detail). Being a child, the list stays in the stack below the detail and is not unmounted.
+- The browser URL reflects the visible screen.
+- Browser back and forward move through list and detail.
+- Opening or reloading a detail URL works without having gone through the list.
+- A parameter that is not a positive integer (`/pokemon/abc`, `/pokemon/0`) and any unknown route show "not found" with a link to the list.
+- The app's back button always leads to the list, also when the detail was entered directly.
+- When returning from the detail during the session, the list keeps its items and its scroll position, both with the app's button and with browser back. The items are kept by the list Cubit, which lives above the router; the scroll, by the screen that stays mounted. It is not kept after reloading the page or restarting the app.
 
-### F3 — Offline y caché (R6)
+### F3 — Offline and cache (R6)
 
-Son tres capacidades distintas, con garantías distintas por plataforma:
+These are three different capabilities, with different guarantees per platform:
 
-| Capacidad | iOS y Android | Web |
+| Capability | iOS and Android | Web |
 |---|---|---|
-| **1. Datos** ya visitados disponibles sin red | Sí | Sí |
-| **2. Imágenes** ya vistas disponibles sin red | Sí, dentro de los límites de abajo | Sí en Chrome, dentro de los límites de abajo |
-| **3. Abrir la app** sin red | Sí | Sí en Chrome, después de una visita con red |
+| **1. Data** already visited available without network | Yes | Yes |
+| **2. Images** already seen available without network | Yes, within the limits below | Yes in Chrome, within the limits below |
+| **3. Opening the app** without network | Yes | Yes in Chrome, after a visit with network |
 
-**Alcance en Web:** un service worker propio (`web/pokedex_sw.js`, D38) guarda la aplicación, el motor de dibujo de Flutter y las imágenes ya vistas. Después de una visita con red, la app se puede abrir o recargar sin red, también entrando directo a la URL de un detalle visitado. Límites:
+**Scope on Web:** a custom service worker (`web/pokedex_sw.js`, D38) stores the application, the Flutter rendering engine and the images already seen. After a visit with network, the app can be opened or reloaded without network, also by going directly to the URL of a visited detail. Limits:
 
-- Hace falta una primera visita con red, en un contexto seguro (HTTPS o `localhost`) y en un navegador con service workers.
-- Es almacenamiento del navegador: puede vaciarlo si necesita espacio, y el usuario al borrar los datos del sitio. No se pide almacenamiento persistente.
-- Está verificado en Chrome de escritorio. Safari, Firefox y un teléfono real no se verificaron (sección 9).
-- Los pedidos a `pokeapi.co` no pasan por la caché del service worker: los datos siguen a cargo del repositorio.
+- A first visit with network is needed, in a secure context (HTTPS or `localhost`) and in a browser with service workers.
+- It is browser storage: the browser can clear it if it needs space, and the user can clear it by deleting the site data. Persistent storage is not requested.
+- It is verified in desktop Chrome. Safari, Firefox and a real phone were not verified (section 9).
+- Requests to `pokeapi.co` do not go through the service worker cache: the data remains the repository's responsibility.
 
-**Datos**
+**Data**
 
-- Se guardan las páginas del listado y los detalles ya visitados, con `sembast`: un archivo en mobile e IndexedDB en Web.
-- Página: clave = offset (el tamaño de página es fijo, 40). Guarda la lista de `{id, nombre}`, si hay más páginas y la fecha de obtención.
-- Detalle: clave = id. Guarda los campos que se muestran y la fecha de obtención.
-- La base tiene un número de versión de esquema.
+- The list pages and the visited details are saved, with `sembast`: a file on mobile and IndexedDB on Web.
+- Page: key = offset (the page size is fixed, 40). It stores the list of `{id, name}`, whether there are more pages and the fetch date.
+- Detail: key = id. It stores the fields that are shown and the fetch date.
+- The database has a schema version number.
 
-**Imágenes**
+**Images**
 
-- Mobile: `cached_network_image` guarda cada imagen descargada como archivo en el directorio de caché de la app, con tope de 2.000 archivos y 30 días. El sistema operativo puede vaciar ese directorio si necesita espacio.
-- Web: el service worker guarda cada sprite y artwork descargado, con tope de 2.000 imágenes; al superarlo borra las más viejas. Solo guarda respuestas completas y válidas. Una imagen nunca vista muestra el placeholder sin red.
+- Mobile: `cached_network_image` stores each downloaded image as a file in the app's cache directory, capped at 2,000 files and 30 days. The operating system can clear that directory if it needs space.
+- Web: the service worker stores each downloaded sprite and artwork, capped at 2,000 images; when the cap is exceeded it deletes the oldest. It only stores complete and valid responses. An image never seen shows the placeholder without network.
 
-**Política: cache-first con TTL de 24 h**
+**Policy: cache-first with a 24 h TTL**
 
-| Situación | Qué pasa | Qué ve el usuario |
+| Situation | What happens | What the user sees |
 |---|---|---|
-| Dato guardado y vigente | No se usa la red | El dato |
-| Dato guardado y vencido | Se intenta la red con timeout de 10 s | El estado de carga; después el dato nuevo o, si falló, el guardado con el aviso "Showing saved data — couldn't update" |
-| Sin dato guardado | Red | Carga; después el dato o el estado de error |
-| Refresh | Fuerza la red para la primera página | Lo descrito en F1 |
+| Saved and fresh data | The network is not used | The data |
+| Saved and stale data | The network is tried with a 10 s timeout | The loading state; then the new data or, if it failed, the saved data with the notice "Showing saved data — couldn't update" |
+| No saved data | Network | Loading; then the data or the error state |
+| Refresh | Forces the network for the first page | What is described in F1 |
 
-Reglas:
+Rules:
 
-- Solo una respuesta remota **válida** (HTTP 200 con la forma esperada) reemplaza la entrada guardada. Una falla de red o de validación conserva el último dato válido.
-- Si falla la escritura en la caché, la respuesta remota válida se muestra igual.
-- **Un 404 tiene precedencia sobre el dato guardado.** Si al actualizar un detalle vencido el servidor responde 404, se muestra "not found" y la entrada guardada se elimina. Ante cualquier otra falla, el dato guardado se usa como respaldo: fallas de transporte, errores HTTP (5xx y también otros 4xx, como un 429 por exceso de pedidos) y respuestas inválidas.
-- **Entre pedidos simultáneos del mismo dato no se garantiza el orden de escritura.** Puede quedar guardada la respuesta del pedido que terminó último, aunque haya empezado antes. La pantalla de ese momento no se ve afectada, porque muestra lo que devuelve su pedido y no lo guardado; una visita posterior puede leer la entrada que quedó. En el detalle, eso incluye que un 404 no deje borrada la entrada si otro pedido del mismo detalle responde 200 después, o que un 404 tardío borre un detalle recién guardado. Es una limitación aceptada (D36).
-- **La app dice "offline" solo cuando el sistema lo informa.** Si un pedido falla sin respuesta, se consulta el estado de la red del dispositivo (`connectivity_plus`; en Web, `navigator.onLine`). Una falla sin respuesta con red disponible no prueba falta de conexión: puede estar caído el servidor o haber un portal cautivo. Cuatro casos:
-  - sin respuesta y el sistema informa que no hay ninguna red (modo avión, WiFi y datos apagados): los estados "offline" del diseño ("No signal in the tall grass" en el listado, "Not in your saved Pokédex" en el detalle);
-  - sin respuesta con red disponible (error de conexión o timeout): "Can't reach the server", con "Check your connection and try again.";
-  - el servidor respondió con error o con datos inválidos: los títulos del diseño ("Our Pokédex took a tumble" en el listado, "This one got away" en el detalle);
-  - 404 en el detalle: "not found".
-- El aviso sobre datos guardados dice "Offline — showing saved data" si el sistema informa que no hay red, y "Showing saved data — couldn't update" en cualquier otro caso.
-- El estado de la red no se usa para decidir si se intenta un pedido: solo para elegir el mensaje después de una falla. Se implementó en la entrega 3; la rama `feat/design-v2-states` concentró la regla en un único clasificador compartido por el listado y el detalle (D27).
-- Un cambio **incompatible** de esquema (por ejemplo, cambiar el tamaño de página) sube la versión y borra la caché al iniciar. Eso elimina todo lo disponible sin conexión hasta volver a visitarlo. Agregar un campo opcional con valor por defecto es compatible y no borra nada.
-- El refresh actualiza la primera página; las siguientes siguen la política normal y pueden venir de la caché si están vigentes.
+- Only a **valid** remote response (HTTP 200 with the expected shape) replaces the saved entry. A network or validation failure keeps the last valid data.
+- If writing to the cache fails, the valid remote response is shown anyway.
+- **A 404 takes precedence over saved data.** If, when updating a stale detail, the server responds 404, "not found" is shown and the saved entry is deleted. On any other failure, the saved data is used as a fallback: transport failures, HTTP errors (5xx and also other 4xx, such as a 429 for too many requests) and invalid responses.
+- **Between simultaneous requests for the same data, the write order is not guaranteed.** The response of the request that finished last may end up saved, even if it started earlier. The screen at that moment is not affected, because it shows what its request returns and not what is saved; a later visit may read the entry that remained. In the detail, this includes that a 404 may not leave the entry deleted if another request for the same detail responds 200 afterwards, or that a late 404 may delete a freshly saved detail. It is an accepted limitation (D36).
+- **The app says "offline" only when the system reports it.** If a request fails with no response, the device's network status is queried (`connectivity_plus`; on Web, `navigator.onLine`). A failure with no response while a network is available does not prove a lack of connection: the server may be down or there may be a captive portal. Four cases:
+  - no response and the system reports there is no network at all (airplane mode, WiFi and data off): the design's "offline" states ("No signal in the tall grass" in the list, "Not in your saved Pokédex" in the detail);
+  - no response with a network available (connection error or timeout): "Can't reach the server", with "Check your connection and try again.";
+  - the server responded with an error or with invalid data: the design's titles ("Our Pokédex took a tumble" in the list, "This one got away" in the detail);
+  - 404 in the detail: "not found".
+- The saved data notice says "Offline — showing saved data" if the system reports there is no network, and "Showing saved data — couldn't update" in any other case.
+- The network status is not used to decide whether to attempt a request: only to choose the message after a failure. It was implemented in delivery 3; the `feat/design-v2-states` branch concentrated the rule in a single classifier shared by the list and the detail (D27).
+- An **incompatible** schema change (for example, changing the page size) raises the version and clears the cache at startup. That removes everything available without connection until it is visited again. Adding an optional field with a default value is compatible and does not delete anything.
+- Refresh updates the first page; the following ones follow the normal policy and may come from the cache if they are fresh.
 
-### F4 — Responsive, Web y landscape (R8, R9, R10)
+### F4 — Responsive, Web and landscape (R8, R9, R10)
 
-Los layouts dependen del **ancho disponible**. La orientación no se consulta: un teléfono en horizontal recibe el layout que corresponde a su ancho.
+The layouts depend on the **available width**. Orientation is not queried: a phone in landscape gets the layout that corresponds to its width.
 
-**Listado**
+**List**
 
-| Ancho | Columnas | Con texto escalado a más de 1,5 |
+| Width | Columns | With text scaled above 1.5 |
 |---|---|---|
-| Menos de 600 dp | 2 | 1 |
-| 600 a 839 dp | 4 | 2 |
-| 840 a 1199 dp | 5 | 3 |
-| 1200 dp o más | 6, con el contenido limitado a 1280 dp | 3 |
+| Less than 600 dp | 2 | 1 |
+| 600 to 839 dp | 4 | 2 |
+| 840 to 1199 dp | 5 | 3 |
+| 1200 dp or more | 6, with the content limited to 1280 dp | 3 |
 
-**Detalle**
+**Detail**
 
-| Ancho | Layout |
+| Width | Layout |
 |---|---|
-| Menos de 600 dp | Apilado: hero arriba, contenido debajo, todo en un solo scroll |
-| 600 dp o más | Lado a lado: hero a la izquierda, contenido con scroll a la derecha |
-| 840 dp o más | Lado a lado, centrado y limitado a 1120 dp |
+| Less than 600 dp | Stacked: hero on top, content below, all in a single scroll |
+| 600 dp or more | Side by side: hero on the left, scrollable content on the right |
+| 840 dp or more | Side by side, centered and limited to 1120 dp |
 
-Un teléfono típico en horizontal supera los 600 dp y por eso recibe el layout lado a lado. Uno más angosto recibe el apilado, que sigue siendo utilizable porque todo scrollea.
+A typical phone in landscape exceeds 600 dp and therefore gets the side-by-side layout. A narrower one gets the stacked layout, which remains usable because everything scrolls.
 
-**Criterios**
+**Criteria**
 
-- Rotar o redimensionar no pierde el estado ni la posición de scroll.
-- La app no bloquea la orientación.
-- Nada queda cortado ni tapado por el notch o las barras del sistema.
-- En Web con mouse y teclado: hover en las cards, scrollbar visible, y todo se puede usar con teclado (Tab recorre cards y botones, Enter o Espacio activan, el foco siempre se ve).
+- Rotating or resizing does not lose the state or the scroll position.
+- The app does not lock the orientation.
+- Nothing is cut off or covered by the notch or the system bars.
+- On Web with mouse and keyboard: hover on the cards, visible scrollbar, and everything can be used with the keyboard (Tab moves through cards and buttons, Enter or Space activate, the focus is always visible).
 
 **Mobile web**
 
-Es la app Web abierta en el navegador de un teléfono. Se soporta y se verifica en Chrome de Android; Safari de iOS no se verifica (sección 9).
+This is the Web app opened in a phone's browser. It is supported and verified in Chrome on Android; Safari on iOS is not verified (section 9).
 
-- Recibe el layout que corresponde a su ancho, igual que la app nativa: no hay una rama de código propia para mobile web.
-- Refrescar es con el botón junto al título, no con pull-to-refresh (diseño: `V2_List_Web`).
-- Con pantalla táctil no hay hover; la card muestra el estado de presión.
-- Nada queda tapado por las barras del navegador al aparecer o esconderse durante el scroll.
-- Los objetivos táctiles de 48 × 48 dp (F6) valen también acá.
+- It gets the layout that corresponds to its width, the same as the native app: there is no separate code branch for mobile web.
+- Refresh is with the button next to the title, not with pull-to-refresh (design: `V2_List_Web`).
+- With a touch screen there is no hover; the card shows the pressed state.
+- Nothing is covered by the browser bars when they appear or hide during scroll.
+- The 48 × 48 dp touch targets (F6) apply here too.
 
-### F5 — Sistema de diseño
+### F5 — Design system
 
-Lo visual que no es propio de una pantalla vive en `lib/design_system/` y se reutiliza.
+Visual elements that are not specific to a screen live in `lib/design_system/` and are reused.
 
-- **Tokens**, tomados de [`design/tokens.json`](../design/tokens.json): colores (incluidos los 6 tintes del listado y los 18 colores de tipo), tipografías y escala de texto, espaciados, radios, duraciones de animación y breakpoints.
-- **Tema:** un único `ThemeData` armado con esos tokens. Los widgets leen colores y estilos de texto del tema.
-- **Textos:** los textos fijos de la interfaz están en `lib/l10n/arb/app_en.arb`. Los Cubits emiten estados, no textos.
-- **Componentes reutilizables**, creados cuando una pantalla los necesita por primera vez: skeleton, card presionable (presión, hover, foco), vista de estado (ícono, título, texto, botón), aviso de datos guardados, grilla responsive, pill de tipo y botón principal.
+- **Tokens**, taken from [`design/tokens.json`](../design/tokens.json): colors (including the 6 list tints and the 18 type colors), typefaces and text scale, spacing, radii, animation durations and breakpoints.
+- **Theme:** a single `ThemeData` built with those tokens. The widgets read colors and text styles from the theme.
+- **Texts:** the fixed UI texts are in `lib/l10n/arb/app_en.arb`. The Cubits emit states, not texts.
+- **Reusable components**, created when a screen first needs them: skeleton, pressable card (press, hover, focus), state view (icon, title, text, button), saved data notice, responsive grid, type pill and primary button.
 
-Qué va en cada lugar:
+What goes where:
 
-| Tipo de valor | Dónde vive |
+| Type of value | Where it lives |
 |---|---|
-| Constantes visuales compartidas (color, tipografía, espaciado, radio, duración) | Tokens |
-| Medidas propias de un layout (alto del hero, proporción de la card) | Constante con nombre en el archivo del widget |
-| Datos remotos (nombres de Pokémon, tipos, habilidades) | Se muestran con formato; no van al archivo de textos |
-| Código generado (localizaciones) | Fuera de estas reglas |
+| Shared visual constants (color, typography, spacing, radius, duration) | Tokens |
+| Measurements specific to a layout (hero height, card ratio) | Named constant in the widget file |
+| Remote data (Pokémon names, types, abilities) | Shown with formatting; they do not go in the texts file |
+| Generated code (localizations) | Outside these rules |
 
-La regla se cuida en la revisión de cada PR. El chequeo automático es opcional (P8).
+The rule is enforced in the review of each PR. The automatic check is optional (P8).
 
-### F6 — Accesibilidad y rendimiento
+### F6 — Accessibility and performance
 
-Son verificaciones concretas. No se afirma conformidad completa con WCAG AA.
+These are concrete checks. Full WCAG AA conformance is not claimed.
 
-- Cada card se anuncia con nombre y número; las imágenes decorativas y las marcas de agua quedan fuera del lector de pantalla.
-- Los botones de solo ícono tienen nombre accesible.
-- Los objetivos táctiles miden al menos 48 × 48 dp.
-- Con el texto del sistema al 200 %, listado y detalle no cortan ni superponen texto.
-- Los pares de color de texto usan los valores de `tokens.json`, que declara su contraste. Se comprueban tres pares con una herramienta externa: texto principal, texto secundario y texto sobre una pill de tipo.
-- Con "reducir movimiento" activo no corre ninguna animación propia de la app (sección 5): el cambio es instantáneo.
-- Las listas construyen solo los ítems visibles. No se usa blur ni sombras grandes.
-- **Imágenes en mobile:** se decodifican al tamaño en que se muestran.
-- **Imágenes en Web:** ese ajuste de decodificación no aplica. La mitigación es el origen: el listado usa el sprite de 96 px, y el artwork grande se pide solo en el detalle.
+- Each card is announced with name and number; decorative images and watermarks are left out of the screen reader.
+- Icon-only buttons have an accessible name.
+- Touch targets measure at least 48 × 48 dp.
+- With the system text at 200%, the list and the detail do not cut off or overlap text.
+- The text color pairs use the values from `tokens.json`, which declares their contrast. Three pairs are checked with an external tool: primary text, secondary text and text on a type pill.
+- With "reduce motion" active, no animation of the app's own runs (section 5): the change is instant.
+- The lists build only the visible items. No blur or large shadows are used.
+- **Images on mobile:** they are decoded at the size they are shown.
+- **Images on Web:** that decoding adjustment does not apply. The mitigation is the source: the list uses the 96 px sprite, and the large artwork is requested only in the detail.
 
-## 5. Animaciones y pulido opcional
+## 5. Animations and optional polish
 
-### F7 — Animaciones (obligatorio)
+### F7 — Animations (mandatory)
 
-Las animaciones del diseño ([`V2_Motion`](../design/source/V2_Motion.dc.html) y `tokens.json → motion`) son parte del alcance obligatorio (D13). Se hacen en la entrega 5, en dos PRs (ver la sección 6, Trabajo en paralelo), antes del README y el QA.
+The design's animations ([`V2_Motion`](../design/source/V2_Motion.dc.html) and `tokens.json → motion`) are part of the mandatory scope (D13). They are done in delivery 5, in two PRs (see section 6, Parallel work), before the README and the QA.
 
-| # | Animación | Estimación |
+| # | Animation | Estimate |
 |---|---|---|
-| A1 | El Pokémon sale de la Pokébola al abrir el detalle. La Pokébola espera en el lugar del artwork mientras carga. Cuando el artwork está listo, se abre en dos mitades, sale una ráfaga de luz (destello y orbes), el Pokémon aparece creciendo como silueta blanca que toma sus colores, y un anillo y unos destellos de estrella cierran la animación. Reemplaza a la transición `Hero` del sprite (D32) | 20 min |
-| A2 | Shimmer en los skeletons, con un solo controlador compartido | 15 min |
-| A3 | Presión y hover animados en las cards (escala y elevación) | 15 min |
-| A4 | Header "Pokédex" grande que colapsa al hacer scroll | 20 min |
-| A5 | Barras de stats que se llenan al entrar al detalle | 20 min |
+| A1 | The Pokémon comes out of the Poké Ball when opening the detail. The Poké Ball waits in the place of the artwork while it loads. When the artwork is ready, it opens into two halves, a burst of light comes out (flash and orbs), the Pokémon appears growing as a white silhouette that takes on its colors, and a ring and some star sparkles close the animation. It replaces the sprite's `Hero` transition (D32) | 20 min |
+| A2 | Shimmer on the skeletons, with a single shared controller | 15 min |
+| A3 | Animated press and hover on the cards (scale and elevation) | 15 min |
+| A4 | Large "Pokédex" header that collapses on scroll | 20 min |
+| A5 | Stat bars that fill when entering the detail | 20 min |
 
-Los estados básicos de presión, hover y foco (cambio de color, borde y anillo) no dependen de esta sección: están en F4 y F5.
+The basic press, hover and focus states (color change, border and ring) do not depend on this section: they are in F4 and F5.
 
-### Pulido opcional
+### Optional polish
 
-Nada de esta subsección es condición de terminado. Se hace con el tiempo disponible, reservando antes el tiempo del README y del QA. Lo que no se llegue a hacer va a "Pendientes" del README.
+Nothing in this subsection is a condition for being done. It is done with the available time, reserving first the time for the README and the QA. Whatever is not reached goes to "Pending" in the README.
 
-| # | Pulido | Estimación |
+| # | Polish | Estimate |
 |---|---|---|
-| P3 | CI en GitHub Actions: formato, análisis y tests de la app y de cada paquete | 15 min |
-| P4 | Offline completo en Web: service worker que guarde la aplicación y las imágenes, para poder reabrirla sin red. **Hecho** en `feat/web-offline` (F3, D6, D38; nota `docs/features/08-web-offline.md`) | 1 a 2 h, con riesgo |
-| P8 | Test que falla si aparece un color literal en una pantalla, acotado a colores para evitar falsos positivos | 20 min |
+| P3 | CI in GitHub Actions: format, analysis and tests of the app and each package | 15 min |
+| P4 | Full offline on Web: a service worker that stores the application and the images, so it can be reopened without network. **Done** in `feat/web-offline` (F3, D6, D38; note `docs/features/08-web-offline.md`) | 1 to 2 h, with risk |
+| P8 | Test that fails if a literal color appears in a screen, limited to colors to avoid false positives | 20 min |
 
-Criterios para toda animación:
+Criteria for every animation:
 
-- Solo se animan posición, escala y opacidad.
-- Las duraciones y curvas salen de los tokens.
-- Con "reducir movimiento" activo no corre: el cambio es instantáneo.
-- No bloquea la interacción ni retrasa mostrar un dato ya disponible.
+- Only position, scale and opacity are animated.
+- Durations and curves come from the tokens.
+- With "reduce motion" active it does not run: the change is instant.
+- It does not block interaction or delay showing data that is already available.
 
-## 6. Entregas y tiempo
+## 6. Deliveries and time
 
-Una rama y un PR por entrega. Cada entrega deja una nota breve en `docs/features/` (qué se hizo, cómo se verificó, qué quedó afuera); la carpeta se crea con la primera.
+One branch and one PR per delivery. Each delivery leaves a short note in `docs/features/` (what was done, how it was verified, what was left out); the folder is created with the first one.
 
-| # | Rama | Qué entrega | Estimación |
+| # | Branch | What it delivers | Estimate |
 |---|---|---|---|
-| 0 | `chore/project-setup` | Proyecto, los tres paquetes, tokens, tema, fuentes, archivo de textos y un comando único de verificación | 1 h |
-| 1 | `feat/pokedex-list` | F1 | 1,75 h |
-| 2 | `feat/pokemon-detail` | F2 | 1,25 h |
-| 3 | `feat/offline-cache` | F3 | 1,5 h |
-| 4 | `feat/responsive-web` | F4 (incluida mobile web) y F6 | 1,5 h |
-| 5 | `feat/motion` (A2 a A5) y `feat/motion-hero` (A1) | F7 (animaciones) y, con el tiempo disponible, el pulido opcional | 1,5 h, más el pulido |
-| 6 | `docs/readme-and-qa` | README y QA manual de la sección 7 | 1,25 h |
-| | | **Obligatorio** (entregas 0 a 6, sin el pulido opcional) | **9,75 h** |
+| 0 | `chore/project-setup` | Project, the three packages, tokens, theme, fonts, texts file and a single verification command | 1 h |
+| 1 | `feat/pokedex-list` | F1 | 1.75 h |
+| 2 | `feat/pokemon-detail` | F2 | 1.25 h |
+| 3 | `feat/offline-cache` | F3 | 1.5 h |
+| 4 | `feat/responsive-web` | F4 (including mobile web) and F6 | 1.5 h |
+| 5 | `feat/motion` (A2 to A5) and `feat/motion-hero` (A1) | F7 (animations) and, with the available time, the optional polish | 1.5 h, plus the polish |
+| 6 | `docs/readme-and-qa` | README and manual QA from section 7 | 1.25 h |
+| | | **Mandatory** (deliveries 0 to 6, without the optional polish) | **9.75 h** |
 
-**Entrega intermedia `feat/design-v2-states`** (pedida por Martín el 30/11/2026, entre las entregas 3 y 4): incorpora la actualización v2 del diseño (`design/CHANGELOG.md`): un único clasificador de fallas, estados, pie, aviso de datos guardados y aviso de refresh fallido con el ícono y el color de cada caso, botón de refresh en Web, card con alto mínimo y transiciones de página sin animación con "reducir movimiento". No cambia el alcance: ajusta lo hecho en la entrega 3 al diseño nuevo y prepara la 5 (duraciones centralizadas). Las ubicaciones del aviso en landscape y escritorio llegan con los layouts de la entrega 4.
+**Intermediate delivery `feat/design-v2-states`** (requested by Martín on 2026-11-30, between deliveries 3 and 4): it incorporates the v2 design update (`design/CHANGELOG.md`): a single failure classifier, states, footer, saved data notice and failed refresh notice with the icon and color of each case, refresh button on Web, card with a minimum height and page transitions without animation with "reduce motion". It does not change the scope: it adjusts what was done in delivery 3 to the new design and prepares delivery 5 (centralized durations). The notice locations in landscape and desktop arrive with the layouts of delivery 4.
 
-**Timebox:** se respeta el máximo de un día de desarrollo efectivo indicado por el challenge. Las estimaciones son orientativas y no establecen un límite adicional de horas. Se registra el tiempo real dedicado. Se priorizan los requisitos funcionales, las pruebas y la documentación; el pulido visual se realiza con el tiempo disponible.
+**Timebox:** the maximum of one day of effective development set by the challenge is respected. The estimates are indicative and do not set an additional hour limit. The real time spent is recorded. Functional requirements, tests and documentation are prioritized; visual polish is done with the available time.
 
-**Orden:** las entregas 0 a 4 cubren todo lo que exige el enunciado y se verifican antes de cerrar las animaciones: A1 espera el merge de la 4 (ver Trabajo en paralelo). La entrega 6 (README y QA) tiene su tiempo reservado: ni las animaciones ni el pulido lo consumen.
+**Order:** deliveries 0 to 4 cover everything the brief requires and are verified before closing the animations: A1 waits for the merge of 4 (see Parallel work). Delivery 6 (README and QA) has its time reserved: neither the animations nor the polish consume it.
 
-**Trabajo en paralelo:** las entregas dependen una de otra y cada una espera la revisión de Martín, así que van en secuencia. Hay dos excepciones. La primera es el paquete de caché (entrega 3), que no toca la interfaz y pudo avanzar mientras se revisaba la entrega 2. La segunda es la entrega 5, que se divide en dos PRs (decisión de Martín, 30/11/2026). `feat/motion` lleva A2 a A5 y avanza en paralelo con la entrega 4, porque no cambia el layout del detalle ni el de la card: A3 y A5 animan escala, opacidad y relleno dentro de los componentes existentes. `feat/motion-hero` lleva A1, sale de `main` después del merge de la 4 y es lo último de la entrega, porque A1 tiene que funcionar en el layout apilado y en el lado a lado. El orden de merge entre la 4 y `feat/motion` es indistinto; la rama que entra segunda trae `main` y pasa `make check` antes del merge.
+**Parallel work:** the deliveries depend on one another and each one waits for Martín's review, so they go in sequence. There are two exceptions. The first is the cache package (delivery 3), which does not touch the interface and could advance while delivery 2 was being reviewed. The second is delivery 5, which is split into two PRs (Martín's decision, 2026-11-30). `feat/motion` carries A2 to A5 and advances in parallel with delivery 4, because it does not change the layout of the detail or of the card: A3 and A5 animate scale, opacity and fill inside the existing components. `feat/motion-hero` carries A1, branches from `main` after the merge of 4 and is the last part of the delivery, because A1 has to work in the stacked layout and in the side-by-side one. The merge order between 4 and `feat/motion` does not matter; the branch that goes in second brings in `main` and passes `make check` before the merge.
 
-**Registro de tiempo:** cada nota de `docs/features/` anota el esfuerzo real de su entrega, distinguiendo trabajo humano (dirección y revisión), ejecución automática del agente y esperas. El README publica esos datos junto con el tiempo de preparación (análisis, spec, diseño, configuración de IA), declarado por separado. No se afirma que Draftea excluya alguna de esas partes del día permitido.
+**Time log:** each note in `docs/features/` records the real effort of its delivery, distinguishing human work (direction and review), automatic agent execution and waiting. The README publishes that data together with the preparation time (analysis, spec, design, AI setup), declared separately. It is not claimed that Draftea excludes any of those parts from the allowed day.
 
-## 7. Plan de pruebas
+## 7. Test plan
 
-**Automáticas, por prioridad**
+**Automated, by priority**
 
-| # | Qué | Casos |
+| # | What | Cases |
 |---|---|---|
-| 1 | Repositorio | Dato vigente (no usa la red); vencido con red (reemplaza); vencido sin red (devuelve el guardado y lo señala); ausente con y sin red; respuesta inválida (conserva el dato anterior); falla de escritura (devuelve igual el dato remoto); 404 con un detalle guardado (lanza "no encontrado" y elimina la entrada); cambio de versión de esquema |
-| 2 | Cubit del listado | Primera carga; página siguiente; error y reintento con el mismo offset; final del listado; sin duplicados; refresh que invalida una carga en curso; "cargar más" ignorado durante un refresh; refresh fallido que conserva los ítems; falla sin respuesta con y sin red según el sistema |
-| 3 | Cubit del detalle | Éxito, error, not found, dato guardado tras una falla; falla sin respuesta con y sin red según el sistema (mensaje "offline" o "no se pudo conectar") |
-| 4 | Parsers | Fixtures locales tomados de respuestas reales: página normal, última página, detalle con uno y con dos tipos, campos opcionales nulos (sin artwork), respuesta con forma inválida, id extraído de la `url` (incluido un id mayor a 10000) |
-| 5 | Widgets | Listado en loading, error, empty y con datos; el botón "Retry" llama al Cubit; cantidad de columnas en cada ancho |
+| 1 | Repository | Fresh data (does not use the network); stale with network (replaces); stale without network (returns the saved data and flags it); absent with and without network; invalid response (keeps the previous data); write failure (still returns the remote data); 404 with a saved detail (throws "not found" and deletes the entry); schema version change |
+| 2 | List Cubit | First load; next page; error and retry with the same offset; end of the list; no duplicates; refresh that invalidates a load in progress; "load more" ignored during a refresh; failed refresh that keeps the items; failure with no response with and without network according to the system |
+| 3 | Detail Cubit | Success, error, not found, saved data after a failure; failure with no response with and without network according to the system ("offline" or "could not connect" message) |
+| 4 | Parsers | Local fixtures taken from real responses: normal page, last page, detail with one and with two types, null optional fields (no artwork), response with invalid shape, id extracted from the `url` (including an id greater than 10000) |
+| 5 | Widgets | List in loading, error, empty and with data; the "Retry" button calls the Cubit; number of columns at each width |
 
-**QA manual** (entrega 6; el resultado se anota en el README)
+**Manual QA** (delivery 6; the result is noted in the README)
 
-- **Mobile, persistencia** (Android e iOS): cargar dos páginas, recorrer todas sus cards y esperar a que se vean los sprites; abrir un detalle y esperar el artwork; cerrar el proceso; activar modo avión; reabrir. Se ven los 80 ítems con sus sprites y el detalle visitado con su artwork. Seguir scrolleando muestra el reintento al pie, no el final del listado. Un detalle no visitado muestra el estado "offline" ("Not in your saved Pokédex").
-- **Mobile, red sin respuesta:** con WiFi conectado a una red sin salida a Internet (o con `pokeapi.co` bloqueado), un detalle no visitado muestra "Can't reach the server", no el estado "offline".
-- **Web, datos persistidos:** cargar dos páginas y un detalle; recargar con red. El panel de red no muestra pedidos a `pokeapi.co/api` para esos datos.
-- **Web, offline con la app cargada:** cargar dos páginas y un detalle; activar "Offline" en DevTools sin recargar. Se puede ir y volver entre el listado y el detalle visitado; un detalle no visitado muestra el estado "offline".
-- **Web, abrir sin red** (build release, servidor estático): cargar dos páginas recorriendo sus cards y abrir un detalle; activar "Offline" en DevTools, apagar el servidor y recargar. La app arranca, el listado muestra los ítems guardados con sus sprites y el detalle visitado se abre con su artwork, también pegando su URL. Un detalle no visitado muestra el estado "offline". Con red de nuevo, se carga la versión del servidor. Ningún pedido a `pokeapi.co/api` figura como respondido por el service worker.
-- **Web, navegación:** scrollear el listado, abrir un detalle y volver con el botón de la app: mismo scroll. Repetir con atrás y adelante del navegador. Pegar la URL de un detalle en una pestaña nueva y usar el botón de volver; recargar en el detalle; `/#/pokemon/abc`; `/#/pokemon/99999`; ruta desconocida.
-- **Resize** de la ventana pasando por los cuatro anchos, con el listado scrolleado.
-- **Mobile web** (se verifica en la entrega 4): en Chrome de un teléfono Android, o en su defecto con la emulación de dispositivo táctil de DevTools, recorrer listado, refresh con el botón, detalle y volver, con el botón de la app y con el gesto o botón atrás del sistema. En horizontal, el layout del ancho correspondiente. Se anota si se usó un teléfono real o emulación.
-- **Landscape** en un teléfono: listado y detalle.
-- **Texto al 200 %** en listado y detalle.
-- **Lector de pantalla** (TalkBack o VoiceOver) recorriendo una card y el detalle.
-- **Teclado en Web:** abrir un detalle y volver sin usar el mouse.
-- **Reducir movimiento** activado en el sistema: listado y detalle sin animaciones.
+- **Mobile, persistence** (Android and iOS): load two pages, go through all their cards and wait for the sprites to show; open a detail and wait for the artwork; kill the process; turn on airplane mode; reopen. The 80 items show with their sprites and the visited detail with its artwork. Continuing to scroll shows the retry at the bottom, not the end of the list. An unvisited detail shows the "offline" state ("Not in your saved Pokédex").
+- **Mobile, network with no response:** with WiFi connected to a network with no Internet access (or with `pokeapi.co` blocked), an unvisited detail shows "Can't reach the server", not the "offline" state.
+- **Web, persisted data:** load two pages and a detail; reload with network. The network panel shows no requests to `pokeapi.co/api` for that data.
+- **Web, offline with the app loaded:** load two pages and a detail; turn on "Offline" in DevTools without reloading. It is possible to go back and forth between the list and the visited detail; an unvisited detail shows the "offline" state.
+- **Web, opening without network** (release build, static server): load two pages going through their cards and open a detail; turn on "Offline" in DevTools, stop the server and reload. The app starts, the list shows the saved items with their sprites and the visited detail opens with its artwork, also by pasting its URL. An unvisited detail shows the "offline" state. With network again, the server version is loaded. No request to `pokeapi.co/api` appears as answered by the service worker.
+- **Web, navigation:** scroll the list, open a detail and go back with the app's button: same scroll. Repeat with browser back and forward. Paste the URL of a detail in a new tab and use the back button; reload on the detail; `/#/pokemon/abc`; `/#/pokemon/99999`; unknown route.
+- **Resize** of the window going through the four widths, with the list scrolled.
+- **Mobile web** (verified in delivery 4): in Chrome on an Android phone, or failing that with DevTools touch device emulation, go through list, refresh with the button, detail and back, with the app's button and with the system back gesture or button. In landscape, the layout for the corresponding width. Note whether a real phone or emulation was used.
+- **Landscape** on a phone: list and detail.
+- **Text at 200%** in list and detail.
+- **Screen reader** (TalkBack or VoiceOver) going through a card and the detail.
+- **Keyboard on Web:** open a detail and go back without using the mouse.
+- **Reduce motion** turned on in the system: list and detail without animations.
 
 ## 8. README (R15, R16)
 
-El README está completo cuando tiene:
+The README is complete when it has:
 
-- [ ] Cómo correr en Android, iOS y Web, con la versión de Flutter.
-- [ ] **Arquitectura y escalabilidad:** las cuatro capas y por qué escalan, incluida Web.
-- [ ] **Trade-offs del timebox:** las decisiones de [decisiones.md](decisiones.md) que recortan alcance, con los tiempos reales.
-- [ ] **Estado y side-effects:** el flujo interfaz → Cubit → repositorio → clientes, y cómo se evita el acoplamiento.
-- [ ] **Offline y caché:** qué se guarda, claves, versión, TTL, cómo se resuelve dato guardado contra dato remoto, y las limitaciones de Web.
-- [ ] **Flutter Web:** responsive, navegación, rendimiento, interacción de escritorio, mobile web, limitaciones y cómo se mitigarían.
-- [ ] **Calidad:** tres decisiones de código limpio, cada una con un archivo del repo como ejemplo.
-- [ ] **Testing:** qué se testeó y por qué, y qué tests se agregarían primero.
-- [ ] **Git:** granularidad de commits, convención de mensajes, una rama y un PR por entrega.
-- [ ] **Pendientes:** la lista priorizada de la sección 9, con cómo se implementaría cada uno.
-- [ ] Supuestos, y cómo se usó IA.
+- [ ] How to run on Android, iOS and Web, with the Flutter version.
+- [ ] **Architecture and scalability:** the four layers and why they scale, including Web.
+- [ ] **Timebox trade-offs:** the decisions in [decisions.md](decisions.md) that cut scope, with the real times.
+- [ ] **State and side effects:** the flow interface → Cubit → repository → clients, and how coupling is avoided.
+- [ ] **Offline and cache:** what is saved, keys, version, TTL, how saved data is resolved against remote data, and the limitations on Web.
+- [ ] **Flutter Web:** responsive, navigation, performance, desktop interaction, mobile web, limitations and how they would be mitigated.
+- [ ] **Quality:** three clean code decisions, each with a file from the repo as an example.
+- [ ] **Testing:** what was tested and why, and which tests would be added first.
+- [ ] **Git:** commit granularity, message convention, one branch and one PR per delivery.
+- [ ] **Pending:** the prioritized list from section 9, with how each one would be implemented.
+- [ ] Assumptions, and how AI was used.
 
-## 9. Fuera de alcance
+## 9. Out of scope
 
-**Pendientes priorizados** (los que pide el README):
+**Prioritized pending items** (the ones the README asks for):
 
-1. Offline en Web, lo que falta del opcional P4 (ya hecho): verificarlo en Safari, Firefox y un teléfono real; pedir almacenamiento persistente (`navigator.storage.persist()`); y un aviso cuando hay una versión nueva del service worker.
-2. Tests de integración del flujo listado → detalle → sin conexión, y goldens de los estados.
-3. Mostrar el dato vencido de inmediato mientras se actualiza, en lugar del estado de carga.
-4. Búsqueda por nombre.
-5. Español en la interfaz y tema claro.
+1. Offline on Web, what is missing from the optional P4 (already done): verify it in Safari, Firefox and a real phone; request persistent storage (`navigator.storage.persist()`); and a notice when there is a new version of the service worker.
+2. Integration tests of the flow list → detail → no connection, and goldens of the states.
+3. Show the stale data immediately while it updates, instead of the loading state.
+4. Search by name.
+5. Spanish in the interface and a light theme.
 
-**Otras exclusiones:** verificación en Safari de iOS (mobile web se verifica solo en Chrome de Android) · favoritos · datos de especie y evoluciones · rutas con generación de código · revisión automática de PRs en GitHub Actions · dos detalles finos de animación del diseño (números que cuentan, rebote físico al soltar; el cross-fade del sprite al artwork dejó de aplicar con D32) · el pulido opcional que no llegue a hacerse · el fade de 150 ms del diseño con "reducir movimiento" (D22).
+**Other exclusions:** verification in Safari on iOS (mobile web is verified only in Chrome on Android) · favorites · species data and evolutions · routes with code generation · automatic PR review in GitHub Actions · two fine animation details from the design (counting numbers, physical bounce on release; the cross-fade from sprite to artwork no longer applied with D32) · the optional polish that does not get done · the design's 150 ms fade with "reduce motion" (D22).
 
-## 10. Supuestos
+## 10. Assumptions
 
-| # | Supuesto | Estado |
+| # | Assumption | Status |
 |---|---|---|
-| S1 | Se respeta el "máximo 1 día de desarrollo efectivo" del enunciado, que no precisa horas. Las estimaciones son orientativas y no fijan un límite propio; se registra el tiempo real | Confirmado |
-| S2 | El enunciado no dice qué actividades cuentan dentro del día. La preparación se declara por separado, sin afirmar que queda excluida | Confirmado |
-| S3 | El offline completo en Web (opcional P4) se hizo con un service worker propio. Queda garantizado en Chrome y después de una visita con red; los límites están declarados en F3 | Confirmado |
-| S4 | La app dice "offline" solo cuando el sistema informa que no hay red; ante una falla sin respuesta con red usa "Can't reach the server" (F3) | Confirmado |
-| S5 | README y documentación en español; código y commits en inglés; interfaz en inglés | Confirmado |
-| S6 | El estado "vacío" existe y está testeado, aunque PokéAPI no lo produce en la práctica | Confirmado |
-| S7 | El detalle usa solo `GET /pokemon/{id}/`; no se consultan otros endpoints | Confirmado |
-| S8 | "Web (Chrome)" del enunciado incluye Chrome en un teléfono: mobile web se soporta y se verifica en la entrega 4; Safari de iOS queda sin verificar | Confirmado |
+| S1 | The brief's "maximum 1 day of effective development" is respected; it does not specify hours. The estimates are indicative and do not set a limit of their own; the real time is recorded | Confirmed |
+| S2 | The brief does not say which activities count within the day. Preparation is declared separately, without claiming it is excluded | Confirmed |
+| S3 | Full offline on Web (optional P4) was done with a custom service worker. It is guaranteed in Chrome and after a visit with network; the limits are declared in F3 | Confirmed |
+| S4 | The app says "offline" only when the system reports there is no network; on a failure with no response while a network is available it uses "Can't reach the server" (F3) | Confirmed |
+| S5 | Code, commits, README and documentation in English; interface in English. The documentation moved from Spanish to English on 2026-12-01 | Confirmed |
+| S6 | The "empty" state exists and is tested, although PokéAPI does not produce it in practice | Confirmed |
+| S7 | The detail uses only `GET /pokemon/{id}/`; no other endpoints are queried | Confirmed |
+| S8 | The brief's "Web (Chrome)" includes Chrome on a phone: mobile web is supported and verified in delivery 4; Safari on iOS remains unverified | Confirmed |
 
-## 11. Definición de terminado (para cada entrega)
+## 11. Definition of done (for each delivery)
 
-1. Cumple los criterios de aceptación de su feature. Las animaciones (F7) son obligatorias; el pulido opcional no es condición de terminado.
-2. El comando de verificación pasa: formato, análisis y tests de la app y de cada paquete.
-3. Tiene su nota en `docs/features/`, con el esfuerzo real, y, si hubo un trade-off, su entrada en `decisiones.md`.
-4. Martín leyó el resumen y aprobó: recién ahí se commitea y se abre el PR.
-5. Martín hace el merge. **Nada entra a `main` sin su aprobación.**
+1. It meets the acceptance criteria of its feature. The animations (F7) are mandatory; the optional polish is not a condition for being done.
+2. The verification command passes: format, analysis and tests of the app and each package.
+3. It has its note in `docs/features/`, with the real effort, and, if there was a trade-off, its entry in `decisions.md`.
+4. Martín read the summary and approved: only then is it committed and the PR opened.
+5. Martín does the merge. **Nothing enters `main` without his approval.**

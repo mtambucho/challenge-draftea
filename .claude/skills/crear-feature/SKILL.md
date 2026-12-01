@@ -1,20 +1,20 @@
 ---
 name: crear-feature
-description: Checklist para crear o modificar cualquier pantalla, widget o componente de la Pokédex.
-when_to_use: Usar siempre que se cree o cambie algo visible: una pantalla, una card, un estado, un componente del sistema de diseño.
+description: Checklist for creating or changing any screen, widget or component of the Pokédex.
+when_to_use: Use whenever something visible is created or changed: a screen, a card, a state, a design system component.
 ---
 
-# Crear una feature
+# Create a feature
 
-Cada ítem que se omite es un defecto, no una sugerencia.
+Every item that is skipped is a defect, not a suggestion.
 
-## 0. Antes de empezar
+## 0. Before starting
 
-1. Leer la feature en [docs/spec.md](../../../docs/spec.md). El spec prevalece sobre `design/`.
-2. Abrir el frame correspondiente en `design/source/` (la tabla de `design/README.md` dice cuál es). Es la referencia de layout y medidas.
-3. Material se importa de `package:material_ui/material_ui.dart`.
+1. Read the feature in [docs/spec.md](../../../docs/spec.md). The spec prevails over `design/`.
+2. Open the matching frame in `design/source/` (the table in `design/README.md` says which one). It is the reference for layout and measurements.
+3. Material is imported from `package:material_ui/material_ui.dart`.
 
-## 1. Estructura
+## 1. Structure
 
 ```
 lib/<feature>/
@@ -23,84 +23,84 @@ lib/<feature>/
   view/                 <feature>_page.dart · <feature>_view.dart · widgets/
 ```
 
-- **Page:** provee el Cubit. Sin layout.
-  - **Excepción: el listado.** Su Cubit se crea una sola vez por encima del router (spec, F2), para conservar los ítems al navegar. La Page del listado consume esa instancia y nunca crea otra con `BlocProvider(create: …)`.
-- **View:** consume el estado y compone widgets.
-- Un widget que sirve a más de una pantalla va a `lib/design_system/`.
+- **Page:** provides the Cubit. No layout.
+  - **Exception: the list.** Its Cubit is created once above the router (spec, F2), to keep the items when navigating. The list Page consumes that instance and never creates another with `BlocProvider(create: …)`.
+- **View:** consumes the state and composes widgets.
+- A widget that serves more than one screen goes to `lib/design_system/`.
 
-## 2. Estilos: del sistema de diseño
+## 2. Styles: from the design system
 
-| Valor | De dónde sale |
+| Value | Where it comes from |
 |---|---|
-| Color | El tema: `Theme.of(context).colorScheme` o `context.palette` |
-| Texto | `Theme.of(context).textTheme`; en el widget solo `copyWith(color: …)` |
-| Espaciado, radio | `AppSpacing`, `AppRadius` |
-| Duración y curva | `AppMotion` |
-| Ancho de quiebre | `AppBreakpoints` |
-| Medida propia de un layout (alto del hero, proporción de la card) | Constante con nombre en el archivo del widget |
+| Color | The theme: `Theme.of(context).colorScheme` or `context.palette` |
+| Text | `Theme.of(context).textTheme`; in the widget only `copyWith(color: …)` |
+| Spacing, radius | `AppSpacing`, `AppRadius` |
+| Duration and curve | `AppMotion` |
+| Breakpoint width | `AppBreakpoints` |
+| A layout's own measurement (hero height, card ratio) | Named constant in the widget file |
 
-Si falta un token, se agrega al sistema de diseño tomándolo de `design/tokens.json`. No se escribe el valor en la pantalla.
+If a token is missing, it is added to the design system, taken from `design/tokens.json`. The value is not written in the screen.
 
-## 3. Textos
+## 3. Texts
 
-- Los textos fijos van en `lib/l10n/arb/app_en.arb` y se leen con `context.l10n`.
-- Los datos remotos (nombres, tipos, habilidades) se muestran con formato y no van al ARB.
-- Un Cubit no devuelve textos: emite un estado o un tipo de error y la vista lo traduce.
-- La app dice "offline" solo cuando, después de una falla sin respuesta, el sistema informa que no hay ninguna red; si no, "Can't reach the server" (spec, F3; D19).
+- Fixed texts go in `lib/l10n/arb/app_en.arb` and are read with `context.l10n`.
+- Remote data (names, types, abilities) is shown with formatting and does not go to the ARB.
+- A Cubit does not return texts: it emits a state or an error type and the view translates it.
+- The app says "offline" only when, after a no-response failure, the system reports that there is no network at all; otherwise, "Can't reach the server" (spec, F3; D19).
 
-## 4. Estados
+## 4. States
 
-Cada vista implementa los estados que el spec define para su feature, ni más ni menos. Los habituales:
+Each view implements the states the spec defines for its feature, no more and no less. The usual ones:
 
-- cargando, con skeleton;
-- error **recuperable** (sin respuesta, o respuesta con error o inválida): el mensaje que corresponde al tipo de falla y un reintento;
-- recurso **inexistente** (404 en el detalle): "not found" con un enlace al listado y **sin** reintento, porque reintentar no cambia el resultado (spec, F2);
-- vacío, solo donde aplica: el listado lo tiene, el detalle no;
-- datos, y datos guardados que no se pudieron actualizar (aviso no bloqueante).
+- loading, with skeleton;
+- **recoverable** error (no response, or an error or invalid response): the message that matches the failure type and a retry;
+- **nonexistent** resource (404 on the detail): "not found" with a link to the list and **no** retry, because retrying does not change the result (spec, F2);
+- empty, only where it applies: the list has it, the detail does not;
+- data, and saved data that could not be refreshed (non-blocking notice).
 
-Ante la duda, manda la lista de estados de la feature en el spec.
+When in doubt, the feature's state list in the spec rules.
 
-Usar los componentes de estado del sistema de diseño.
+Use the design system's state components.
 
 ## 5. Responsive
 
-- El layout depende del **ancho disponible** (`LayoutBuilder` o `MediaQuery.sizeOf`). Nunca de la orientación.
-- Las columnas y el layout del detalle son los de las tablas de F4 del spec.
-- Todo contenido scrollea; nada tiene alto fijo que corte texto.
-- `SafeArea` en los bordes de pantalla.
+- The layout depends on the **available width** (`LayoutBuilder` or `MediaQuery.sizeOf`). Never on orientation.
+- The columns and the detail layout are those in the F4 tables of the spec.
+- All content scrolls; nothing has a fixed height that cuts text.
+- `SafeArea` on the screen edges.
 
-## 6. Accesibilidad
+## 6. Accessibility
 
-- Imagen informativa con `semanticLabel`; decorativa con `excludeFromSemantics: true`.
-- Marcas de agua y números gigantes, dentro de `ExcludeSemantics`.
-- Todo lo que se toca es un `InkWell` o un botón, nunca un `GestureDetector` suelto: tiene que recibir foco y activarse con Enter o Espacio.
-- Objetivo táctil de 48 × 48 dp como mínimo.
-- Botones de solo ícono, con `tooltip`.
-- El foco siempre se ve.
-- Probar con texto al 200 %.
+- Informative image with `semanticLabel`; decorative with `excludeFromSemantics: true`.
+- Watermarks and giant numbers, inside `ExcludeSemantics`.
+- Everything that is tapped is an `InkWell` or a button, never a bare `GestureDetector`: it must receive focus and activate with Enter or Space.
+- Touch target of 48 × 48 dp at minimum.
+- Icon-only buttons, with `tooltip`.
+- Focus is always visible.
+- Test with text at 200 %.
 
-## 7. Rendimiento
+## 7. Performance
 
-- Listas y grillas con constructores perezosos (`SliverGrid`, `builder`).
-- `const` donde se pueda.
-- Sin blur, sin sombras grandes.
-- Imágenes: en mobile se decodifican al tamaño en que se muestran; en Web ese ajuste no aplica, así que el listado usa solo el sprite chico.
-- Una animación solo cambia posición, escala u opacidad, y no corre si `MediaQuery.disableAnimationsOf(context)` es verdadero.
+- Lists and grids with lazy constructors (`SliverGrid`, `builder`).
+- `const` wherever possible.
+- No blur, no large shadows.
+- Images: on mobile they are decoded at the size they are shown; on Web that adjustment does not apply, so the list uses only the small sprite.
+- An animation only changes position, scale or opacity, and does not run if `MediaQuery.disableAnimationsOf(context)` is true.
 
 ## 8. Tests
 
-| Si la feature… | Test mínimo |
+| If the feature… | Minimum test |
 |---|---|
-| agrega o cambia un Cubit | `blocTest` por cada camino: éxito, error, vacío y las carreras que describe el spec |
-| agrega una vista con estados | un widget test por estado, y que el reintento llame al Cubit |
-| cambia el layout por ancho | cantidad de columnas o layout en cada ancho |
-| arregla un bug | un test que fallaba antes del arreglo |
+| adds or changes a Cubit | `blocTest` for each path: success, error, empty and the races the spec describes |
+| adds a view with states | one widget test per state, and that retry calls the Cubit |
+| changes the layout by width | number of columns or layout at each width |
+| fixes a bug | a test that failed before the fix |
 
-## 9. Antes de proponer el commit
+## 9. Before proposing the commit
 
-- [ ] ¿Algún color, tamaño de texto, espaciado o duración escrito a mano en una pantalla?
-- [ ] ¿Algún texto fijo fuera del ARB?
-- [ ] ¿Están resueltos los estados que el spec define para esta feature?
-- [ ] ¿Se puede usar con teclado y con lector de pantalla?
-- [ ] ¿Funciona en los cuatro anchos y con texto al 200 %?
-- [ ] ¿`make check` pasa?
+- [ ] Any color, text size, spacing or duration written by hand in a screen?
+- [ ] Any fixed text outside the ARB?
+- [ ] Are the states the spec defines for this feature resolved?
+- [ ] Can it be used with a keyboard and with a screen reader?
+- [ ] Does it work at the four widths and with text at 200 %?
+- [ ] Does `make check` pass?
