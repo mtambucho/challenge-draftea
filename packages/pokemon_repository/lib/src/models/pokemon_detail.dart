@@ -13,6 +13,7 @@ final class PokemonDetail extends Equatable {
     required Map<String, int> stats,
     required List<PokemonAbility> abilities,
     required this.artworkUrl,
+    this.animatedArtworkUrl,
   }) : types = List.unmodifiable(types),
        stats = Map.unmodifiable(stats),
        abilities = List.unmodifiable(abilities);
@@ -41,6 +42,10 @@ final class PokemonDetail extends Equatable {
   /// Official artwork URL, or null when absent.
   final String? artworkUrl;
 
+  /// Animated WebP of the 3D model, or null when absent. Details saved
+  /// before it existed read it as null until they are updated.
+  final String? animatedArtworkUrl;
+
   /// The official artwork by id, tried when [artworkUrl] is absent.
   String get fallbackImageUrl => listFallbackImageUrlFor(id);
 
@@ -56,6 +61,7 @@ final class PokemonDetail extends Equatable {
     stats,
     abilities,
     artworkUrl,
+    animatedArtworkUrl,
   ];
 }
 

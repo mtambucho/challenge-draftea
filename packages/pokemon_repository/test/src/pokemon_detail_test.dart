@@ -47,6 +47,10 @@ void main() {
           ]);
           expect(detail.artworkUrl, endsWith('/6.png'));
           expect(
+            detail.animatedArtworkUrl,
+            endsWith('/generation-ix/scarlet-violet/6.webp'),
+          );
+          expect(
             detail.fallbackImageUrl,
             endsWith('/other/official-artwork/6.png'),
           );
