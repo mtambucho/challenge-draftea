@@ -22,9 +22,9 @@ Salen de una revisión completa del código hecha el 1/12/2026, con el criterio 
 - No se comprobó contra la API si existe algún Pokémon sin habilidades: el cambio es preventivo.
 - No se probó en un dispositivo ni en el navegador: no cambia nada visible salvo el caso sin habilidades.
 
-## Lo que se probó y se descartó
+## Orden de escrituras del repositorio
 
-Se quitó el orden de escrituras del repositorio (`_lastRequest`, `_lastStore`) por considerarlo excesivo para datos que casi no cambian. Una segunda revisión mostró que eso reabre dos carreras contra F3: una carga reemplazada por un refresh puede guardar la página vieja como vigente por 24 h, y un detalle borrado por un 404 puede volver. Se revirtió: el orden de escrituras queda como en la entrega 3.
+En el PR de esta entrega se quitó el orden de escrituras (`_lastRequest`, `_lastStore`) y se revirtió, porque reabría dos carreras que el spec no declaraba. Se retomó en un PR aparte (`refactor/drop-write-ordering`), esta vez con el cambio de spec: F3 lo declara como limitación y D36 explica por qué se acepta. Tests: repositorio 51 (antes 53).
 
 ## Fuera de esta entrega
 
