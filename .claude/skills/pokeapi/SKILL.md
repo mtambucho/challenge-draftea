@@ -38,6 +38,7 @@ The size and header values are observations from 2026-11-30 (see `docs/decisions
 | Stats | `stats[].stat.name` and `stats[].base_stat` |
 | Abilities | `abilities[].ability.name` and `abilities[].is_hidden` |
 | Artwork | `sprites.other["official-artwork"].front_default`, may be `null` |
+| Animated model | `sprites.versions["generation-ix"]["scarlet-violet"].front_default`, else `["legends-za"]`; WebP, 1 to 3 MB; may be `null` or missing, never a reason to reject the response (D41) |
 
 - A nonexistent id answers **404**. It is "not found", not a network error.
 - Height in meters = `height / 10`. Weight in kilograms = `weight / 10`.

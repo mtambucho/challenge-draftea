@@ -90,6 +90,7 @@ Each criterion is verified with an automated test or with a manual QA step from 
 **Content**
 
 - The data comes from `GET /pokemon/{id}/`: artwork, number, name, types, height (m), weight (kg), the 6 base stats with their total and the abilities, marking the hidden one.
+- The artwork is the animated 3D model of the latest games (Scarlet/Violet, otherwise Legends: Z-A) when the system reports a network and "reduce motion" is off. Otherwise, or if it does not load, the same still image as the list card (D40). If a network comes back while the detail shows the still image, the animated model replaces it on its own (D41).
 
 **States**
 
@@ -133,7 +134,8 @@ These are three different capabilities, with different guarantees per platform:
 **Images**
 
 - Mobile: `cached_network_image` stores each downloaded image as a file in the app's cache directory, capped at 2,000 files and 30 days. The list SVGs are stored in the same cache. The operating system can clear that directory if it needs space.
-- Web: the service worker stores each downloaded image (list SVG and artwork), capped at 2,000 images; when the cap is exceeded it deletes the oldest. It only stores complete and valid responses. An image never seen shows the placeholder without network.
+- Mobile and Web: the animated model of the detail is never stored on disk; without a network the detail shows the still image of the list (D41).
+- Web: the service worker stores each downloaded image (list SVG and artwork, not the animated model), capped at 2,000 images; when the cap is exceeded it deletes the oldest. It only stores complete and valid responses. An image never seen shows the placeholder without network.
 
 **Policy: cache-first with a 24 h TTL; stale data is shown at once and updated in the background**
 
@@ -292,6 +294,8 @@ One branch and one PR per delivery. Each delivery leaves a short note in `docs/f
 
 **Intermediate delivery `feat/pokeball-min-wait`** (requested by Martín on 2026-12-01): the Poké Ball of A1 always waits until the page transition ends and 700 ms more before opening, so the opening is seen with the artwork in the cache (D32). It also carries the review fixes of `feat/list-svg-artwork`.
 
+**Intermediate delivery `feat/detail-animated-artwork`** (requested by Martín on 2026-12-01): the detail shows the animated 3D model when there is a network, and the still image of the list card otherwise, reloading the animation when a network comes back (D41).
+
 **Timebox:** the maximum of one day of effective development set by the challenge is respected. The estimates are indicative and do not set an additional hour limit. The real time spent is recorded. Functional requirements, tests and documentation are prioritized; visual polish is done with the available time.
 
 **Order:** deliveries 0 to 4 cover everything the brief requires and are verified before closing the animations: A1 waits for the merge of 4 (see Parallel work). Delivery 6 (README and QA) has its time reserved: neither the animations nor the polish consume it.
@@ -314,11 +318,11 @@ One branch and one PR per delivery. Each delivery leaves a short note in `docs/f
 
 **Manual QA** (delivery 6; the result is noted in the README)
 
-- **Mobile, persistence** (Android and iOS): load two pages, go through all their cards and wait for the images to show; open a detail and wait for the artwork; kill the process; turn on airplane mode; reopen. The 80 items show with their images and the visited detail with its artwork. Continuing to scroll shows the retry at the bottom, not the end of the list. An unvisited detail shows the "offline" state ("Not in your saved Pokédex").
+- **Mobile, persistence** (Android and iOS): load two pages, go through all their cards and wait for the images to show; open a detail and wait for the artwork; kill the process; turn on airplane mode; reopen. The 80 items show with their images and the visited detail with the still image of its card, not the animated model. Turning airplane mode off with the detail open, the animated model replaces it. Continuing to scroll shows the retry at the bottom, not the end of the list. An unvisited detail shows the "offline" state ("Not in your saved Pokédex").
 - **Mobile, network with no response:** with WiFi connected to a network with no Internet access (or with `pokeapi.co` blocked), an unvisited detail shows "Can't reach the server", not the "offline" state.
 - **Web, persisted data:** load two pages and a detail; reload with network. The network panel shows no requests to `pokeapi.co/api` for that data.
 - **Web, offline with the app loaded:** load two pages and a detail; turn on "Offline" in DevTools without reloading. It is possible to go back and forth between the list and the visited detail; an unvisited detail shows the "offline" state.
-- **Web, opening without network** (release build, static server): load two pages going through their cards and open a detail; turn on "Offline" in DevTools, stop the server and reload. The app starts, the list shows the saved items with their images and the visited detail opens with its artwork, also by pasting its URL. An unvisited detail shows the "offline" state. With network again, the server version is loaded. No request to `pokeapi.co/api` appears as answered by the service worker.
+- **Web, opening without network** (release build, static server): load two pages going through their cards and open a detail; turn on "Offline" in DevTools, stop the server and reload. The app starts, the list shows the saved items with their images and the visited detail opens with the still image of its card, also by pasting its URL; it does not request the animated model. An unvisited detail shows the "offline" state. With network again, the server version is loaded. No request to `pokeapi.co/api` appears as answered by the service worker.
 - **Web, navigation:** scroll the list, open a detail and go back with the app's button: same scroll. Repeat with browser back and forward. Paste the URL of a detail in a new tab and use the back button; reload on the detail; `/#/pokemon/abc`; `/#/pokemon/99999`; unknown route.
 - **Resize** of the window going through the four widths, with the list scrolled.
 - **Mobile web** (verified in delivery 4): in Chrome on an Android phone, or failing that with DevTools touch device emulation, go through list, refresh with the button, detail and back, with the app's button and with the system back gesture or button. In landscape, the layout for the corresponding width. Note whether a real phone or emulation was used.
