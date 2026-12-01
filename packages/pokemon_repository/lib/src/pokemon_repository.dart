@@ -54,14 +54,6 @@ class PokemonRepository {
   final PokemonCache _cache;
   final DateTime Function() _now;
 
-  /// Numbers each request in the order it started.
-  int _lastRequest = 0;
-
-  /// For each cache key, the number of the request that last wrote or
-  /// deleted it. A request that started earlier, such as a load replaced by
-  /// a refresh, must not overwrite what a later one stored.
-  final Map<String, int> _lastStore = {};
-
   /// The longest a network request may take before it counts as no
   /// response.
   final Duration networkTimeout;
@@ -76,7 +68,6 @@ class PokemonRepository {
     required int offset,
     bool forceRefresh = false,
   }) async {
-    final request = ++_lastRequest;
     final saved = await _read(() => _cache.readPage(offset));
     if (!forceRefresh && saved != null && _isFresh(saved.fetchedAt)) {
       return Fetched(CacheMapping.fromCachedPage(saved), isFromCache: true);
@@ -102,8 +93,6 @@ class PokemonRepository {
     }
 
     await _store(
-      'page:$offset',
-      request,
       () => _cache.writePage(
         CacheMapping.toCachedPage(page, offset: offset, fetchedAt: _now()),
       ),
@@ -113,7 +102,6 @@ class PokemonRepository {
 
   /// The detail of the Pokémon with [id].
   Future<Fetched<PokemonDetail>> fetchPokemon(int id) async {
-    final request = ++_lastRequest;
     final savedEntry = await _read(() => _cache.readDetail(id));
     final saved = savedEntry == null
         ? null
@@ -140,7 +128,7 @@ class PokemonRepository {
       );
     } on PokemonNotFoundException {
       // The 404 wins over the saved entry, which no longer exists remotely.
-      await _store('detail:$id', request, () => _cache.deleteDetail(id));
+      await _store(() => _cache.deleteDetail(id));
       rethrow;
     } on PokemonRepositoryException catch (error) {
       if (saved != null && _allowsSavedData(error)) {
@@ -150,8 +138,6 @@ class PokemonRepository {
     }
 
     await _store(
-      'detail:$id',
-      request,
       () => _cache.writeDetail(
         CacheMapping.toCachedDetail(detail, fetchedAt: _now()),
       ),
@@ -179,16 +165,9 @@ class PokemonRepository {
     }
   }
 
-  /// Runs [write] for [key] unless a request that started after [request]
-  /// already wrote or deleted that key. Storage failures are ignored: the
-  /// valid remote data is shown anyway (spec, F3).
-  Future<void> _store(
-    String key,
-    int request,
-    Future<void> Function() write,
-  ) async {
-    if (request < (_lastStore[key] ?? 0)) return;
-    _lastStore[key] = request;
+  /// Runs [write], ignoring storage failures: the valid remote data is
+  /// shown anyway (spec, F3).
+  static Future<void> _store(Future<void> Function() write) async {
     try {
       await write();
     } on PokemonCacheException {

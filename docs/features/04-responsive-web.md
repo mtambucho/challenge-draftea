@@ -6,9 +6,9 @@
 
 - **Detalle por ancho** (`PokemonDetailLayout`): menos de 600 dp, apilado y un solo scroll, como antes. Desde 600 dp, hero a la izquierda (44 % del ancho, hasta 460 dp) y hoja con scroll propio a la derecha; la hoja monta 32 dp sobre el hero con el borde redondeado, como en `V2_DetailLandscape`. Desde 840 dp, el mismo layout centrado y limitado a 1120 dp (D29). Depende solo del ancho que da `LayoutBuilder`.
 - **Hero lateral** (`PokemonDetailSideHero`): degradé a 160°, número gigante abajo a la izquierda y artwork centrado. El artwork se achica con `FittedBox` y nunca se agranda, así que una ventana baja no corta la imagen ni el aviso "Artwork unavailable".
-- **Scroll al rotar o redimensionar:** entre 600 dp y cualquier ancho mayor el árbol es el mismo; al cruzar 600 dp, los dos scrolls comparten una `PageStorageKey`.
+- **Scroll al rotar o redimensionar:** el mismo scroll se conserva con una `GlobalKey` al cruzar 600 dp, incluso durante un gesto o la inercia. Conserva además su `PageStorageKey`.
 - **Aviso de datos guardados:** apilado, sigue a la derecha del botón de volver. Lado a lado, va arriba de la hoja, fuera del scroll: queda visible y no tapa contenido (D29).
-- **Skeleton de carga** con el mismo layout por ancho. Carga y datos usan el mismo `PokemonDetailLayout` en el mismo lugar del árbol. Si no, el botón de volver se reemplazaba al llegar los datos y un usuario de teclado perdía el foco (encontrado en el QA en Chrome; el test fallaba antes del arreglo).
+- **Skeleton de carga** con el mismo layout por ancho. El botón de volver vive fuera del layout responsive y conserva el foco al llegar los datos, al fallar la carga y al cruzar 600 dp.
 - **Scrollbar siempre visible en Web de escritorio** (`V2_WebStates`: 6 dp, #8E8DAB, 10 dp con hover), en el tema. Flutter la construye solo en plataformas de escritorio; en un teléfono no aparece.
 - **Anillo de foco en los botones de solo ícono** (volver y refresh), en el tema: 3 dp lima. Antes, con Tab, el de volver no cambiaba nada a la vista y el de refresh apenas se aclaraba.
 
@@ -25,12 +25,21 @@ Revisado sin cambios: la orientación no está bloqueada (`Info.plist` con verti
 | Guías de Flutter | `androidTapTargetGuideline`, `iOSTapTargetGuideline` y `labeledTapTargetGuideline` pasan en el listado y en el detalle (apilado y lado a lado). Sin el tooltip del botón de volver, falla |
 | Scrollbar | Test en escritorio: pintada, #8E8DAB, 6 dp, sin desvanecerse. Sin `thumbVisibility`, falla |
 | Foco | Tab al botón de volver muestra el anillo. Se conserva al pasar de carga a datos. Recorrido listado → detalle → listado solo con teclado, con el router real |
-| Chrome headless, release, API real, 1440×900 | Tab llega a las cards con anillo lima; Enter y Espacio abren el detalle; Tab + Enter vuelve. Tras el último arreglo, 20 de 22 corridas volvieron (abriendo con teclado o con mouse). Las dos que no fueron en una misma corrida y no se explicaron; las 19 corridas posteriores volvieron todas. Hover: borde y tinte. Scrollbar visible en reposo |
+| Chrome headless, release, API real, 1440×900 | Tab llega a las cards con anillo lima; Enter y Espacio abren el detalle; Tab + Enter vuelve. Volver con Tab + Enter: ver el riesgo abierto en "Qué no se verificó". Hover: borde y tinte. Scrollbar visible en reposo |
 | Detalle en Chrome | 390, 599, 600, 839, 840, 1120, 1440, 1920 y 844×390. A 900×500 y 1440×500, después de scrollear a 390, queda scrolleado |
 | Mobile web (**emulación**, no teléfono) | Chrome headless con viewport táctil de Pixel 7 (412×915, DPR 2,625), user agent de Android y `navigator.platform` "Linux armv8l". Sin scrollbar; el refresh (48×48) pide la página 0 y muestra el spinner; tocar una card abre el detalle; volver con el botón de la app y con atrás del navegador; en horizontal (915×412), 5 columnas y detalle lado a lado |
 | Contraste (cálculo WCAG propio sobre `tokens.json`, no herramienta externa) | Texto principal sobre fondo 17,85:1; secundario 8,70:1 (7,46 sobre surface2); terciario sobre surface2 5,24; pills de tipo de 4,58 (Dragon, texto blanco) a 13,72. Los 18 coinciden con lo declarado |
 
 Capturas en `build/qa/` (ignorado por git).
+
+### Correcciones durante la revisión del PR
+
+- Scroll primario explícito en ambos layouts: PageDown y PageUp permiten recorrer el detalle con el foco en volver también en escritorio.
+- Volver permanece montado entre carga, datos y error, y al redimensionar. Los tests de cambio de ancho y carga fallida reproducían la pérdida de foco antes de la corrección.
+- Rotar durante un gesto ya no restaura cero: se conserva el scroll montado. El test reproduce un desplazamiento de 200 dp durante un arrastre y cruza el breakpoint antes de soltarlo.
+- El test de skeleton ahora comprueba la posición relativa del hero y la hoja, además de la ausencia de excepciones.
+
+Estas verificaciones automáticas no reemplazan el QA manual pendiente de la sección siguiente.
 
 ## Qué no se verificó (QA manual de Martín)
 
@@ -41,6 +50,8 @@ Capturas en `build/qa/` (ignorado por git).
 5. **Texto al 200 % del sistema** en un dispositivo, en vertical y horizontal.
 6. **Aviso de datos guardados en horizontal** con datos reales (offline o vencidos): arriba de la hoja.
 7. **Mouse real:** que la scrollbar se ensanche a 10 dp con hover.
+
+**Riesgo abierto:** en Chrome headless, volver con Tab + Enter falló en 2 de 22 corridas, antes de las correcciones de la revisión. Las dos fueron en una misma corrida y no se encontró la causa; las 19 corridas siguientes volvieron. Con las correcciones aplicadas se repitió: 13 de 13 volvieron (8 abriendo con teclado, 5 con mouse). Sigue sin causa conocida para aquellas dos; conviene repetirlo en el QA manual de teclado.
 
 ## Fuera de esta entrega
 

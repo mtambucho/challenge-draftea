@@ -112,8 +112,8 @@ class PokedexCubit extends Cubit<PokedexState> {
           nextOffset: PokemonRepository.pageSize,
         ),
       );
-    } on PokemonRepositoryException catch (error) {
-      final failure = await _classifier.classify(error);
+    } on Object catch (error, stackTrace) {
+      final failure = await _failureOf(error, stackTrace);
       if (generation != _generation) return;
       emit(state.copyWith(isRefreshing: false, refreshFailure: () => failure));
     }
@@ -143,8 +143,8 @@ class PokedexCubit extends Cubit<PokedexState> {
           savedData: savedData,
         ),
       );
-    } on PokemonRepositoryException catch (error) {
-      final failure = await _classifier.classify(error);
+    } on Object catch (error, stackTrace) {
+      final failure = await _failureOf(error, stackTrace);
       if (generation != _generation) return;
       emit(PokedexState(status: PokedexStatus.failure, failure: failure));
     }
@@ -172,8 +172,8 @@ class PokedexCubit extends Cubit<PokedexState> {
           savedData: () => _noticeAfterNextPage(result, savedData),
         ),
       );
-    } on PokemonRepositoryException catch (error) {
-      final failure = await _classifier.classify(error);
+    } on Object catch (error, stackTrace) {
+      final failure = await _failureOf(error, stackTrace);
       if (generation != _generation) return;
       emit(
         state.copyWith(
@@ -182,6 +182,17 @@ class PokedexCubit extends Cubit<PokedexState> {
         ),
       );
     }
+  }
+
+  /// The failure shown for [error]. An error the repository does not
+  /// declare is a bug: it is reported to the `BlocObserver` and shown as a
+  /// server failure, so the screen never stays loading.
+  Future<LoadFailure> _failureOf(Object error, StackTrace stackTrace) async {
+    if (error is PokemonRepositoryException) {
+      return await _classifier.classify(error);
+    }
+    addError(error, stackTrace);
+    return const ServerFailure();
   }
 
   /// [current] followed by the items of [page] whose id is not there yet.

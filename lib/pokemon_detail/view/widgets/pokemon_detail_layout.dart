@@ -11,9 +11,9 @@ import 'package:pokedex/l10n/l10n.dart';
 ///   right;
 /// - from 840 dp, side by side, centred and at most 1120 dp wide.
 ///
-/// The orientation is never read. Both layouts share a [PageStorageKey], so
-/// crossing a breakpoint while resizing or rotating keeps the scroll offset.
-class PokemonDetailLayout extends StatelessWidget {
+/// The orientation is never read. Both layouts reuse the scroll view, so
+/// crossing a breakpoint also keeps the offset during an ongoing gesture.
+class PokemonDetailLayout extends StatefulWidget {
   const new({
     required this.hero,
     required this.content,
@@ -42,6 +42,19 @@ class PokemonDetailLayout extends StatelessWidget {
   static const double maxHeroWidth = 460;
 
   @override
+  State<PokemonDetailLayout> createState() => _PokemonDetailLayoutState();
+}
+
+class _PokemonDetailLayoutState extends State<PokemonDetailLayout> {
+  // PageStorage only saves an offset when scrolling ends. Reparent the
+  // scroll view so a resize during a drag or fling also keeps its position.
+  final GlobalKey _scrollViewKey = GlobalKey();
+
+  Widget Function({required bool sideBySide}) get hero => widget.hero;
+  Widget get content => widget.content;
+  Widget? get banner => widget.banner;
+
+  @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) =>
         AppBreakpoints.detailIsSideBySide(constraints.maxWidth)
@@ -51,34 +64,42 @@ class PokemonDetailLayout extends StatelessWidget {
 
   Widget _stacked() => Stack(
     children: [
-      SingleChildScrollView(
-        key: scrollKey,
-        child: Column(children: [hero(sideBySide: false), content]),
-      ),
-      Positioned(
-        top: AppSpacing.md,
-        left: AppSpacing.md,
-        right: AppSpacing.lg,
-        child: Row(
-          children: [
-            const DetailBackButton(),
-            if (banner case final banner?) ...[
-              const SizedBox(width: AppSpacing.md),
-              Expanded(child: banner),
-            ],
-          ],
+      KeyedSubtree(
+        key: PokemonDetailLayout.scrollKey,
+        child: SingleChildScrollView(
+          key: _scrollViewKey,
+          // Primary, so PageDown and PageUp scroll it on desktop even when
+          // the focus is on the back button, outside the scroll view.
+          primary: true,
+          child: Column(children: [hero(sideBySide: false), content]),
         ),
       ),
+      if (banner case final banner?)
+        Positioned(
+          top: AppSpacing.md,
+          // Leave room for the back button, owned by the view so it can keep
+          // keyboard focus independently of this responsive subtree.
+          left: AppSpacing.md + AppSizes.minTouchTarget + AppSpacing.md,
+          right: AppSpacing.lg,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AppSizes.minTouchTarget,
+            ),
+            child: Align(alignment: Alignment.centerLeft, child: banner),
+          ),
+        ),
     ],
   );
 
   Widget _sideBySide(BuildContext context, double width) {
     // The same widget tree at every side-by-side width, so resizing between
     // 600 and 840 dp keeps the scroll position without a storage round trip.
-    final frameWidth = width < AppBreakpoints.expanded
-        ? width
-        : width.clamp(0, AppBreakpoints.maxDetailWidth).toDouble();
-    final heroWidth = (frameWidth * heroFraction).clamp(0, maxHeroWidth);
+    // Below 840 dp the cap is never reached, so the frame is the full width.
+    final frameWidth = width.clamp(0, AppBreakpoints.maxDetailWidth).toDouble();
+    final heroWidth = (frameWidth * PokemonDetailLayout.heroFraction).clamp(
+      0,
+      PokemonDetailLayout.maxHeroWidth,
+    );
     return Center(
       child: SizedBox(
         width: frameWidth,
@@ -124,21 +145,20 @@ class PokemonDetailLayout extends StatelessWidget {
                           child: banner,
                         ),
                       Expanded(
-                        child: SingleChildScrollView(
-                          key: scrollKey,
-                          padding: const EdgeInsets.only(top: AppSpacing.xxl),
-                          child: content,
+                        child: KeyedSubtree(
+                          key: PokemonDetailLayout.scrollKey,
+                          child: SingleChildScrollView(
+                            key: _scrollViewKey,
+                            primary: true,
+                            padding: const EdgeInsets.only(top: AppSpacing.xxl),
+                            child: content,
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
-            ),
-            const Positioned(
-              top: AppSpacing.md,
-              left: AppSpacing.md,
-              child: DetailBackButton(),
             ),
           ],
         ),

@@ -105,9 +105,12 @@ class PokemonDetailContent extends StatelessWidget {
                 color: color,
                 order: order,
               ),
-            const SizedBox(height: AppSpacing.xxxl),
-            Text(l10n.abilitiesTitle, style: theme.titleLarge),
-            const SizedBox(height: AppSpacing.md),
+            // Some forms come without abilities: no empty section for them.
+            if (pokemon.abilities.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.xxxl),
+              Text(l10n.abilitiesTitle, style: theme.titleLarge),
+              const SizedBox(height: AppSpacing.md),
+            ],
             for (final ability in pokemon.abilities) ...[
               Container(
                 width: double.infinity,
