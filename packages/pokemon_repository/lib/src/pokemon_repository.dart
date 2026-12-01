@@ -9,21 +9,33 @@ import 'package:pokemon_repository/src/models/pokemon_list_item.dart';
 import 'package:pokemon_repository/src/models/pokemon_page.dart';
 import 'package:pokemon_repository/src/pokemon_repository_exception.dart';
 
-/// Source of Pokémon data for the app: cache-first with a 24 h TTL (spec,
-/// F3; decision D3).
+/// Source of Pokémon data for the app: cache-first with a 24 h TTL and
+/// stale-while-revalidate (spec, F3; decisions D3 and D39).
 ///
-/// It returns domain models and throws only [PokemonRepositoryException]s.
+/// It returns domain models as streams of [Fetched] results and fails only
+/// with [PokemonRepositoryException]s, delivered as stream errors.
 ///
-/// - Saved and within the TTL: returned without using the network.
-/// - Saved and expired, or not saved: the network, with a [networkTimeout].
-///   A valid response replaces the saved entry and is returned even if
+/// - Saved and within the TTL: one result, without using the network.
+/// - Saved and expired: two results. First the saved entry at once, marked
+///   with [Fetched.isRevalidating]; then the outcome of the network request
+///   (with a [networkTimeout]) described below.
+/// - Not saved, or [watchPage] with `forceRefresh`: one result, the
+///   outcome of the network request.
+///
+/// The outcome of a network request:
+/// - A valid response replaces the saved entry and is delivered even if
 ///   saving it fails.
 /// - The network failed for any reason other than a 404 (no response, an
 ///   HTTP error such as a 5xx or a 429, an invalid response) and there is a
-///   saved entry: it is returned, expired or not, marked with
-///   [Fetched.staleBecause].
+///   saved entry: it is delivered, expired or not, marked with
+///   [Fetched.staleBecause]. Without a saved entry, the error.
 /// - A 404 takes precedence over saved data: a saved detail is deleted and
-///   [PokemonNotFoundException] is thrown.
+///   the stream fails with [PokemonNotFoundException].
+///
+/// Each stream does its work once it is listened to and ends after its last
+/// result. Cancelling it while the network request is in flight drops the
+/// rest of its results, but the request still completes and updates or
+/// deletes the saved entry.
 ///
 /// Storage failures never reach the caller: a failed read is a miss and a
 /// failed write or delete is ignored.
@@ -60,19 +72,82 @@ class PokemonRepository {
 
   /// The page of the list that starts at [offset].
   ///
-  /// [forceRefresh] goes to the network even if the page is saved and
-  /// current. Pull-to-refresh passes it for the first page. If the network
-  /// fails, the saved page is still returned, marked like any other
-  /// fallback: the caller decides whether to show it or keep what it has.
-  Future<Fetched<PokemonPage>> fetchPage({
+  /// [forceRefresh] goes to the network first even if the page is saved,
+  /// current or not, so it delivers a single result. Pull-to-refresh passes
+  /// it for the first page. If the network fails, the saved page is still
+  /// delivered, marked like any other fallback: the caller decides whether
+  /// to show it or keep what it has.
+  Stream<Fetched<PokemonPage>> watchPage({
     required int offset,
     bool forceRefresh = false,
-  }) async {
-    final saved = await _read(() => _cache.readPage(offset));
-    if (!forceRefresh && saved != null && _isFresh(saved.fetchedAt)) {
-      return Fetched(CacheMapping.fromCachedPage(saved), isFromCache: true);
+  }) {
+    return _watch(
+      readSaved: () async {
+        final saved = await _read(() => _cache.readPage(offset));
+        if (saved == null) return null;
+        return (
+          value: CacheMapping.fromCachedPage(saved),
+          fetchedAt: saved.fetchedAt,
+        );
+      },
+      fetch: (saved) => _fetchPage(offset, saved: saved),
+      forceRefresh: forceRefresh,
+    );
+  }
+
+  /// The detail of the Pokémon with [id].
+  Stream<Fetched<PokemonDetail>> watchPokemon(int id) {
+    return _watch(
+      readSaved: () async {
+        final saved = await _read(() => _cache.readDetail(id));
+        if (saved == null) return null;
+        final detail = CacheMapping.fromCachedDetail(saved);
+        if (detail == null) return null;
+        return (value: detail, fetchedAt: saved.fetchedAt);
+      },
+      fetch: (saved) => _fetchPokemon(id, saved: saved),
+    );
+  }
+
+  /// The results for one entry, following the policy in the class
+  /// documentation: [readSaved] finds the saved entry and [fetch] asks the
+  /// network, falling back to the saved value it receives.
+  ///
+  /// A plain controller and not an `async*` function: an `async*` body that
+  /// fails after its listener cancelled reports the error as unhandled, and
+  /// a listener may leave while the request is in flight. Here, results and
+  /// errors that arrive after a cancel are dropped.
+  Stream<Fetched<T>> _watch<T>({
+    required Future<({T value, DateTime fetchedAt})?> Function() readSaved,
+    required Future<Fetched<T>> Function(T? saved) fetch,
+    bool forceRefresh = false,
+  }) {
+    final controller = StreamController<Fetched<T>>();
+
+    Future<void> run() async {
+      final saved = await readSaved();
+      if (saved != null && !forceRefresh) {
+        if (_isFresh(saved.fetchedAt)) {
+          controller.add(Fetched(saved.value, isFromCache: true));
+          return;
+        }
+        controller.add(Fetched(saved.value, isRevalidating: true));
+      }
+      controller.add(await fetch(saved?.value));
     }
 
+    controller.onListen = () => unawaited(
+      run().catchError(controller.addError).whenComplete(controller.close),
+    );
+    return controller.stream;
+  }
+
+  /// Asks the network for the page at [offset] and saves it. If that fails
+  /// for a reason other than a 404, [saved] is the fallback.
+  Future<Fetched<PokemonPage>> _fetchPage(
+    int offset, {
+    required PokemonPage? saved,
+  }) async {
     final PokemonPage page;
     try {
       final response = await _guard(
@@ -87,7 +162,7 @@ class PokemonRepository {
       );
     } on PokemonRepositoryException catch (error) {
       if (saved != null && _allowsSavedData(error)) {
-        return Fetched(CacheMapping.fromCachedPage(saved), staleBecause: error);
+        return Fetched(saved, staleBecause: error);
       }
       rethrow;
     }
@@ -100,16 +175,13 @@ class PokemonRepository {
     return Fetched(page);
   }
 
-  /// The detail of the Pokémon with [id].
-  Future<Fetched<PokemonDetail>> fetchPokemon(int id) async {
-    final savedEntry = await _read(() => _cache.readDetail(id));
-    final saved = savedEntry == null
-        ? null
-        : CacheMapping.fromCachedDetail(savedEntry);
-    if (saved != null && _isFresh(savedEntry!.fetchedAt)) {
-      return Fetched(saved, isFromCache: true);
-    }
-
+  /// Asks the network for the detail of [id] and saves it. If that fails
+  /// for a reason other than a 404, [saved] is the fallback; a 404 deletes
+  /// the saved detail.
+  Future<Fetched<PokemonDetail>> _fetchPokemon(
+    int id, {
+    required PokemonDetail? saved,
+  }) async {
     final PokemonDetail detail;
     try {
       final response = await _guard(() => _apiClient.getPokemon(id));
