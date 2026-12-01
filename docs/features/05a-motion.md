@@ -12,9 +12,9 @@ Va en paralelo con la entrega 4 (`feat/responsive-web`). A1 (Hero) queda para `f
   - el badge se funde en los primeros 40 dp de scroll;
   - el título escala de 48 a 22 pt y se acomoda en una barra de 64 dp;
   - aparece un divisor de 1 dp;
-  - en Web, el botón de refresh queda en la barra (D29);
+  - en Web, el botón de refresh queda en la barra (D30);
   - los altos se miden con el texto real: con texto al 200 % el header crece y la barra también;
-  - "reducir movimiento" sigue D30.
+  - "reducir movimiento" sigue D31.
 - **A5, barras de stats:** cada barra se llena de 0 a su valor en 600 ms, escalonadas 40 ms de arriba hacia abajo. Se anima la escala horizontal del relleno, dentro de la misma barra. El número y lo que anuncia el lector de pantalla son el valor final desde el principio. Con "reducir movimiento" la barra aparece llena.
 - **Tokens:** `AppMotion` suma la escala de presión, la subida del hover, la banda del shimmer y la distancia de fundido del badge.
 
@@ -24,7 +24,7 @@ No se tocaron `pokemon_detail_view.dart` ni `pokemon_detail_hero.dart`. Del deta
 
 - **Sin números que cuentan y sin rebote de resorte**, aunque `V2_Motion` los pide: D13 los deja fuera. Además, contar el número retrasaría mostrar un dato ya disponible (criterio de F7). La presión vuelve con la curva estándar.
 - **Las barras arrancan al montarse**, no "cuando se asienta el sheet": la subida del sheet no está en F7.
-- **D29 y D30** (botón de refresh en la barra colapsada; "reducir movimiento" en el header). La entrega 4 corre en paralelo: si también agrega decisiones, la que se mergee segunda renumera.
+- **D30 y D31** (botón de refresh en la barra colapsada; "reducir movimiento" en el header). La entrega 4 usó D29 y se mergeó primero: estas eran D29 y D30 y se renumeraron al traer `main`.
 
 ## Tests y el shimmer infinito
 
@@ -34,6 +34,8 @@ Lo que sí cambió:
 
 - **`pumpApp`** envuelve en `SkeletonShimmer`, como `App`. Sin eso, los tests de vistas nunca habrían ejercitado el shimmer. Su comentario avisa que un estado de carga se avanza con `pump(duración)`.
 - **`pokemon_detail_view_test`:** "shows a static skeleton" pasa a "shows a shimmering skeleton" y comprueba que la animación corre. "shows all data, static bars…" pasa a "stat bars", y comprueba el orden del escalonado. Lo que verificaban antes se mantiene.
+
+**Al traer `main` con la entrega 4** sí hubo un test colgado: "nothing overflows at … with 200 percent text" (`pokemon_detail_view_test`), que la 4 agregó. Hacía `pumpAndSettle` después de scrollear, también sobre el estado de carga del detalle, y fallaba en los cuatro tamaños. Para ese estado ahora avanza 2 s con `pump`, que alcanza para que termine el scroll; el estado con datos sigue con `pumpAndSettle`. Sigue verificando lo mismo: sin desbordes en carga y con datos, en los cuatro tamaños.
 
 Tests nuevos (25):
 
@@ -47,7 +49,7 @@ Tests nuevos (25):
 
 | Verificación | Resultado |
 |---|---|
-| `make check` | Pasa: formato sin cambios, análisis sin observaciones; app 227, cliente 71, caché 33, repositorio 53 |
+| `make check` | Pasa: formato sin cambios, análisis sin observaciones; app 248 (después de traer `main` con la entrega 4), cliente 71, caché 33, repositorio 53 |
 | `fvm flutter build web --release` | Compila |
 | Mutaciones (se deshace la conducta y se corre el test; código restaurado) | Fallan los tests que corresponden en todas: shimmer apagado (6 tests), shimmer con "reducir movimiento", área de toque que sigue la subida o la escala, card y barras con "reducir movimiento", barras sin escalonado, header con "reducir movimiento", header no fijo (4 tests) |
 

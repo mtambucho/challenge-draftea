@@ -1,5 +1,6 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +8,8 @@ import 'package:mocktail/mocktail.dart';
 import 'package:pokedex/app/failure/failure.dart';
 import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/pokemon_detail/pokemon_detail.dart';
+import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_hero.dart';
+import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_layout.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_loading.dart';
 
 import '../../helpers/helpers.dart';
@@ -41,7 +44,7 @@ void main() {
 
     testWidgets('shows a shimmering skeleton while loading', (tester) async {
       await pump(tester, const PokemonDetailLoading());
-      expect(find.byType(PokemonDetailLoadingView), findsOneWidget);
+      expect(find.byType(PokemonDetailLoadingContent), findsOneWidget);
       expect(find.byType(SkeletonBox), findsWidgets);
       final shimmer = tester
           .renderObject<RenderSkeletonShimmer>(
@@ -104,8 +107,9 @@ void main() {
         Icons.sync_problem,
       ),
     ]) {
-      testWidgets('shows the saved-data pill right of the back button for '
-          '${notice.name}', (tester) async {
+      testWidgets('stacked: shows the ${notice.name} pill right of the back '
+          'button', (tester) async {
+        _setSize(tester, const Size(390, 844));
         await pump(
           tester,
           PokemonDetailLoaded(pokemonDetailFixture(), savedData: notice),
@@ -117,6 +121,30 @@ void main() {
         final banner = tester.getRect(find.byType(SavedDataBanner));
         expect(banner.left, greaterThan(back.right));
         expect(banner.center.dy, closeTo(back.center.dy, 1));
+      });
+
+      testWidgets('side by side: shows the ${notice.name} pill at the top of '
+          'the content pane', (tester) async {
+        _setSize(tester, const Size(844, 390));
+        await pump(
+          tester,
+          PokemonDetailLoaded(pokemonDetailFixture(), savedData: notice),
+        );
+        expect(find.text(label), findsOneWidget);
+        expect(find.byIcon(icon), findsOneWidget);
+        final hero = tester.getRect(find.byType(PokemonDetailSideHero));
+        final banner = tester.getRect(find.byType(SavedDataBanner));
+        final number = tester.getRect(find.text('#025'));
+        expect(banner.left, greaterThan(hero.right - AppRadius.sheet));
+        expect(banner.bottom, lessThan(number.top));
+        // It stays put while the content scrolls under it.
+        await tester.drag(
+          find.byType(SingleChildScrollView),
+          const Offset(0, -300),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.getRect(find.byType(SavedDataBanner)), banner);
+        expect(tester.takeException(), isNull);
       });
     }
     testWidgets('shows no saved-data pill over fresh data', (tester) async {
@@ -215,5 +243,221 @@ void main() {
       final atk = tester.getRect(find.text('ATK'));
       expect(hp.bottom, lessThan(atk.top));
     });
+
+    group('layout by width', () {
+      testWidgets('under 600 dp stacks the hero above the content', (
+        tester,
+      ) async {
+        _setSize(tester, const Size(599, 844));
+        await pump(tester, PokemonDetailLoaded(pokemonDetailFixture()));
+        expect(find.byType(PokemonDetailHero), findsOneWidget);
+        expect(find.byType(PokemonDetailSideHero), findsNothing);
+        expect(find.byType(SingleChildScrollView), findsOneWidget);
+        final hero = tester.getRect(find.byType(PokemonDetailHero));
+        expect(hero.width, 599);
+        expect(hero.bottom, lessThanOrEqualTo(tester.getRect(_name).top));
+      });
+
+      for (final size in const [Size(600, 900), Size(844, 390)]) {
+        testWidgets('at ${size.width.toInt()} dp puts the hero left of the '
+            'scrolling content, full width', (tester) async {
+          _setSize(tester, size);
+          await pump(tester, PokemonDetailLoaded(pokemonDetailFixture()));
+          expect(find.byType(PokemonDetailHero), findsNothing);
+          final hero = tester.getRect(find.byType(PokemonDetailSideHero));
+          expect(hero.left, 0);
+          expect(hero.height, size.height);
+          expect(tester.getRect(_name).left, greaterThan(hero.right));
+          expect(
+            tester.getRect(find.byType(SingleChildScrollView)).right,
+            size.width,
+          );
+        });
+      }
+
+      testWidgets('from 840 dp centres the layout at most 1120 dp wide', (
+        tester,
+      ) async {
+        _setSize(tester, const Size(1440, 900));
+        await pump(tester, PokemonDetailLoaded(pokemonDetailFixture()));
+        final hero = tester.getRect(find.byType(PokemonDetailSideHero));
+        final pane = tester.getRect(find.byType(SingleChildScrollView));
+        expect(hero.left, (1440 - 1120) / 2);
+        expect(pane.right, 1440 - (1440 - 1120) / 2);
+        expect(tester.getRect(_name).left, greaterThan(hero.right));
+      });
+
+      testWidgets('the loading skeleton follows the width too', (tester) async {
+        _setSize(tester, const Size(844, 390));
+        await pump(tester, const PokemonDetailLoading());
+        expect(find.byType(DetailBackButton), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      for (final size in const [
+        Size(390, 844),
+        Size(600, 900),
+        Size(844, 390),
+        Size(1440, 900),
+      ]) {
+        testWidgets('nothing overflows at ${size.width.toInt()}×'
+            '${size.height.toInt()} with 200 percent text', (tester) async {
+          _setSize(tester, size);
+          for (final state in [
+            const PokemonDetailLoading(),
+            PokemonDetailLoaded(
+              pokemonDetailFixture(),
+              savedData: SavedDataNotice.couldNotUpdate,
+            ),
+          ]) {
+            await tester.pumpWidget(const SizedBox());
+            await pump(tester, state, scale: 2);
+            expect(tester.takeException(), isNull);
+            await tester.drag(
+              find.byType(SingleChildScrollView),
+              const Offset(0, -3000),
+            );
+            // The loading skeleton shimmers forever, so it never settles:
+            // give the scroll time to end instead.
+            if (state is PokemonDetailLoading) {
+              await tester.pump(const Duration(seconds: 2));
+            } else {
+              await tester.pumpAndSettle();
+            }
+            expect(tester.takeException(), isNull);
+          }
+          expect(find.text('Lightning-Rod'), findsOneWidget);
+          expect(find.text('Hidden'), findsOneWidget);
+        });
+      }
+
+      for (final size in const [Size(390, 844), Size(844, 390)]) {
+        testWidgets('meets the tap-target and label guidelines at '
+            '${size.width.toInt()} dp', (tester) async {
+          final semantics = tester.ensureSemantics();
+          _setSize(tester, size);
+          await pump(
+            tester,
+            PokemonDetailLoaded(
+              pokemonDetailFixture(),
+              savedData: SavedDataNotice.offline,
+            ),
+          );
+          await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+          expect(
+            tester.getSemantics(find.byType(DetailBackButton)),
+            isSemantics(tooltip: 'Back to Pokédex', isButton: true),
+          );
+          semantics.dispose();
+        });
+      }
+
+      testWidgets('the back button shows the focus ring with the keyboard', (
+        tester,
+      ) async {
+        await pump(tester, PokemonDetailLoaded(pokemonDetailFixture()));
+        BorderSide side() =>
+            (tester
+                        .widget<Material>(
+                          find
+                              .descendant(
+                                of: find.byType(DetailBackButton),
+                                matching: find.byType(Material),
+                              )
+                              .first,
+                        )
+                        .shape!
+                    as OutlinedBorder)
+                .side;
+        expect(side().style, BorderStyle.none);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+
+        expect(side().color, AppPalette.dark.focusRing);
+        expect(side().width, AppSizes.focusRingWidth);
+      });
+
+      testWidgets('the back button keeps keyboard focus when the data '
+          'arrives', (tester) async {
+        whenListen(
+          cubit,
+          Stream<PokemonDetailState>.fromFuture(
+            Future.delayed(
+              const Duration(seconds: 1),
+              () => PokemonDetailLoaded(pokemonDetailFixture()),
+            ),
+          ),
+          initialState: const PokemonDetailLoading(),
+        );
+        await tester.pumpApp(
+          BlocProvider.value(value: cubit, child: const PokemonDetailView()),
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        final focused = FocusManager.instance.primaryFocus;
+        bool onBackButton() => find
+            .descendant(
+              of: find.byType(DetailBackButton),
+              matching: find.byElementPredicate(
+                (element) =>
+                    element == FocusManager.instance.primaryFocus?.context,
+              ),
+            )
+            .evaluate()
+            .isNotEmpty;
+        expect(onBackButton(), isTrue);
+
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump();
+
+        expect(find.text('Pikachu'), findsOneWidget);
+        expect(FocusManager.instance.primaryFocus, same(focused));
+        expect(onBackButton(), isTrue);
+      });
+
+      testWidgets('crossing a breakpoint keeps the scroll offset', (
+        tester,
+      ) async {
+        double offset() => tester
+            .state<ScrollableState>(find.byType(Scrollable))
+            .position
+            .pixels;
+        _setSize(tester, const Size(390, 844));
+        await pump(tester, PokemonDetailLoaded(pokemonDetailFixture()));
+        await tester.drag(
+          find.byType(SingleChildScrollView),
+          const Offset(0, -200),
+        );
+        await tester.pumpAndSettle();
+        final before = offset();
+        expect(before, greaterThan(0));
+
+        _setSize(tester, const Size(844, 390));
+        await tester.pumpAndSettle();
+        expect(find.byType(PokemonDetailSideHero), findsOneWidget);
+        expect(offset(), before);
+
+        _setSize(tester, const Size(1200, 390));
+        await tester.pumpAndSettle();
+        expect(offset(), before);
+
+        _setSize(tester, const Size(390, 844));
+        await tester.pumpAndSettle();
+        expect(find.byType(PokemonDetailHero), findsOneWidget);
+        expect(offset(), before);
+      });
+    });
   });
+}
+
+final Finder _name = find.text('Pikachu');
+
+void _setSize(WidgetTester tester, Size size) {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
 }
