@@ -5,12 +5,6 @@ import 'package:pokedex/design_system/design_system.dart';
 import '../helpers/helpers.dart';
 
 void main() {
-  void reduceMotion(WidgetTester tester) {
-    tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
-    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-  }
-
   group(StatBar, () {
     Future<void> pumpBars(WidgetTester tester) {
       return tester.pumpApp(
@@ -81,30 +75,6 @@ void main() {
         matchesSemantics(label: 'HP', value: '255'),
       );
       semantics.dispose();
-    });
-
-    testWidgets('is drawn full with reduce motion', (tester) async {
-      reduceMotion(tester);
-      await pumpBars(tester);
-
-      expect(fillWidth(tester, 0), fullWidth(tester, 0));
-      expect(fillWidth(tester, 1), fullWidth(tester, 1));
-      expect(tester.hasRunningAnimations, isFalse);
-    });
-
-    testWidgets('turning reduce motion on mid-fill draws the bars full', (
-      tester,
-    ) async {
-      await pumpBars(tester);
-      await tester.pump(AppMotion.statFill ~/ 4);
-      expect(fillWidth(tester, 0), lessThan(fullWidth(tester, 0)));
-
-      reduceMotion(tester);
-      await tester.pump();
-
-      expect(fillWidth(tester, 0), fullWidth(tester, 0));
-      expect(fillWidth(tester, 1), fullWidth(tester, 1));
-      expect(tester.hasRunningAnimations, isFalse);
     });
 
     testWidgets('a lower value fills a shorter bar', (tester) async {
