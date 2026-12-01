@@ -47,7 +47,7 @@ final class PokemonDetail extends Equatable {
   final String? animatedArtworkUrl;
 
   /// The official artwork by id, tried when [artworkUrl] is absent.
-  String get fallbackImageUrl => listFallbackImageUrlFor(id);
+  String get fallbackImageUrl => artworkUrlFor(id);
 
   /// Sum of the six base stats.
   int get totalStats => stats.values.fold(0, (sum, value) => sum + value);

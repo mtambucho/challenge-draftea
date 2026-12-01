@@ -140,10 +140,7 @@ class PokemonCard extends StatelessWidget {
                           alignment: Alignment.bottomCenter,
                           child: Transform.translate(
                             offset: const Offset(0, _imageDrop),
-                            child: PokemonListImage(
-                              url: pokemon.imageUrl,
-                              fallbackUrl: pokemon.fallbackImageUrl,
-                            ),
+                            child: PokemonListImage(url: pokemon.imageUrl),
                           ),
                         ),
                       ),

@@ -63,7 +63,7 @@ Each criterion is verified with an automated test or with a manual QA step from 
 - Grid of cards with image, number (`#025`, at least 3 digits) and capitalized name.
 - The data comes from `GET /pokemon?limit=40&offset=n`.
 - The id is extracted from the `url` of each item and used to build the image URL: there are no additional requests to the detail endpoint. Each image is downloaded when its card enters the screen.
-- The image is the SVG illustration of the Pokémon; if it does not exist or does not load, the official artwork; without either, a placeholder (D40).
+- The image is the official artwork of the Pokémon, built from its id; if it does not exist or does not load, a placeholder (D47).
 
 **States**
 
@@ -133,8 +133,8 @@ These are three different capabilities, with different guarantees per platform:
 
 **Images**
 
-- Mobile: `cached_network_image` stores each downloaded image as a file in the app's cache directory, capped at 2,000 files and 30 days. The list SVGs are stored in the same cache. The operating system can clear that directory if it needs space.
-- Web: the service worker stores each downloaded image (list SVG and artwork), with a target of 2,000 images. Cleanup deletes the oldest stored entries in batches: between cleanups the cache can exceed the target, and concurrent writes can also affect the count. This is not a strict maximum. It only stores complete and valid responses. An image never seen shows the placeholder without network. The animated model of the detail is never stored on disk, on mobile or on Web (D46).
+- Mobile: `cached_network_image` stores each downloaded image as a file in the app's cache directory, capped at 2,000 files and 30 days. The detail artwork is the same file as its card, so a visited card already has it. The operating system can clear that directory if it needs space.
+- Web: the service worker stores each downloaded image (the official artwork; not the animated model), with a target of 2,000 images. Cleanup deletes the oldest stored entries in batches: between cleanups the cache can exceed the target, and concurrent writes can also affect the count. This is not a strict maximum. It only stores complete and valid responses. An image never seen shows the placeholder without network. The animated model of the detail is never stored on disk, on mobile or on Web (D46).
 
 **Policy: cache-first with a 24 h TTL; stale data is shown at once and updated in the background**
 
@@ -236,7 +236,7 @@ These are concrete checks. Full WCAG AA conformance is not claimed.
 - The text color pairs use the values from `tokens.json`, which declares their contrast. Three pairs are checked with an external tool: primary text, secondary text and text on a type pill.
 - The lists build only the visible items. No blur or large shadows are used.
 - **Images on mobile:** they are decoded at the size they are shown.
-- **Images on Web:** that decoding adjustment does not apply. The mitigation is the source: the list uses the SVG, of 15 to 60 KB, and the large artwork only for the Pokémon without an SVG (D40).
+- **Images on Web:** that decoding adjustment does not apply: the browser decodes each artwork at its full size (475 px). It is not measured as a problem; the mitigation would be a smaller source (D47).
 
 ## 5. Animations and optional polish
 
@@ -297,6 +297,8 @@ One branch and one PR per delivery. Each delivery leaves a short note in `docs/f
 **Intermediate delivery `refactor/drop-reduce-motion`** (requested by Martín on 2026-12-01): the app stops honoring the system "reduce motion" setting, so the Poké Ball and every other animation always run (D45).
 
 **Intermediate delivery `refactor/simplify-detail-artwork`** (proposed by Martín on 2026-12-01, first step of the simplification): the detail stops choosing its image by the network (D41). It tries the animated 3D model and, if it does not load, the official artwork, and the first one that loads comes out of the Poké Ball of A1 (D32, D46). When a network comes back with the detail open, the animated model no longer replaces the still image. R5 and R12 are still met.
+
+**Intermediate delivery `refactor/list-static-artwork`** (proposed by Martín on 2026-12-01, second step of the simplification, stacked on the previous one): the list shows the official artwork instead of the SVG illustration, and the SVG pipeline is removed (D47). R2 and R13 are still met, with no additional requests to the API.
 
 **Timebox:** the maximum of one day of effective development set by the challenge is respected. The estimates are indicative and do not set an additional hour limit. The real time spent is recorded. Functional requirements, tests and documentation are prioritized; visual polish is done with the available time.
 

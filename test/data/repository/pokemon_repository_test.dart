@@ -128,16 +128,9 @@ void main() {
   group(PokemonListItem, () {
     const item = PokemonListItem(id: 10326, name: 'meowstic-female-mega');
 
-    test('builds the SVG image url from the id', () {
+    test('builds the official artwork url from the id', () {
       expect(
         item.imageUrl,
-        'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/dream-world/10326.svg',
-      );
-    });
-
-    test('builds the official artwork fallback url from the id', () {
-      expect(
-        item.fallbackImageUrl,
         'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10326.png',
       );
     });
