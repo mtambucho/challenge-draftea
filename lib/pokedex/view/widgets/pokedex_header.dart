@@ -7,26 +7,18 @@ import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/l10n/l10n.dart';
 import 'package:pokedex/pokedex/cubit/pokedex_cubit.dart';
 
-/// The large "Pokédex" header of the list, as a pinned sliver that collapses
-/// with the scroll (spec, F7 A4; `V2_Motion`, header collapse).
+/// A pinned header that collapses as the list scrolls.
 ///
-/// Expanded, it shows the badge and the 48 pt title. As the list scrolls,
-/// the badge fades out over the first [AppMotion.headerBadgeFade] dp, the
-/// title scales down to [collapsedTitleSize] and docks into a bar of at
-/// least [collapsedHeight], and a 1 dp divider fades in. The refresh button
-/// stays in the bar, so it can be reached from anywhere in the list.
-///
-/// Both heights are measured from the real text, so scaled text makes the
-/// header taller instead of clipping it.
+/// Its heights follow the measured text to avoid clipping at larger scales.
 class PokedexHeader extends StatefulWidget {
   const new({required this.showRefreshButton, super.key});
 
   final bool showRefreshButton;
 
-  /// Height of the collapsed bar (`V2_List_Collapsed`).
+  /// Height of the collapsed bar.
   static const double collapsedHeight = 64;
 
-  /// Size of the docked title (`V2_List_Collapsed`).
+  /// Size of the docked title.
   static const double collapsedTitleSize = 22;
 
   static const double _badgeHeight = 24;
@@ -288,7 +280,7 @@ class _PokedexHeaderDelegate extends SliverPersistentHeaderDelegate {
             ),
           ),
         ),
-        // The refresh button sits right of the title (`V2_List_Web`) and
+        // The refresh button sits right of the title and
         // stays in the bar.
         if (showRefreshButton)
           PositionedDirectional(
@@ -314,7 +306,7 @@ class _PokedexHeaderDelegate extends SliverPersistentHeaderDelegate {
 
 /// The Web refresh button: a 48 dp circle with the refresh icon. While a
 /// refresh is in flight it is disabled, is announced as "Refreshing" and
-/// shows a small lime spinner instead of the icon (`V2_List_WebRefreshing`).
+/// shows a small lime spinner instead of the icon.
 class _RefreshButton extends StatelessWidget {
   const new();
 

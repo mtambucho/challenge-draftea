@@ -56,7 +56,7 @@ abstract final class AppTheme {
           ),
         ),
       ),
-      // Scrollbars stay visible on web (`V2_WebStates`). Flutter builds them
+      // Scrollbars stay visible on web. Flutter builds them
       // only where the platform expects one (desktop browsers), not on
       // touch devices.
       scrollbarTheme: ScrollbarThemeData(

@@ -3,7 +3,7 @@ import 'package:pokemon_repository/src/pokemon_repository_exception.dart';
 
 /// One result of the repository: a [value], whether it came from the cache
 /// and, when it is a saved copy shown because updating it failed, the
-/// failure (spec, F3).
+/// failure.
 final class Fetched<T> extends Equatable {
   /// Creates a result. Without [staleBecause] or [isRevalidating] the value
   /// is current: fresh from the network or, with [isFromCache], saved and

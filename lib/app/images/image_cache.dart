@@ -1,6 +1,6 @@
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
-/// Limits of the image cache on iOS and Android (spec, F3; decision D18).
+/// Limits of the image cache on iOS and Android.
 ///
 /// The default limit is smaller than the number of Pokémon and would drop
 /// the images of items already seen.

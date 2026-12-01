@@ -36,7 +36,7 @@ abstract final class CacheMapping {
     );
   }
 
-  /// The displayed fields of [detail] (decision D4), as JSON-compatible
+  /// The displayed fields of [detail], as JSON-compatible
   /// values.
   static CachedDetail toCachedDetail(
     PokemonDetail detail, {
@@ -76,7 +76,7 @@ abstract final class CacheMapping {
     final stats = fields['stats'];
     final abilities = fields['abilities'];
     final artworkUrl = fields['artworkUrl'];
-    // Optional: details saved before it existed do not have it (D4).
+    // Optional: details saved before it existed do not have it.
     final animated = fields['animatedArtworkUrl'];
     if (name is! String ||
         // Numbers are read as num: a whole double can come back as an int.

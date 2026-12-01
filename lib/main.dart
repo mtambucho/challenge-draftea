@@ -40,7 +40,7 @@ Future<void> main() async {
 /// Opens the local cache: a file on iOS and Android, IndexedDB on Web.
 ///
 /// If the storage cannot be opened, the app still starts with a cache in
-/// memory: it works online, but nothing survives a restart (decision D26).
+/// memory: it works online, but nothing survives a restart.
 Future<PokemonCache> _openCache() async {
   try {
     return await PokemonCache.open(

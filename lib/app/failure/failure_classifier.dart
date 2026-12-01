@@ -4,7 +4,7 @@ import 'package:pokedex/app/network_status.dart';
 import 'package:pokemon_repository/pokemon_repository.dart';
 
 /// The single place that turns a repository error into what the user is
-/// told (spec, F3; decisions D19 and D27).
+/// told.
 ///
 /// "Offline" is never derived from the exception alone: only a failure
 /// without a response asks [NetworkStatus], and only a system that reports

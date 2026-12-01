@@ -1,7 +1,6 @@
 /// Width thresholds and the layout rules derived from them.
 ///
-/// Layout depends on the available width, never on the orientation
-/// (spec, F4).
+/// Layout depends on the available width, never on the orientation.
 abstract final class AppBreakpoints {
   /// From this width up: 4-column list and side-by-side detail.
   static const double medium = 600;

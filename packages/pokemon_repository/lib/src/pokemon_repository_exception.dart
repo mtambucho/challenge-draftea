@@ -1,4 +1,4 @@
-/// The closed set of errors the repository throws (decision D7).
+/// The closed set of errors the repository throws.
 ///
 /// The rest of the app never sees `dio` or storage errors: it switches over
 /// these three cases.
@@ -12,7 +12,7 @@ sealed class PokemonRepositoryException implements Exception {
 /// No response arrived: connection error or timeout.
 ///
 /// It does not mean the device is offline: the app says so only when the
-/// system also reports no network (decision D19).
+/// system also reports no network.
 final class PokemonNoResponseException extends PokemonRepositoryException {
   /// Creates the error, keeping the lower-level [cause].
   const new([super.cause]);

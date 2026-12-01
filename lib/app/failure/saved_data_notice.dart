@@ -1,4 +1,4 @@
-/// Why saved data is on screen instead of fresh data (spec, F3). The view
+/// Why saved data is on screen instead of fresh data. The view
 /// shows it as the saved-data banner.
 enum SavedDataNotice {
   /// The update got no response and the system reports no network:

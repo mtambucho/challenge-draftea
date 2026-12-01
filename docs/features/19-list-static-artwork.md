@@ -10,6 +10,9 @@
 - **Removed:** `CachedSvgLoader`, `BrowserSvgImage` and its Web rasterizing, `FramePacedQueue`, the SVG methods of `PokemonImages`, the SVG cache limit in `main`, the `flutter_svg`, `vector_graphics` and `web` dependencies, and their tests. Tests no longer compile a local SVG: `TestBitmap` is the only test image.
 - **Docs:** spec (F1, F3, F6, section 6), D47, D40, D43, D2, D18, D28, `CLAUDE.md`, the `pokeapi` and `crear-feature` skills, `docs/qa-mobile.md`.
 
+- **Review of PR #28:** images are decoded to fit the square keeping their aspect ratio (`ResizeImagePolicy.fit`), so an artwork that is not square is not stretched; a test helper comment no longer mentions an SVG.
+- **Merge of `main`:** after #26 (squashed) and #27, the README lines about the SVG list image now describe D47.
+
 ## How it was verified
 
 | Check | Result |
