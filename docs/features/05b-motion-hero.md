@@ -32,6 +32,7 @@ Es la última parte de la entrega 5. Sale de `main` con las entregas 4 y 5a ya m
 | Adelante del navegador | Como un tap: hay vuelo |
 | Entrada directa por URL | No hay vuelo de entrada; al volver, hay vuelo si la card de ese id ya está en el listado |
 | "Reducir movimiento" | No hay vuelo: `HeroMode` lo apaga en los dos extremos y la página aparece de golpe. Además, Flutter ya acorta cualquier `AnimationController` al 5 % (21 ms), por eso los tests miran el primer frame |
+| Activar "reducir movimiento" en pleno vuelo | El sprite en vuelo desaparece y los dos extremos vuelven a mostrar su contenido en el siguiente frame, sin esperar a que termine la transición de la ruta |
 | Listado (F2) | Conserva sus ítems, su scroll y la posición de la card. El Hero solo oculta el sprite de la card mientras vuela |
 
 Lo único que el vuelo oculta durante 420 ms es el artwork, al que representa el sprite que vuela, aunque ya esté en caché: es lo que hace un `Hero` y queda registrado como costo en D33. Texto, tipos y stats no esperan.
@@ -45,9 +46,9 @@ El tamaño del sprite en vuelo lo fija el rectángulo del `Hero` (layout de una 
 - `pokemon_detail_view_test`: el Cubit simulado ahora devuelve `id`, porque la vista lo usa para el tag.
 - `app_motion_test`: "keeps the platform durations" pasa a "lasts the hero transition, both ways (D32)", porque la conducta cambió a propósito.
 
-**Tests nuevos (17). Ninguno usa `pumpAndSettle` con un skeleton en pantalla: durante el vuelo se avanza con `pump(duración)`, y `pumpAndSettle` llega recién con el detalle cargado:**
+**Tests nuevos (19). Ninguno usa `pumpAndSettle` con un skeleton en pantalla: durante el vuelo se avanza con `pump(duración)`, y `pumpAndSettle` llega recién con el detalle cargado:**
 
-- **Componente (5):** el tag y la curva; el sprite vuela al ir y al volver, y en el destino aparece su propio contenido; sin vuelo con "reducir movimiento".
+- **Componente (7):** el tag y la curva; el sprite vuela al ir y al volver, y en el destino aparece su propio contenido; sin vuelo con "reducir movimiento", también si se activa durante la ida o la vuelta.
 - **App (12):**
   - apilado y lado a lado: el vuelo va al cuadro de 276 dp del skeleton, los datos llegan en pleno vuelo, el cuadro no se mueve, la opacidad sigue en 1 y un frame antes del final el sprite está sobre el cuadro;
   - la vuelta en los dos layouts: un frame antes del final el sprite está sobre su card;
@@ -63,7 +64,7 @@ El tamaño del sprite en vuelo lo fija el rectángulo del `Hero` (layout de una 
 
 | Verificación | Resultado |
 |---|---|
-| `make check` | Pasa: formato sin cambios, análisis sin observaciones; app 265, cliente 71, caché 33, repositorio 53 |
+| `make check` | Pasa: formato sin cambios, análisis sin observaciones; app 267, cliente 71, caché 33, repositorio 53 |
 | Mutaciones (se deshace la conducta, se corre el test y se restaura el código) | Sin la `GlobalKey`: fallan los dos tests de "datos en pleno vuelo" (opacidad 0,2 en lugar de 1). Sin `HeroMode`: fallan los dos tests de "reducir movimiento". Después de la revisión: sin la `GlobalKey` falla también el de cambio de ancho, y sin `transitionOnUserGestures` falla el del gesto de iOS. En la primera versión de los tests ninguna de las dos mutaciones hacía fallar nada; se corrigieron hasta que fallaran |
 | Web real: `flutter build web --release` en Chrome headless, manejado por DevTools Protocol (clics y capturas a 60, 140, 220 y 320 ms) | 390 × 844 y 1440 × 900: el sprite vuela sobre el skeleton y sobre el hero cargado, con los datos ya visibles; aterriza en el artwork; vuelve con atrás del navegador y vuela de nuevo con adelante. Con `prefers-reduced-motion: reduce`, a los 60 ms el detalle ya está completo, sin sprite en vuelo, y al volver pasa lo mismo |
 
@@ -89,6 +90,18 @@ Un agente independiente, de solo lectura, revisó el PR #9 con el skill `pr-revi
 - **Menor, tests que llamaban a `pumpAndSettle` justo después del tap, con el skeleton en pantalla:** ahora avanzan primero los 420 ms con `pump`.
 - **Menor, "reducir movimiento" al volver no tenía test:** ahora tiene.
 - **Menor, quedaban sin documentar:** el artwork oculto durante el vuelo (ahora es costo de D33), el vuelo fuera de la vista con el detalle scrolleado, el tamaño fijado por layout y el recorte en el primer frame.
+
+## Corrección posterior del PR #9
+
+`HeroMode` impide iniciar vuelos, pero no detiene uno que ya empezó. Al activar
+"reducir movimiento" durante la transición, el sprite seguía moviéndose y el
+artwork permanecía oculto hasta que terminaba la animación de la ruta.
+
+Ahora el shuttle observa también la preferencia y deja de dibujarse al activarla.
+Los placeholders de los extremos muestran su contenido en ese mismo frame. Con
+la preferencia desactivada se mantienen los placeholders por defecto de Flutter.
+Dos tests cubren el cambio durante la ida y la vuelta: ambos fallan con la
+implementación anterior y pasan con la corrección.
 
 ## Esfuerzo real
 

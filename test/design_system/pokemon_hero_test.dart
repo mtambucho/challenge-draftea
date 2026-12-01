@@ -103,6 +103,36 @@ void main() {
       expect(tester.getRect(find.byKey(sprite)), spriteRect);
     });
 
+    for (final returning in [false, true]) {
+      testWidgets('stops an active ${returning ? 'pop' : 'push'} flight when '
+          'reduce motion is enabled', (tester) async {
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        await pumpPages(tester);
+        await tester.tap(find.byKey(sprite));
+        await tester.pump();
+        if (returning) {
+          await tester.pumpAndSettle();
+          tester.state<NavigatorState>(find.byType(Navigator)).pop();
+          await tester.pump();
+        }
+        await tester.pump(AppMotion.heroTransition ~/ 4);
+        expect(tester.getRect(find.byKey(sprite)), isNot(spriteRect));
+
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        await tester.pump();
+        // Both endpoints reappear on this frame and the flying duplicate
+        // is gone, without waiting for the route's animation to finish.
+        expect(find.byKey(sprite), findsOneWidget);
+        expect(tester.getRect(find.byKey(sprite)), spriteRect);
+        expect(tester.getRect(find.byKey(artwork)), slotRect);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('does not fly with reduce motion', (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(disableAnimations: true);

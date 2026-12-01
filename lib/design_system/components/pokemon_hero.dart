@@ -37,20 +37,26 @@ class PokemonHero extends StatelessWidget {
   static String tagFor(int id) => 'mon-$id';
 
   @override
-  Widget build(BuildContext context) => HeroMode(
-    enabled: !AppMotion.reduced(context),
-    child: Hero(
-      tag: tagFor(id),
-      curve: AppMotion.standard,
-      // The sprite also follows a back swipe (iOS, macOS) or a predictive
-      // back (Android).
-      transitionOnUserGestures: true,
-      // Flutter takes the shuttle from the destination, or else from the
-      // source: the landing end is one of the two in both directions.
-      flightShuttleBuilder: landing ? _cardSprite : null,
-      child: child,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final reduced = AppMotion.reduced(context);
+    return HeroMode(
+      enabled: !reduced,
+      child: Hero(
+        tag: tagFor(id),
+        curve: AppMotion.standard,
+        // HeroMode only prevents new flights. If the preference changes in
+        // flight, reveal the stationary child on this frame as well.
+        placeholderBuilder: reduced ? (context, size, child) => child : null,
+        // The sprite also follows a back swipe (iOS, macOS) or a predictive
+        // back (Android).
+        transitionOnUserGestures: true,
+        // Flutter takes the shuttle from the destination, or else from the
+        // source: the landing end is one of the two in both directions.
+        flightShuttleBuilder: landing ? _cardSprite : null,
+        child: child,
+      ),
+    );
+  }
 
   /// The card's sprite: the source of a push, the destination of a pop.
   static Widget _cardSprite(
@@ -63,6 +69,12 @@ class PokemonHero extends StatelessWidget {
     final card = direction == HeroFlightDirection.push
         ? fromHeroContext
         : toHeroContext;
-    return (card.widget as Hero).child;
+    final sprite = (card.widget as Hero).child;
+    // The overlay outlives changes to HeroMode. Watch the preference here,
+    // too, so an existing shuttle disappears when the endpoints reappear.
+    return Builder(
+      builder: (context) =>
+          AppMotion.reduced(context) ? const SizedBox.shrink() : sprite,
+    );
   }
 }
