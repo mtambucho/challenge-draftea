@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -94,6 +95,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(PokedexPage), findsOneWidget);
     });
+    testWidgets('opens a detail and goes back with the keyboard only', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pump(tester, '/');
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.path, '/pokemon/25');
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.path, '/');
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
     testWidgets('retains list scroll position when returning from detail', (
       tester,
     ) async {
