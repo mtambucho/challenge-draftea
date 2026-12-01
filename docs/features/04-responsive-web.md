@@ -34,7 +34,7 @@ Capturas en `build/qa/` (ignorado por git).
 
 ### Correcciones durante la revisión del PR
 
-- Scroll primario explícito en ambos layouts: PageDown y las flechas permiten recorrer el detalle con el foco en volver también en escritorio.
+- Scroll primario explícito en ambos layouts: PageDown y PageUp permiten recorrer el detalle con el foco en volver también en escritorio.
 - Volver permanece montado entre carga, datos y error, y al redimensionar. Los tests de cambio de ancho y carga fallida reproducían la pérdida de foco antes de la corrección.
 - Rotar durante un gesto ya no restaura cero: se conserva el scroll montado. El test reproduce un desplazamiento de 200 dp durante un arrastre y cruza el breakpoint antes de soltarlo.
 - El test de skeleton ahora comprueba la posición relativa del hero y la hoja, además de la ausencia de excepciones.
