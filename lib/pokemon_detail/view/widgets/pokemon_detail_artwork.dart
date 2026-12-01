@@ -17,7 +17,7 @@ import 'package:vector_graphics/vector_graphics_compat.dart'
 /// The Pokéball waits in it while the detail and then the image load; the
 /// Pokémon comes out of it as soon as the image is ready. Which image that
 /// is, the [PokemonArtworkCubit] of the page decides: this widget tells it
-/// the Pokémon, the network and "reduce motion", and draws its state.
+/// the Pokémon and the network, and draws its state.
 ///
 /// The views give it one global key per page, so it is the same element in
 /// loading and loaded, stacked or side by side, and the Pokéball does not
@@ -45,12 +45,10 @@ class _PokemonDetailArtworkState extends State<PokemonDetailArtwork> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!_started) {
-      _artwork.networkChanged(context.read<NetworkCubit>().state);
-    }
-    _artwork.reducedMotionChanged(reduced: AppMotion.reduced(context));
-    if (!_started) {
       _started = true;
-      _artwork.show(widget.pokemon, decodeSize: _decodeSize);
+      _artwork
+        ..networkChanged(context.read<NetworkCubit>().state)
+        ..show(widget.pokemon, decodeSize: _decodeSize);
     }
   }
 

@@ -491,21 +491,6 @@ void main() {
         expect(svg, findsOneWidget);
       });
 
-      testWidgets('with reduce motion, shows the SVG without trying the '
-          'animated model', (tester) async {
-        tester.platformDispatcher.accessibilityFeaturesTestValue =
-            const FakeAccessibilityFeatures(disableAnimations: true);
-        addTearDown(
-          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-        );
-        final animated = useAnimated(MemoryImage(_transparentPng));
-        // Not [pump]: its own MediaQuery would drop "reduce motion".
-        await pumpWith(tester, animatedDetail);
-        await settle(tester);
-        expect(animated, isEmpty);
-        expect(svg, findsOneWidget);
-      });
-
       testWidgets('when the network comes back, the animated model replaces '
           'the SVG', (tester) async {
         final animated = useAnimated(MemoryImage(_transparentPng));
@@ -528,61 +513,6 @@ void main() {
         expect(animated, [animatedUrl]);
         expect(shown<MemoryImage>(), findsOneWidget);
         expect(svg, findsNothing);
-      });
-
-      void reduceMotion(WidgetTester tester, {required bool on}) {
-        tester.platformDispatcher.accessibilityFeaturesTestValue =
-            FakeAccessibilityFeatures(disableAnimations: on);
-        addTearDown(
-          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-        );
-      }
-
-      testWidgets('reduce motion turned on during the download of the '
-          'animated model leaves the SVG', (tester) async {
-        useAnimated(MemoryImage(_transparentPng));
-        await pumpWith(tester, animatedDetail);
-        await tester.pump();
-        reduceMotion(tester, on: true);
-        await tester.pump();
-        await settle(tester);
-        expect(shown<MemoryImage>(), findsNothing);
-        expect(svg, findsOneWidget);
-      });
-
-      testWidgets('reduce motion turned on with the animation on screen '
-          'shows the SVG, without the Pokéball coming back', (tester) async {
-        useAnimated(MemoryImage(_transparentPng));
-        await pumpWith(tester, animatedDetail);
-        await settle(tester);
-        expect(shown<MemoryImage>(), findsOneWidget);
-
-        reduceMotion(tester, on: true);
-        await tester.pump();
-        expect(ball(), findsNothing);
-        await tester.pump();
-        expect(svg, findsOneWidget);
-        expect(shown<MemoryImage>(), findsNothing);
-        expect(ball(), findsNothing);
-      });
-
-      testWidgets('reduce motion turned off brings the animation in', (
-        tester,
-      ) async {
-        reduceMotion(tester, on: true);
-        final animated = useAnimated(MemoryImage(_transparentPng));
-        await pumpWith(tester, animatedDetail);
-        await settle(tester);
-        expect(animated, isEmpty);
-
-        reduceMotion(tester, on: false);
-        await tester.pump();
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 100)),
-        );
-        await tester.pump();
-        expect(animated, [animatedUrl]);
-        expect(shown<MemoryImage>(), findsOneWidget);
       });
 
       testWidgets('a network that comes back while the still image loads '

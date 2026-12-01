@@ -22,8 +22,7 @@ typedef PressableCardBuilder = Widget Function(
 ///   content built by [builder] is excluded.
 /// - It shrinks while pressed and rises while hovered (spec, F7 A3), with
 ///   the ring. Only its paint moves: the area that takes the pointer stays
-///   put, so a hovered card never slides out from under the mouse. With
-///   "reduce motion" on, both changes are instant.
+///   put, so a hovered card never slides out from under the mouse.
 class PressableCard extends StatefulWidget {
   const new({
     required this.builder,
@@ -56,23 +55,11 @@ class _PressableCardState extends State<PressableCard>
     Tween<double>(begin: 0, end: -AppMotion.hoverLift),
   );
 
-  /// Read here and not when the states change: the ink well also reports
-  /// states while the card is being removed, when the context is unusable.
-  bool _reduceMotion = false;
-
   @override
   void initState() {
     super.initState();
     _states.addListener(_onStates);
     FocusManager.instance.addHighlightModeListener(_onHighlightMode);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _reduceMotion = AppMotion.reduced(context);
-    // Turning "reduce motion" on mid-animation jumps to the end at once.
-    if (_reduceMotion) _onStates();
   }
 
   @override
@@ -109,11 +96,7 @@ class _PressableCardState extends State<PressableCard>
   }) {
     final target = active ? 1.0 : 0.0;
     if (controller.value == target && !controller.isAnimating) return;
-    controller.animateTo(
-      target,
-      duration: _reduceMotion ? Duration.zero : duration,
-      curve: AppMotion.standard,
-    );
+    controller.animateTo(target, duration: duration, curve: AppMotion.standard);
   }
 
   void _onHighlightMode(FocusHighlightMode mode) => _rebuild();
