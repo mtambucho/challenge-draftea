@@ -1,147 +1,118 @@
-# QA mobile — Pokédex
+# Mobile QA — Pokédex
 
-Fecha: 01/12/2026, America/Montevideo. Base revisada: `b380bc4c70ce5a813a5d1d05c263272179412423`. Criterios: enunciado `docs/challenge.pdf`, `CLAUDE.md` y F1–F4/F6 y sección 7 de `docs/spec.md`.
+Date: 2026-12-01. Revision tested: `b380bc4`. Criteria: the brief (`docs/challenge.pdf`), `CLAUDE.md`, and F1–F4, F6 and section 7 of `docs/spec.md`.
 
-**Resultado:** el flujo principal online/offline pasa en el emulador Android con datos de prueba limpios. Se confirmó **una falla visual al 200 % (M01), posteriormente corregida y verificada en Android**. El retest se detalla debajo del hallazgo original. iOS tiene verificación parcial en simulador; su flujo offline permanece **no verificado**. No se probaron dispositivos reales. Una compilación exitosa no se cuenta como prueba funcional.
+**Result:** the main online and offline flow passes on the Android emulator with clean test data. One visual defect at 200 % text (M01) was found, then fixed and retested on Android. iOS was checked only partially on a simulator, and its offline flow is **not verified**. No physical device was tested. A successful build is not counted as a functional test.
 
-## Entorno
+## Environment
 
-| Elemento | Identificación y alcance |
+| Item | Identification and scope |
 |---|---|
-| Host | MacBook Pro ARM64, macOS 26.5.2 (25F84). |
-| SDK | FVM, Flutter 3.50.1, revisión ae9b586f34; Dart 3.14.0. Todos los comandos Flutter se ejecutaron con `fvm flutter`. |
-| App | `com.mtambucho.pokedex`, 0.1.0+1, debug. Android minSdk 24 / targetSdk 36. |
-| Android probado | **Emulador** Pixel 8 Pro, Android 17/API 37, ARM64, 1344 × 2992 px, 480 dpi; ADB `emulator-5554`. |
-| Android disponible | AVD `Pixel` y `Pixel_8_Pro`. Ninguno estaba conectado al empezar. Pixel quedó unauthorized; Pixel 8 Pro arrancó autorizado sin cargar snapshots. |
-| iOS probado | **Simulador** iPhone 17, iOS 26.5, UDID `E915B24D-9A46-4F07-9E4B-62923AACB230`, ya encendido al empezar. |
-| Otros simuladores iOS | iPhone 17 Pro y Pro Max, iOS 26.5, disponibles pero apagados; no probados. |
-| Hardware real | Xcode detecta dos iPhone offline, con iOS 18.6.2 y 26.5. Flutter devuelve error -27 al intentar conexión inalámbrica. No había Android físico conectado. **Ninguno probado.** |
-| Herramientas | FVM, ADB, simctl, capturas, UIAutomator y CUA. El usuario autorizó explícitamente ADB para gestos y lectura de accesibilidad. |
+| Host | MacBook Pro ARM64, macOS 26.5.2 (25F84) |
+| SDK | FVM, Flutter 3.50.1 (ae9b586f34), Dart 3.14.0. Every Flutter command ran through `fvm flutter` |
+| App | `com.mtambucho.pokedex`, 0.1.0+1, debug. Android minSdk 24, targetSdk 36 |
+| Android tested | **Emulator** Pixel 8 Pro, Android 17 / API 37, ARM64, 1344 × 2992 px, 480 dpi |
+| iOS tested | **Simulator** iPhone 17, iOS 26.5 |
+| Physical devices | Two iPhones were listed offline by Xcode; wireless connection failed (error -27). No Android phone was connected. **None tested** |
+| Tools | ADB (gestures, accessibility dumps), `simctl`, screenshots, UIAutomator |
 
-Arranque ejecutado:
+Launch:
 
 ```sh
 fvm flutter devices
-fvm flutter emulators
-fvm flutter run -d E915B24D-9A46-4F07-9E4B-62923AACB230 --no-pub
-# Android: arranque del AVD sin borrar sus datos
+fvm flutter run -d <ios-simulator-id> --no-pub
 emulator -avd Pixel_8_Pro -no-snapshot-load -no-snapshot-save
 fvm flutter run -d emulator-5554 --no-pub
 ```
 
-### Aislamiento de los datos Android
+### Android data isolation
 
-El perfil Owner contenía todas las páginas del listado y varios detalles de pruebas anteriores. Algunos sprites, desde #041, tenían archivos físicos de **0 bytes** aunque sus metadatos declaraban otra longitud; aparecieron placeholders y errores de decodificación. No se conoce cómo se produjo ese estado y **no se atribuye a una regresión de esta revisión**.
+The emulator's main user already held every list page and several details from earlier runs. Some sprites from #041 on were **0-byte files** although their metadata declared another length, so placeholders and decoding errors appeared. How that state was produced is unknown, and it is **not attributed to a regression**.
 
-Se creó el usuario efímero **QA-Draftea, id 10**, y se habilitó allí la misma app instalada con FVM, con almacenamiento nuevo. El flujo completo de abajo se repitió en ese perfil. Los sprites se descargaron correctamente y no hubo archivos vacíos. No se borró la caché del Owner. Al terminar se volvió al usuario 0 y se detuvo el perfil efímero; Android lo retiró.
+A temporary Android user was created with fresh storage, and the whole flow below was repeated there. All sprites downloaded correctly and no file was empty. The main user's cache was not deleted. The temporary user was removed at the end.
 
-### Evidencia
+### Evidence
 
-Las capturas y volcados están en **`/tmp/draftea-qa-mobile/`**, fuera del repo para respetar la instrucción de cambiar únicamente este documento. Son archivos temporales; deben conservarse antes de limpiar `/tmp`. Las observaciones, extractos y coordenadas relevantes quedan también transcritos aquí.
+Screenshots, accessibility XML dumps, copies of the Sembast database and the image cache metadata, and launch logs were kept locally during the session. They are not part of the repository; the relevant observations and bounds are transcribed below.
 
-- Recorrido Android limpio online: `android-clean-ready.png`, `android-clean-online-01..21.png`, `android-clean-online-final.png`; vistas de conjunto `android-clean-sheet-1.jpg` y `android-clean-sheet-2.jpg`.
-- Recorrido después de matar el proceso y reabrir offline: `android-clean-offline-start.png`, `android-clean-offline-01..21.png`, `android-clean-offline-final.png`; `android-offline-sheet-1.jpg` y `android-offline-sheet-2.jpg`.
-- Cada tramo tiene su XML de accesibilidad. Hay copias de la base Sembast, metadatos SQLite de imágenes y listado de archivos; no se modificaron para simular resultados.
-- Logs de arranque: `ios-run.log`, `android-run.log`, `android-emulator.log`, `android-emulator-clean.log`.
+## Passed
 
-## Pasa
+Results apply only to the device and samples listed.
 
-Los resultados se limitan al dispositivo y las muestras indicados.
-
-| ID / criterio | Pasos | Esperado | Observado / evidencia |
+| ID — criterion | Steps | Expected | Observed |
 |---|---|---|---|
-| A01 — Android, listado y dos páginas, F1 | En perfil limpio, abrir con red, recorrer la grilla por tramos superpuestos hasta #080 y esperar los sprites. | Nombres, números e imágenes; paginación sin perder cards. | #001–080 visibles con sprites en las capturas del recorrido. Las páginas persistidas tienen claves 0 y 40. Todos los sprites 1–80 aparecen en metadatos de caché y no hay archivos físicos vacíos. Al acercarse a #080 se precargó además la página offset 80: quedaron 120 datos guardados, sin que se recorrieran todos sus sprites. |
-| A02 — Android, detalle, F2 | Abrir Bulbasaur y esperar el artwork; abrir Slowpoke desde el listado desplazado. | Artwork, nombre, número y datos de detalle. | Bulbasaur #001, Grass/Poison, 0.7 m, 6.9 kg y total 318; artwork visible. Slowpoke también carga su artwork. `android-clean-detail.png`, `android-clean-slowpoke.png`. En Charmeleon se recorrieron los seis stats, total 405, Blaze y Solar-Power/Hidden. |
-| A03 — Android, cierre completo y reapertura offline, F3 | `am force-stop --user 10`; activar modo avión y apagar WiFi/datos; comprobar red; abrir con `am start -W --user 10`. | App abre sin red y usa datos persistidos, sin depender del proceso anterior. | Antes de reabrir no había proceso de la app del usuario 10; solo permanecía el del Owner. `Active default network: none`, modo avión 1, WiFi 0, datos 0. Lanzamiento informa **COLD**. Aparece listado inicial. `android-clean-offline-start.png`. |
-| A04 — Android, 80 sprites y detalle guardado offline, F3 | Después de A03, abrir Bulbasaur y recorrer de nuevo #001–080. | Mismos datos e imágenes ya vistas disponibles sin red. | Artwork de Bulbasaur y sprites de las primeras 80 cards visibles sin red, incluidos Slowpoke #079 y Slowbro #080. Se inspeccionaron ambas hojas de capturas offline. `android-clean-offline-bulbasaur.png`, recorrido offline y `android-clean-offline-final.png`. |
-| A05 — Android, detalle no visitado offline, F3 | En perfil limpio solo se habían visitado #001 y #079; sin red, abrir Ivysaur #002. | Estado offline con Retry. | “Not in your saved Pokédex”, explicación de que no está guardado y “Retry”. `android-clean-offline-unvisited.png` y XML. |
-| A06 — Android, página no guardada y reintento, F1/F3 | Sin red, avanzar hasta después de #120, tocar Retry; luego recuperar red y reintentar. | Mantener los ítems, reintento al pie y ningún falso final. | Tras #120: “Couldn't load more”, “You're offline.” y “Retry”. Reintentar offline conserva el mismo pie y las mismas cards #115–120. Al recuperar red se guarda la página de clave 120. Antes existían solo claves 0, 40 y 80; después se agrega 120. No se capturó tráfico HTTP para auditar el offset del request directamente. `android-offline-footer.png`, `android-offline-footer-retry.png`, XML y bases antes/después. |
-| A07 — Android, volver y mantener scroll, F2 | Desde #079, abrir detalle y volver con botón de la app. Repetir desde #005 usando Atrás de Android. | Conservar listado y posición de scroll durante la sesión. | Las listas no vacías de nombres/números y **bounds de todas las cards visibles coinciden exactamente** antes/después en ambos casos. `android-clean-scroll-before.xml`, `android-clean-scroll-after.xml`, `android-system-back.xml`, `android-rotation-after.xml`. |
-| A08 — Android, landscape y rotación desplazada, F4 | Rotar listado desplazado portrait → landscape → portrait; repetir con detalle desplazado al 200 %. | Layout por ancho; conservar estado y scroll al volver a la orientación inicial. | Listado pasa de 2 a 5 columnas a escala normal y vuelve a los mismos bounds. Detalle horizontal con artwork fijo a la izquierda y panel derecho desplazable. En el detalle al 200 %, todos los textos y bounds del XML coinciden antes/después del ciclo de rotación, sin reiniciar el detalle. `android-rotation-*.png/xml`, `android-detail-rotated-scrolled.png`, `android-detail-rotation-after.xml`. |
-| A09 — Android, listado al 200 %, F4/F6 | Fijar `font_scale=2.0`, ver listado portrait y landscape y desplazar hasta mostrar completos los nombres. | Grilla adaptada, nombres sin cortes ni superposición. | Una columna portrait y tres landscape. Bulbasaur, Ivysaur, Charmander, Charmeleon y Charizard legibles en las muestras recorridas. `android-clean-list-200.png`, `android-clean-list-200-landscape-names.png`. El detalle al 200 % fallaba en la revisión inicial; **M01 corregida**, ver retest. |
-| I01 — iOS, listado y detalle básicos, F1/F2 | Iniciar en iPhone 17 simulado, observar primeras cards, abrir Bulbasaur. | Nombre, número, sprites y detalle con artwork. | Dos columnas y sprites iniciales. Bulbasaur #001 con artwork, Grass/Poison, 0.7 m, 6.9 kg, total 318. `ios-initial.png`, `ios-detail.png`. No se auditó si esos datos venían de red o caché previa. |
-| I02 — iOS, landscape y volver, F2/F4 | Desplazar listado, rotar, abrir Spearow y volver con el botón. | Layout horizontal utilizable y mismo listado/scroll al volver. | Cuatro columnas en el ancho disponible; detalle lado a lado, panel derecho desplazable. Al volver reaparece fila #021–024 en la misma posición visual, con las mismas filas parciales superior/inferior. No se midió offset numérico. `ios-landscape-list.png`, `ios-landscape-detail.png`, `ios-return-scroll.png`, capturas CUA de la sesión. |
-| I03 — iOS, cierre y reapertura **con red** | `simctl terminate`, comprobar ausencia en `launchctl list`, `simctl launch`. | Proceso nuevo y listado visible. | PID anterior 7636; nuevo 19253; runner pierde conexión al proceso cerrado. Listado y sprites iniciales visibles después de reabrir. `ios-relaunch-online.png`. **No demuestra offline.** |
+| A01 — Android, list and two pages, F1 | Clean profile, online: scroll the grid in overlapping steps to #080 and wait for the sprites | Names, numbers and images; pagination without losing cards | #001–080 shown with sprites. Saved pages with keys 0 and 40, all sprites 1–80 in the cache metadata, no empty files. Near #080 the page at offset 80 was prefetched too (120 items saved) |
+| A02 — Android, detail, F2 | Open Bulbasaur; open Slowpoke from the scrolled list | Artwork, name, number and detail data | Bulbasaur #001, Grass/Poison, 0.7 m, 6.9 kg, total 318, artwork shown. Slowpoke loads its artwork. Charmeleon: six stats, total 405, Blaze and Solar-Power (Hidden) |
+| A03 — Android, full close and offline relaunch, F3 | `am force-stop`; airplane mode, Wi-Fi and data off; check the network; `am start -W` | The app opens without a network from saved data | No app process before relaunch. `Active default network: none`, airplane 1, Wi-Fi 0, data 0. Launch reported **COLD**. The first list page shows |
+| A04 — Android, 80 sprites and saved detail offline, F3 | After A03, open Bulbasaur and scroll #001–080 again | Data and images already seen are available without a network | Bulbasaur's artwork and the sprites of the first 80 cards shown offline, including Slowpoke #079 and Slowbro #080 |
+| A05 — Android, unvisited detail offline, F3 | Only #001 and #079 had been visited; offline, open Ivysaur #002 | Offline state with Retry | "Not in your saved Pokédex", the explanation and "Retry" |
+| A06 — Android, unsaved page and retry, F1/F3 | Offline, scroll past #120 and tap Retry; then restore the network and retry | Items kept, retry footer, no false end | Past #120: "Couldn't load more", "You're offline." and "Retry". Retrying offline keeps the footer and cards #115–120. With the network back, page key 120 is saved (before: 0, 40, 80). HTTP traffic was not captured, so the request offset was not audited directly |
+| A07 — Android, back keeps scroll, F2 | From #079 open the detail and go back with the app button; repeat from #005 with Android Back | List and scroll position kept during the session | Card names, numbers and **bounds of every visible card match exactly** before and after, in both cases |
+| A08 — Android, landscape and rotation while scrolled, F4 | Rotate the scrolled list portrait → landscape → portrait; repeat with the scrolled detail at 200 % | Layout by width; state and scroll kept on returning | List goes from 2 to 5 columns at the default size and returns to the same bounds. Landscape detail: artwork fixed on the left, scrolling pane on the right. Detail at 200 %: every text and bound in the dump matches before and after the rotation cycle |
+| A09 — Android, list at 200 %, F4/F6 | `font_scale=2.0`, list in portrait and landscape, scroll until names are complete | Grid adapts; names not cut or overlapped | One column in portrait, three in landscape. Bulbasaur, Ivysaur, Charmander, Charmeleon and Charizard readable in the samples. The detail at 200 % failed: see M01 |
+| I01 — iOS, basic list and detail, F1/F2 | Launch on the simulator, look at the first cards, open Bulbasaur | Name, number, sprites; detail with artwork | Two columns with sprites. Bulbasaur #001 with artwork, Grass/Poison, 0.7 m, 6.9 kg, total 318. Whether the data came from the network or an earlier cache was not audited |
+| I02 — iOS, landscape and back, F2/F4 | Scroll the list, rotate, open Spearow, go back with the button | Usable landscape layout; same list and scroll on return | Four columns; side-by-side detail with a scrolling right pane. On return, row #021–024 is in the same visual position with the same partial rows. The numeric offset was not measured |
+| I03 — iOS, close and relaunch **online** | `simctl terminate`, check it is gone, `simctl launch` | New process and list shown | New PID; list and first sprites shown. **Does not prove offline** |
 
-## Falla detectada y corregida
+## Defect found and fixed
 
-### M01 — botón de volver se superpone al peso en detalle al 200 %
+### M01 — the back button covers the weight in the detail at 200 %
 
-**Estado actual:** corregida en la rama `fix/detail-navigation-qa`; ver retest. Se conserva debajo la reproducción original.
+**Severity:** medium. **Requirement:** F6, text at 200 % without overlap. Confirmed on the Pixel 8 Pro **emulator**, Android 17. Not checked on iOS.
 
-**Severidad original:** media (P2). **Requisito:** F6, texto al 200 % sin superposiciones. Confirmado en Pixel 8 Pro **emulado**, Android 17/API 37. No confirmado en iOS.
+**Steps:**
 
-**Pasos mínimos:**
+1. Set the system text to 200 % (`adb shell settings put system font_scale 2.0`).
+2. In portrait, open Charmeleon #005 from the list and wait for the detail.
+3. Scroll the detail to the end, where the stats and abilities are.
 
-1. Poner texto del sistema al 200 % (`adb shell settings --user <usuario> put system font_scale 2.0`).
-2. En portrait, abrir Charmeleon #005 desde el listado y esperar su detalle.
-3. Desplazar el detalle hacia arriba hasta llegar al final, donde aparecen stats y habilidades. En este emulador se reprodujo con dos swipes de `(670,2500)` a `(670,1100)`, duración 650 ms.
+**Expected:** the back button and the texts stay readable, without sharing space.
 
-**Esperado:** el botón de volver y los textos permanecen legibles, sin ocupar el mismo espacio.
-
-**Observado:** el botón fijo de volver cubre parte de **“19.0 kg”**. La superposición queda visible con el scroll detenido en el fondo. Se observó primero después de rotar y se confirmó de nuevo abriendo el detalle en portrait y scrolleando, **sin rotación**. Las habilidades y stats son accesibles; no es un bloqueo de navegación.
-
-**Evidencia:** `android-repro-200-top.png`, `android-repro-200-bottom.png` y `android-repro-200-bottom.xml`. Bounds del XML, en px:
+**Observed:** the fixed back button covers part of **"19.0 kg"**, with the scroll at rest at the bottom. Reproduced in portrait without any rotation. Stats and abilities stay reachable; navigation is not blocked. Bounds from the accessibility dump, in px:
 
 ```text
 Back to Pokédex: [36,187][180,331]
-19.0 kg:        [120,214][567,361]
-Intersección:   [120,214][180,331] = 60 × 117 px
+19.0 kg:         [120,214][567,361]
+Intersection:    [120,214][180,331] = 60 × 117 px
 ```
 
-La captura muestra la flecha sobre el primer dígito del peso. SHA-256 de `android-repro-200-bottom.png`: `f4a0e9ae0b528de7f6aaeae5e9896e679fa2d30e1c5acca8ed173d0663e22a3b`.
+### Fix
 
-### Retest de M01 — pasa en Android
+In the stacked detail, when the system text is enlarged, the back button and the saved-data notice get a row of their own outside the scroll viewport; the row grows if the notice wraps. At the default text size the hero stays full bleed and the button floats over it, as designed (D42). The button stays mounted in the view so it keeps keyboard focus, and the side-by-side layout does not change.
 
-Corrección aplicada sobre el código de `f3974d5` el 01/12/2026, por autorización posterior del usuario para corregir el hallazgo. En el layout apilado, la navegación queda en una franja fuera del viewport del scroll. La franja crece si el aviso de datos guardados ocupa varias líneas. El botón sigue montado en la vista para conservar su foco; el layout horizontal conserva su estructura.
+### Android retest
 
-| Verificación | Esperado | Observado / evidencia |
+The retest ran on a first version of the fix that reserved the row at every text size. At 200 % that version and the final one produce the same layout. The final version only restores the original layout at the default size, and is covered by widget tests; the native retest was not repeated on it.
+
+| Check | Expected | Observed |
 |---|---|---|
-| Charmeleon #005, portrait, texto del sistema 2.0, dos swipes hasta el fondo | No pintar texto debajo del botón. | Pasa. Botón `[36,187][180,331]`; viewport desplazable `[0,367][1344,2920]`, sin intersección. El peso se puede leer antes de llegar al fondo y deja de pintarse al salir del viewport, sin pasar detrás del botón. `fix-detail-200-top.png`, `fix-detail-200-bottom.png/xml`. |
-| Rotar el detalle desplazado al 200 % y volver | Conservar posición y datos. | Pasa. Todos los textos y bounds del XML antes/después coinciden. `fix-detail-200-landscape.png`, `fix-detail-rotation-after.xml`. |
-| Volver al listado con botón de la app y Atrás de Android | Conservar cards y scroll. | Pasa en ambos casos: las listas no vacías de cards y sus bounds coinciden con la muestra previa. `fix-list-before.xml`, `fix-list-after.xml`, `fix-list-system-back.xml`. |
-| Pruebas de regresión | Detectar el defecto anterior y proteger botón/aviso al 200 %. | Los dos tests nuevos fallaron antes del arreglo y pasan después. Cubren el texto desplazado y un aviso que crece a varias líneas. `regression-before.log`, `regression-after.log`. |
-| Verificación completa con FVM | Formato, análisis y tests correctos. | `make check` pasa: 115 archivos formateados sin cambios, sin hallazgos de análisis, 274 tests de app + 71/33/51 de paquetes = **429 tests**. `fix-make-check.log`. |
+| Charmeleon #005, portrait, text 2.0, scroll to the bottom | No text painted under the button | Passes. Button `[36,187][180,331]`; scroll viewport `[0,367][1344,2920]`, no intersection. The weight is readable before the bottom and is clipped when it leaves the viewport, never behind the button |
+| Rotate the scrolled detail at 200 % and back | Position and data kept | Passes. Every text and bound matches before and after |
+| Back to the list with the app button and Android Back | Cards and scroll kept | Passes in both cases: the visible cards and their bounds match the earlier sample |
 
-No se repitió el flujo completo offline por este cambio de layout. Las pruebas offline anteriores conservan su alcance; no se amplía la verificación iOS ni de lectores de pantalla. El primer arranque debug tras instalar mostró una aserción transitoria en `PokedexHeader`/`TextPainter` antes de que el listado quedara visible. Un nuevo arranque frío mostró el listado sin repetir esas aserciones; su causa queda sin caracterizar, aparte de M01. Logs: `fix-android-run.log`, `fix-relaunch-logcat.txt`.
+The full offline flow was not repeated for this layout change. A first debug launch after installing showed a transient assertion in `PokedexHeader` / `TextPainter` before the list appeared; a new cold start did not repeat it. Its cause is not characterized and is unrelated to M01.
 
-Esfuerzo de la corrección: intervalo registrado 13:24–13:28 local, más la lectura previa de instrucciones no cronometrada. Ejecución automática y esperas de tests/compilación dentro de ese intervalo; dirección humana mediante autorización del usuario, sin tiempo humano medido. Sin commit, push ni PR realizados por este agente.
+## Not verified
 
-## No verificado
-
-| Caso | Pasos intentados / esperado | Observado y límite |
+| Case | Steps tried / expected | Observed and limit |
 |---|---|---|
-| iOS: dos páginas completas y reinicio offline, F3 | Recorrer #001–080 y detalle, terminar proceso, quitar realmente la red y reabrir; ver datos e imágenes, detalle ausente y Retry de página no guardada. | Recorrido parcial: imágenes hasta zona #025–028 y AX hasta #032. Gestos CUA intermitentes y llamadas que en ocasiones tardaron varios minutos. No se completó el segundo offset. El simulador no ofrece modo avión/WiFi en los Ajustes observados ni aislamiento de red en Features. No se cortó la red del Mac. **Todos los casos offline iOS quedan pendientes**; Android no los sustituye. |
-| iOS: texto exactamente al 200 %, F6 | Escalar al 200 % y recorrer listado y detalle. | Se probó `content_size accessibility-extra-large`, sin medir su equivalencia exacta al 200 %. Listado pasa a una columna y detalle horizontal permite scroll; nombres grandes se dividen en líneas. No se recorrió todo el detalle. `ios-large-text-list.png`, `ios-large-text-detail.png`. No se aprueba el 200 % exacto. |
-| iOS: conservación exacta con rotación, F4 | Rotar listado y detalle desplazados y comparar posición. | Listado sigue desplazado y cambia de columnas; no se midió offset/áncora. No se completó un ciclo comparable del detalle desplazado. I02 cubre layout y retorno visual, no toda esta condición. |
-| VoiceOver, F6 | Activarlo y recorrer card y detalle. | No aparece VoiceOver en Accessibility del simulador. AX expone `Bulbasaur, number 1` y `Back to Pokédex`; eso no verifica voz, orden ni foco de VoiceOver. `ios-accessibility-settings.png`. |
-| TalkBack: recorrido y anuncios completos, F6 | Activar lector, recorrer una card y el detalle, confirmar nombre/número y exclusión de decoraciones. | **Se intentó con TalkBack activo.** `dumpsys accessibility` confirma servicio conectado y habilitado; TTS se conecta a `com.google.android.tts`. Se observó foco verde en `Back to Pokédex` dentro del detalle de Charmeleon. Los taps/swipes inyectados no dieron un recorrido reproducible y no se verificó audio. Por tanto los anuncios de las cards, orden completo y exclusión de decoraciones quedan pendientes. `android-talkback-final-dumpsys.txt`, `android-talkback-card.png`, `android-talkback-detail.xml`, `android-talkback-log.txt`. |
-| Red conectada sin salida, sección 7 | Conservar WiFi y bloquear Internet/API; detalle no visitado debería mostrar “Can't reach the server”. | No ejecutado. Modo avión prueba ausencia de redes, no este caso. |
-| Dispositivos reales | Repetir los seis puntos solicitados en iOS y Android físicos. | Ninguno conectado y autorizado disponible. No se extrapolan los resultados de emulador/simulador. |
+| iOS: two full pages and offline relaunch, F3 | Scroll #001–080 and a detail, close, cut the network, relaunch; data, images, missing detail and page Retry | Partial scroll only (images to about #025–028). Automated gestures were intermittent. The simulator offers no airplane mode or network isolation, and the host network was not cut. **All iOS offline cases are pending**; Android does not replace them |
+| iOS: text at exactly 200 %, F6 | Scale to 200 % and go through list and detail | `accessibility-extra-large` was used without measuring its equivalence to 200 %. The list goes to one column; long names wrap. The whole detail was not checked |
+| iOS: exact state kept on rotation, F4 | Rotate the scrolled list and detail and compare positions | The list stays scrolled and changes columns; the offset was not measured. No comparable cycle for the scrolled detail |
+| VoiceOver, F6 | Turn it on and go through a card and the detail | Not available in the simulator's Accessibility settings. The accessibility tree exposes `Bulbasaur, number 1` and `Back to Pokédex`, which does not verify speech, order or focus |
+| TalkBack, full pass, F6 | Go through a card and the detail; name and number announced, decorations excluded | TalkBack was enabled and connected to Google TTS, and the green focus was seen on `Back to Pokédex`. Injected gestures did not give a reproducible pass and audio was not checked. Pending |
+| Network connected without Internet, section 7 | Keep Wi-Fi and block the API; an unvisited detail should show "Can't reach the server" | Not run. Airplane mode only tests the absence of any network |
+| Physical devices | Repeat on physical iOS and Android | None connected and authorized. Emulator and simulator results are not extrapolated |
 
-## Bloqueos del entorno y reproducción
+## Environment issues
 
-**Primer AVD Android:** `fvm flutter emulators --launch Pixel` no dejó dispositivo conectado. Arrancarlo directamente con `emulator -avd Pixel -no-snapshot-save` produjo `emulator-5554 unauthorized`; reiniciar ADB no lo resolvió. Log: `adb: device unauthorized. This adb server's $ADB_VENDOR_KEYS is not set`. No se cambiaron claves. Se apagó ese AVD y el Pixel 8 Pro arrancó autorizado con `-no-snapshot-load`.
+- **First Android emulator:** the `Pixel` AVD stayed `unauthorized` for ADB even after restarting ADB. It was shut down and `Pixel_8_Pro` was used instead.
+- **Corrupted earlier cache:** on the main user, Zubat #041 showed the placeholder: its cache entry declared 577 bytes but the file had 0, and Android logged `ImageDecoder$DecodeException`. With fresh storage those sprites loaded correctly. Calling it an app cache bug requires reproducing how the empty files were created.
 
-**Caché previa corrupta:** en Owner, recorrer hasta Zubat #041 muestra placeholder. La entrada SQLite para `/41.png` declara longitud 577, pero `cache/pokemonImages/91b8aa50-ed93-11f1-90c0-69f8697af852.png` mide 0 bytes. Log: `ImageDecoder$DecodeException ... Input contained an error`. Evidencia: `android-images-now.sqlite`, `android-decode-log.txt`, `android-online-sheet-1.jpg`. En el perfil limpio se descargaron y mostraron correctamente esos sprites. Se conserva como limitación del estado inicial; falta reproducir la creación de los archivos vacíos antes de afirmar que existe un bug de caché en la app.
+## Restored state
 
-**CUA:** no reconoce el ejecutable Qt del emulador Android (`Invalid app`). Se continuó con ADB tras autorización explícita del usuario. En iOS algunas acciones de scroll/drag no cambiaban la pantalla; no hubo reproducción independiente que permitiera atribuirlo a la app.
+Network, airplane mode, Wi-Fi and data, text size 1.0, auto-rotation and accessibility services were restored on Android, and the emulators started for this QA were shut down. On iOS the original text size and portrait orientation were restored.
 
-## Restauración y alcance de cambios
+## Automated checks on the current base
 
-- Host: no se modificó su conectividad.
-- Android: antes de apagar, red activa (`Active default network: 107`), modo avión **0**, WiFi **1**, datos **1**. Texto **1.0**, autorrotación **1**, rotación **0**; servicios de accesibilidad del Owner **null**, iguales al inicio.
-- TalkBack desactivado en el perfil de QA. Se volvió al usuario **0**; al detener el usuario efímero, `pm list users` mostró únicamente Owner. No se borraron los datos originales del Owner.
-- Se apagaron los AVD iniciados durante este QA. `adb devices -l` quedó vacío, como al empezar.
-- iOS: texto original `large` restaurado y comprobado con simctl; orientación portrait restaurada. VoiceOver no se activó. El simulador original sigue encendido y la app quedó en el listado.
-- En la fase inicial de QA solo se escribió **`docs/qa-mobile.md`**. Tras autorizar el usuario el arreglo, se cambiaron `pokemon_detail_layout.dart`, sus tests y este informe. README recibió cambios y commits externos durante la sesión; este agente no lo editó ni revirtió. Hasta finalizar el retest no se realizaron commits, push ni PR por este agente. Posteriormente, el usuario autorizó los commits y la apertura del PR. Al terminar el retest se restauraron texto 1.0, autorrotación 1 y rotación 0; modo avión 0, WiFi/datos 1, y se apagó el emulador.
-
-## Resumen para el agente del README
-
-> QA en **emulador Pixel 8 Pro / Android 17**: pasan listado de 80 Pokémon y sprites, cierre real y reapertura offline, detalle guardado con artwork, detalle no visitado con estado offline, Retry al pedir una página no guardada y recuperación con red, regreso con scroll y rotación de listado/detalle. **M01 corregida y verificada en Android:** la navegación tiene espacio reservado y ya no se superpone al peso al 200 %. Pasan los dos tests de regresión, rotación y retorno con scroll; `make check` pasa con 429 tests. TalkBack fue activado, pero su recorrido y anuncios completos no se verificaron. En **simulador iPhone 17 / iOS 26.5**, listado/detalle básicos, landscape y retorno visual pasan parcialmente; offline y 200 % exacto siguen pendientes. **Sin pruebas en hardware real.**
-
-Se consultó el árbol de colaboración al inicio y al terminar: solo está `/root`. **No hay un agente del README direccionable en esta sesión**, por lo que no se pudo enviar un mensaje directo. El resumen queda listo aquí para que ese agente lo incorpore, sin modificar README desde este trabajo.
-
-### Validación previa al PR
-
-La rama del PR se preparó sobre `origin/main` actualizado (`58d9053`), incluyendo únicamente los tres archivos de esta tarea. `make check` volvió a pasar: formato de 120 archivos sin cambios, análisis sin hallazgos y **478 tests** (313 de app + 71/33/61 de paquetes). Este check automatizado no amplía la cobertura funcional móvil descrita arriba; no se repitió el QA nativo sobre esta nueva base. Log local: `/tmp/draftea-qa-mobile/pr-updated-main-check.log`.
+After rebasing on `main` (`d562c76`), `make check` passes: formatting and analysis without findings, and 508 tests (app 336, client 77, cache 33, repository 62). This does not extend the native coverage above.
