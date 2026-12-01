@@ -2,29 +2,28 @@
 
 ## Follow-up: physical iOS and Android devices
 
-**Scope.** The report below tested revision `b380bc4`, which still drew sprites. The image pipeline was rewritten afterwards (SVG artwork, animated model in the detail, rasterizing, frame-paced queue; deliveries 10–14). The whole mobile flow was then repeated by hand on a **physical iPhone and a physical Android phone**, and it passed on both.
+**Scope.** The report below tested revision `b380bc4`, which still drew sprites. The image pipeline was rewritten afterwards (SVG artwork, animated model in the detail, rasterizing, frame-paced queue; deliveries 10–14). The mobile checklist of section 7 was then repeated by hand on two **physical devices**, an **iPhone 13** and a **Xiaomi Poco X7**, and it passed on both. The check of section 7 with system animations off (D45) was not run.
 
-| Check | iOS (physical) | Android (physical) |
+| Check | iPhone 13 | Xiaomi Poco X7 |
 |---|---|---|
 | List, two pages, images; detail with data and artwork (F1, F2) | Passes | Passes |
 | Close the app, cut the network, relaunch: saved list and visited detail with images (F3) | Passes | Passes |
 | Unvisited detail offline shows "Not in your saved Pokédex" (F3) | Passes | Passes |
 | Scrolling past the saved pages offline shows Retry, not the end of the list (F1, F3) | Passes | Passes |
-| Network back: data and images load again | Passes | Passes |
-| Enlarged text (F6) | Passes | Not reported |
-| VoiceOver (F6) | Passes | — |
+| Reconnecting with the detail open: the still image is replaced by the animated model | Passes | Passes |
+| Network without Internet: an unvisited detail shows "Can't reach the server" (section 7) | Passes | Passes |
+| Landscape: list and detail (F4) | Passes | Passes |
+| Enlarged text (F6) | Passes | Passes |
+| Screen reader (F6) | Passes (VoiceOver) | Passes (TalkBack) |
 
-**Limits of this follow-up.** It is a user-reported manual check: device models, OS versions, the exact revision and individual observations (positions, bounds, logs) were not recorded. It is not known whether the revision tested includes the refactor of delivery 15 (`docs/features/15-image-pipeline-and-list-cubit.md`).
+**Limits of this follow-up.** It is a user-reported manual check: OS versions, the exact revision and individual observations (positions, bounds, logs) were not recorded. It is not known whether the revision tested includes the refactor of delivery 15 (`docs/features/15-image-pipeline-and-list-cubit.md`).
 
 **Still pending from section 7 of the spec:**
 
-- **Network without Internet:** Wi-Fi connected with no Internet access (or `pokeapi.co` blocked); an unvisited detail must show "Can't reach the server", not the offline state. Never run on any platform.
-- **TalkBack** full pass on Android.
-- **Reconnecting with the detail open:** the still image is replaced by the animated model.
-- **System animations off** (spec, section 7; D45): with "Transition animation scale" at 0 on Android and "Reduce motion" on iOS, the Poké Ball and the animated model still show. It replaces the old "reduce motion" check.
+- **System animations off** (spec, section 7; D45): on Android with "Transition animation scale" at 0 and on iOS with "Reduce motion" on, opening a detail with network still shows the Poké Ball and then the animated 3D model.
 - **Web QA** (section 7) on the current pipeline: not recorded. The only record is delivery 8 (`docs/features/08-web-offline.md`), before the SVG pipeline.
 
-The remainder of this report describes the earlier QA session on `b380bc4` and its limits at that time. Its "Not verified" table is superseded by the follow-up above for iOS offline, enlarged text, VoiceOver and physical devices.
+The remainder of this report describes the earlier QA session on `b380bc4` and its limits at that time. Its "Not verified" table is superseded by the follow-up above.
 
 Date: 2026-12-01. Revision tested: `b380bc4`. Criteria: the brief (`docs/challenge.pdf`), `CLAUDE.md`, and F1–F4, F6 and section 7 of `docs/spec.md`.
 
