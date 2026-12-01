@@ -105,7 +105,7 @@ The brief allows at most one day of effective development and values a small sco
 | D36 | Cache writes between simultaneous requests for the same data are not ordered | A known race, declared in the spec (F3) |
 | D38 | The service worker is hand-written and has no automated tests | Verified with a scripted Chrome walkthrough only |
 
-Scope that **grew** during the work, by decision: the design's animations became mandatory (D13), full offline on Web was done (D6, D38), stale data is shown at once and updated behind (D39), and the list and detail images were upgraded to SVG and to the animated model (D40, D41) with a rendering fix that followed from it (D43).
+Scope that **grew** during the work, by decision: the design's animations became mandatory (D13), full offline on Web was done (D6, D38), stale data is shown at once and updated behind (D39), and the list and detail images were upgraded to SVG and to the animated model (D40, D46) with a rendering fix that followed from it (D43).
 
 ## 4. State and side effects
 
@@ -173,7 +173,7 @@ The TTL matches the `cache-control: max-age=86400` the API sent when it was meas
 - **A 404 wins over saved data:** the entry is deleted and "not found" is shown. Any other failure (transport, 5xx, other 4xx such as 429, invalid body) falls back to the saved data (D23).
 - **The app says "offline" only when the system says so.** A failure with no response does not prove the device is offline (server down, captive portal). With a network available the message is "Can't reach the server" (D19).
 - The end of the list is never inferred from a page missing in the cache: without a network that page ends in a retry at the bottom.
-- The animated model of the detail is never stored: offline, the detail shows the still image of its list card (D41).
+- The animated model of the detail is never stored: without a network its download fails and the detail shows the official artwork, downloaded the first time the model came out (D46).
 
 **Limitations**
 
@@ -228,7 +228,7 @@ Also worth a look: no style literals in screens (every color, size, spacing and 
 |---|---|---|
 | 1 | **Repository** — fresh, stale and missing entries with and without network; invalid response keeps the previous data; a write failure still returns the remote data; a 404 deletes the entry; streams with two results; late responses after the listener left | It holds the offline rules, the part of the brief with the most ways to be subtly wrong. Runs against `sembast`'s in-memory database, so the cache is real and only HTTP is mocked |
 | 2 | **List Cubit** — pagination, retry with the same offset, no duplicates, end of list, refresh invalidating loads in flight, stale pages updated in place | It holds the concurrency rules; every one is a `blocTest` |
-| 3 | **Detail and artwork Cubits** — success, error, not found, saved data, offline against "can't reach the server", order of image fallbacks | Each state the screen can show |
+| 3 | **Detail Cubit and artwork** — success, error, not found, saved data, offline against "can't reach the server"; the detail view tests the order of image fallbacks | Each state the screen can show |
 | 4 | **Parsers** — fixtures taken from real responses: normal and last page, one and two types, missing artwork, invalid shape, ids above 10000 | Serialization is written by hand (D15) |
 | 5 | **Cache** — the real file database and the schema version change. A browser suite against the real IndexedDB exists (`fvm dart test -p chrome` in `packages/pokemon_cache`) but is not part of `make check` | The only place where platforms differ in the data layer |
 | 6 | **Widgets** — every list and detail state with its exact text, column count at each width, 200 % text without overflow, tap-target and label guidelines, keyboard walk-through with the real router, animations | The acceptance criteria that can be checked without a device |
