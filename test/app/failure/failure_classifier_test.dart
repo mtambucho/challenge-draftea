@@ -2,8 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokedex/app/failure/failure.dart';
 import 'package:pokedex/app/network_status.dart';
-import 'package:pokemon_api_client/pokemon_api_client.dart';
-import 'package:pokemon_repository/pokemon_repository.dart';
+import 'package:pokedex/data/api/api.dart';
+import 'package:pokedex/data/repository/repository.dart';
 
 class _MockNetworkStatus extends Mock implements NetworkStatus;
 

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pokedex/data/repository/repository.dart';
 import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_artwork.dart';
-import 'package:pokemon_repository/pokemon_repository.dart';
 
 /// The hero above the content in the stacked detail: gradient,
 /// giant number and the artwork overlapping the top edge of the sheet.

@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pokedex/data/repository/repository.dart';
 import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/l10n/l10n.dart';
 import 'package:pokedex/pokedex/view/widgets/pokemon_list_image.dart';
-import 'package:pokemon_repository/pokemon_repository.dart';
 
 /// A list card: watermark number, image, `#025` and the name, over a
 /// gradient of the card tint.

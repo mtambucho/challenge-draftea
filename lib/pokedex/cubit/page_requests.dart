@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:pokemon_repository/pokemon_repository.dart';
+import 'package:pokedex/data/repository/repository.dart';
 
 /// The page requests of the list that are in flight, and the rule that
 /// invalidates them.

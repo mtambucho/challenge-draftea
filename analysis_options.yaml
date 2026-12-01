@@ -10,6 +10,5 @@ analyzer:
 
 linter:
   rules:
-    # App code documents the "why" where it is not obvious; packages keep the
-    # rule on because their public API is the contract between layers.
+    # Document the why where it is not obvious, rather than every public member.
     public_member_api_docs: false

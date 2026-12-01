@@ -1,4 +1,4 @@
-import 'package:pokemon_repository/pokemon_repository.dart';
+import 'package:pokedex/data/repository/repository.dart';
 
 /// The pages of the list loaded so far, in load order, and the items they
 /// add up to: server order, without repeated ids.
