@@ -231,7 +231,7 @@ Son verificaciones concretas. No se afirma conformidad completa con WCAG AA.
 
 ### F7 — Animaciones (obligatorio)
 
-Las animaciones del diseño ([`V2_Motion`](../design/source/V2_Motion.dc.html) y `tokens.json → motion`) son parte del alcance obligatorio (D13). Se hacen en la entrega 5, después de las entregas 0 a 4 y antes del README y el QA.
+Las animaciones del diseño ([`V2_Motion`](../design/source/V2_Motion.dc.html) y `tokens.json → motion`) son parte del alcance obligatorio (D13). Se hacen en la entrega 5, en dos PRs (ver la sección 6, Trabajo en paralelo), antes del README y el QA.
 
 | # | Animación | Estimación |
 |---|---|---|
@@ -271,7 +271,7 @@ Una rama y un PR por entrega. Cada entrega deja una nota breve en `docs/features
 | 2 | `feat/pokemon-detail` | F2 | 1,25 h |
 | 3 | `feat/offline-cache` | F3 | 1,5 h |
 | 4 | `feat/responsive-web` | F4 (incluida mobile web) y F6 | 1,5 h |
-| 5 | `feat/motion` | F7 (animaciones) y, con el tiempo disponible, el pulido opcional | 1,5 h, más el pulido |
+| 5 | `feat/motion` (A2 a A5) y `feat/motion-hero` (A1) | F7 (animaciones) y, con el tiempo disponible, el pulido opcional | 1,5 h, más el pulido |
 | 6 | `docs/readme-and-qa` | README y QA manual de la sección 7 | 1,25 h |
 | | | **Obligatorio** (entregas 0 a 6, sin el pulido opcional) | **9,75 h** |
 
@@ -279,9 +279,9 @@ Una rama y un PR por entrega. Cada entrega deja una nota breve en `docs/features
 
 **Timebox:** se respeta el máximo de un día de desarrollo efectivo indicado por el challenge. Las estimaciones son orientativas y no establecen un límite adicional de horas. Se registra el tiempo real dedicado. Se priorizan los requisitos funcionales, las pruebas y la documentación; el pulido visual se realiza con el tiempo disponible.
 
-**Orden:** las entregas 0 a 4 cubren todo lo que exige el enunciado y se verifican antes de las animaciones. La entrega 6 (README y QA) tiene su tiempo reservado: ni las animaciones ni el pulido lo consumen.
+**Orden:** las entregas 0 a 4 cubren todo lo que exige el enunciado y se verifican antes de cerrar las animaciones: A1 espera el merge de la 4 (ver Trabajo en paralelo). La entrega 6 (README y QA) tiene su tiempo reservado: ni las animaciones ni el pulido lo consumen.
 
-**Trabajo en paralelo:** las entregas dependen una de otra y cada una espera la revisión de Martín, así que van en secuencia. La única excepción prevista es el paquete de caché (entrega 3), que no toca la interfaz y puede avanzar mientras se revisa la entrega 2.
+**Trabajo en paralelo:** las entregas dependen una de otra y cada una espera la revisión de Martín, así que van en secuencia. Hay dos excepciones. La primera es el paquete de caché (entrega 3), que no toca la interfaz y pudo avanzar mientras se revisaba la entrega 2. La segunda es la entrega 5, que se divide en dos PRs (decisión de Martín, 30/11/2026). `feat/motion` lleva A2 a A5 y avanza en paralelo con la entrega 4, porque no cambia el layout del detalle ni el de la card: A3 y A5 animan escala, opacidad y relleno dentro de los componentes existentes. `feat/motion-hero` lleva A1, sale de `main` después del merge de la 4 y es lo último de la entrega, porque el Hero tiene que funcionar en el layout apilado y en el lado a lado. El orden de merge entre la 4 y `feat/motion` es indistinto; la rama que entra segunda trae `main` y pasa `make check` antes del merge.
 
 **Registro de tiempo:** cada nota de `docs/features/` anota el esfuerzo real de su entrega, distinguiendo trabajo humano (dirección y revisión), ejecución automática del agente y esperas. El README publica esos datos junto con el tiempo de preparación (análisis, spec, diseño, configuración de IA), declarado por separado. No se afirma que Draftea excluya alguna de esas partes del día permitido.
 
