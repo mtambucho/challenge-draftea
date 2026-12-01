@@ -36,6 +36,12 @@ class PokemonDetailCubit extends Cubit<PokemonDetailState> {
     } on PokemonRepositoryException catch (error) {
       final failure = await _classifier.classify(error);
       if (!isClosed) emit(PokemonDetailError(failure));
+    } on Object catch (error, stackTrace) {
+      // Not a declared repository error, so a bug: report it and show an
+      // error instead of leaving the screen loading.
+      if (isClosed) return;
+      addError(error, stackTrace);
+      emit(const PokemonDetailError(ServerFailure()));
     } finally {
       _loading = false;
     }

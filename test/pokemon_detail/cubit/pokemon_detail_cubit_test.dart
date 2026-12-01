@@ -65,6 +65,20 @@ void main() {
         );
       }
       blocTest<PokemonDetailCubit, PokemonDetailState>(
+        'shows an error and reports it when the failure is not a '
+        'repository error',
+        setUp: () =>
+            when(() => repository.fetchPokemon(25))
+                .thenThrow(StateError('bug')),
+        build: build,
+        act: (c) => c.load(),
+        expect: () => [
+          const PokemonDetailLoading(),
+          const PokemonDetailError(ServerFailure()),
+        ],
+        errors: () => [isA<StateError>()],
+      );
+      blocTest<PokemonDetailCubit, PokemonDetailState>(
         'reports offline when no response came and the system reports no '
         'network',
         setUp: () {
