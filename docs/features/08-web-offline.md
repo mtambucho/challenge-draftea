@@ -7,7 +7,7 @@
 - **`web/pokedex_sw.js`:** hand-written service worker, no dependencies.
   - **The app** (same origin): network first, revalidating against the server; without network, the saved copy. Every navigation without network receives the saved `index.html`.
   - **Flutter engine and fallback font** (`www.gstatic.com/flutter-canvaskit/`, `fonts.gstatic.com`): cache first.
-  - **Images** (`raw.githubusercontent.com/PokeAPI/sprites/`): cache first, capped at 2,000 (D18), the oldest are deleted.
+  - **Images** (`raw.githubusercontent.com/PokeAPI/sprites/`): cache first, with a target of 2,000 (D18); cleanup deletes the oldest in batches, so this is not a strict cap.
   - Other origins are requested with CORS. Only readable 200 responses are saved: no opaque ones.
   - **`pokeapi.co` is not intercepted.** The data stays in IndexedDB, handled by the repository.
   - Versioned caches (`pokedex-app-v1`, `-engine-v1`, `-images-v1`). On activation it deletes those of another version and takes control immediately.
@@ -51,7 +51,7 @@ Declared in D38, not fixed: the mix of builds if the network drops halfway throu
 
 - Safari, Firefox and a real phone. Nor the app installed as a PWA.
 - A real host with HTTPS and its cache headers, nor a `--base-href` other than `/`.
-- The real cap of 2,000 images (tested with 60) and the behavior with full storage.
+- Cleanup around the 2,000-image target (tested with 60) and the behavior with full storage.
 - A slow network: network first has no timeout toward the cache.
 
 ## Out of this delivery

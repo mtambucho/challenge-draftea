@@ -1,9 +1,9 @@
 # Spec — Pokédex (Draftea challenge)
 
-**Status:** draft, pending Martín's approval.
+**Status:** working specification used for implementation; formal approval of the complete document is not recorded. Individual deliveries and changes have been reviewed separately.
 **Brief:** [challenge.pdf](challenge.pdf) · **Design:** [../design/README.md](../design/README.md) · **Decisions:** [decisions.md](decisions.md)
 
-This document is the contract for what gets built. Once approved, any scope change is recorded here before touching code. **If this spec and the `design/` references differ, the spec prevails**; the behavior differences are recorded in D22.
+This document records the intended scope and behavior. Scope changes are recorded here; the approval status above does not imply that every criterion has been verified. **If this spec and the `design/` references differ, the spec prevails**; the behavior differences are recorded in D22.
 
 ## 1. Goal
 
@@ -135,7 +135,7 @@ These are three different capabilities, with different guarantees per platform:
 
 - Mobile: `cached_network_image` stores each downloaded image as a file in the app's cache directory, capped at 2,000 files and 30 days. The list SVGs are stored in the same cache. The operating system can clear that directory if it needs space.
 - Mobile and Web: the animated model of the detail is never stored on disk; without a network the detail shows the still image of the list (D41).
-- Web: the service worker stores each downloaded image (list SVG and artwork, not the animated model), capped at 2,000 images; when the cap is exceeded it deletes the oldest. It only stores complete and valid responses. An image never seen shows the placeholder without network.
+- Web: the service worker stores each downloaded image (list SVG and artwork, not the animated model), with a target of 2,000 images. Cleanup deletes the oldest stored entries in batches: between cleanups the cache can exceed the target, and concurrent writes can also affect the count. This is not a strict maximum. It only stores complete and valid responses. An image never seen shows the placeholder without network.
 
 **Policy: cache-first with a 24 h TTL; stale data is shown at once and updated in the background**
 
@@ -198,7 +198,7 @@ A typical phone in landscape exceeds 600 dp and therefore gets the side-by-side 
 
 **Mobile web**
 
-This is the Web app opened in a phone's browser. It is supported and verified in Chrome on Android; Safari on iOS is not verified (section 9).
+This is the Web app opened in a phone's browser. The mobile web flow was checked in desktop Chrome using Android touch-device emulation, not on a physical Android phone. Safari on iOS is not verified (section 9).
 
 - It gets the layout that corresponds to its width, the same as the native app: there is no separate code branch for mobile web.
 - Refresh is with the button next to the title, not with pull-to-refresh (design: `V2_List_Web`).
@@ -325,7 +325,7 @@ One branch and one PR per delivery. Each delivery leaves a short note in `docs/f
 - **Web, opening without network** (release build, static server): load two pages going through their cards and open a detail; turn on "Offline" in DevTools, stop the server and reload. The app starts, the list shows the saved items with their images and the visited detail opens with the still image of its card, also by pasting its URL; it does not request the animated model. An unvisited detail shows the "offline" state. With network again, the server version is loaded. No request to `pokeapi.co/api` appears as answered by the service worker.
 - **Web, navigation:** scroll the list, open a detail and go back with the app's button: same scroll. Repeat with browser back and forward. Paste the URL of a detail in a new tab and use the back button; reload on the detail; `/#/pokemon/abc`; `/#/pokemon/99999`; unknown route.
 - **Resize** of the window going through the four widths, with the list scrolled.
-- **Mobile web** (verified in delivery 4): in Chrome on an Android phone, or failing that with DevTools touch device emulation, go through list, refresh with the button, detail and back, with the app's button and with the system back gesture or button. In landscape, the layout for the corresponding width. Note whether a real phone or emulation was used.
+- **Mobile web:** delivery 4 checked list, refresh, detail, app and browser back, and landscape in desktop Chrome with Android touch-device emulation. A physical Android phone, its system back gesture and changing browser bars remain to be checked.
 - **Landscape** on a phone: list and detail.
 - **Text at 200%** in list and detail.
 - **Screen reader** (TalkBack or VoiceOver) going through a card and the detail.
@@ -358,7 +358,7 @@ The README is complete when it has:
 4. Search by name.
 5. Spanish in the interface and a light theme.
 
-**Other exclusions:** verification in Safari on iOS (mobile web is verified only in Chrome on Android) · favorites · species data and evolutions · routes with code generation · automatic PR review in GitHub Actions · two fine animation details from the design (counting numbers, physical bounce on release; the cross-fade from sprite to artwork no longer applied with D32) · the optional polish that does not get done · the design's 150 ms fade with "reduce motion" (D22).
+**Other exclusions:** verification in Safari on iOS and mobile web on a physical Android phone (the Android flow was checked with desktop Chrome emulation) · favorites · species data and evolutions · routes with code generation · automatic PR review in GitHub Actions · two fine animation details from the design (counting numbers, physical bounce on release; the cross-fade from sprite to artwork no longer applied with D32) · the optional polish that does not get done · the design's 150 ms fade with "reduce motion" (D22).
 
 ## 10. Assumptions
 
@@ -371,7 +371,7 @@ The README is complete when it has:
 | S5 | Code, commits, README and documentation in English; interface in English. The documentation moved from Spanish to English on 2026-12-01 | Confirmed |
 | S6 | The "empty" state exists and is tested, although PokéAPI does not produce it in practice | Confirmed |
 | S7 | The detail uses only `GET /pokemon/{id}/`; no other endpoints are queried | Confirmed |
-| S8 | The brief's "Web (Chrome)" includes Chrome on a phone: mobile web is supported and verified in delivery 4; Safari on iOS remains unverified | Confirmed |
+| S8 | The brief's "Web (Chrome)" includes Chrome on a phone: mobile web was checked in delivery 4 using Android touch-device emulation in desktop Chrome; a physical Android phone and Safari on iOS remain unverified | Confirmed |
 
 ## 11. Definition of done (for each delivery)
 
