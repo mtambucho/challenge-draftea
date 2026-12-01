@@ -1,0 +1,33 @@
+packages/pokemon_repository/lib/src/pokemon_repository.dart
+  9890a1d006dd8383 57-64,79,82,104-106,116,122,143,152-154,182-191,195
+packages/pokemon_repository/test/src/pokemon_repository_cache_test.dart
+  9890a1d006dd8383 148,304-336,371-374,401-404,531-547
+lib/pokedex/cubit/pokedex_cubit.dart
+  9890a1d006dd8383 173,201-208,210
+test/pokedex/cubit/pokedex_cubit_test.dart
+  9890a1d006dd8383 675-692
+docs/features/03-offline-cache.md
+  9890a1d006dd8383 16,23,27,42,96-103
+packages/pokemon_repository/lib/src/fetched.dart
+  9890a1d006dd8383 4-6,9-12,17-20,30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "c3b6028f127a6b576387c222d62496b63d18f7c2",
+  "prompts": {
+    "9890a1d006dd8383": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a1c742a6-e843-4fc0-835e-683cd83ce373",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 145,
+      "total_deletions": 23,
+      "accepted_lines": 145,
+      "overriden_lines": 0
+    }
+  }
+}
