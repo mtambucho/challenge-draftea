@@ -23,16 +23,33 @@ class FramePacedQueue {
 
   /// Queues [job] under [key] and completes with its result, or fails with
   /// a [TimeoutException] if it takes longer than [timeout].
+  ///
+  /// A timeout does not cancel [job]. If it later succeeds, [onDiscard]
+  /// releases its result instead of handing it to the caller.
   Future<T> run<T>(
     Object key,
     Future<T> Function() job, {
     required Duration timeout,
+    void Function(T value)? onDiscard,
   }) {
     final result = Completer<T>();
     _waiting.add(
       _Job(key, () async {
         try {
-          result.complete(await job().timeout(timeout));
+          var timedOut = false;
+          final pending = job().then((value) {
+            if (timedOut) onDiscard?.call(value);
+            return value;
+          });
+          result.complete(
+            await pending.timeout(
+              timeout,
+              onTimeout: () {
+                timedOut = true;
+                throw TimeoutException('The queued job timed out.', timeout);
+              },
+            ),
+          );
         } on Object catch (error, stackTrace) {
           result.completeError(error, stackTrace);
         }

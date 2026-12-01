@@ -48,11 +48,22 @@ class BrowserSvgImage extends ImageProvider<BrowserSvgImage> {
     ImageDecoderCallback decode,
   ) {
     return OneFrameImageStreamCompleter(
-      rasterizeSvg(key.url, key.size).then((image) => ImageInfo(image: image)),
+      _load(key),
       informationCollector: () => [
         DiagnosticsProperty<BrowserSvgImage>('Image provider', this),
       ],
     );
+  }
+
+  Future<ImageInfo> _load(BrowserSvgImage key) async {
+    try {
+      return ImageInfo(image: await rasterizeSvg(key.url, key.size));
+    } on Object {
+      // Failed streams stay pending in ImageCache unless the provider
+      // evicts them. A later resolve must be able to retry the download.
+      PaintingBinding.instance.imageCache.evict(key);
+      rethrow;
+    }
   }
 
   @override

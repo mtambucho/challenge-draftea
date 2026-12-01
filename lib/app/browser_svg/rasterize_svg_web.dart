@@ -34,6 +34,7 @@ Future<ui.Image> rasterizeSvg(String url, int size) async {
     (url, size),
     () => _draw(blob, size),
     timeout: _drawingTimeout,
+    onDiscard: (image) => image.dispose(),
   );
 }
 

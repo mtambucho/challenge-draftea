@@ -32,6 +32,35 @@ void main() {
     });
 
     group('loadImage', () {
+      testWidgets('evicts a failed stream so the next resolve retries', (
+        tester,
+      ) async {
+        const image = BrowserSvgImage(url, 360);
+        final cache = PaintingBinding.instance.imageCache;
+        var failures = 0;
+        final listener = ImageStreamListener(
+          (_, _) {},
+          onError: (_, _) => failures++,
+        );
+        final first = image.resolve(ImageConfiguration.empty)
+          ..addListener(listener);
+        await tester.idle();
+        first.removeListener(listener);
+
+        expect(failures, 1);
+        expect(cache.statusForKey(image).pending, isFalse);
+        expect(cache.statusForKey(image).live, isFalse);
+
+        final retry = image.resolve(ImageConfiguration.empty)
+          ..addListener(listener);
+        expect(retry.completer, isNot(same(first.completer)));
+        await tester.idle();
+        retry.removeListener(listener);
+
+        expect(failures, 2);
+        expect(cache.containsKey(image), isFalse);
+      });
+
       testWidgets('fails off Web, where the browser does not draw it', (
         tester,
       ) async {

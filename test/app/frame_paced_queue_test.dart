@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokedex/app/frame_paced_queue.dart';
@@ -8,6 +9,62 @@ const _timeout = Duration(seconds: 2);
 void main() {
   group(FramePacedQueue, () {
     group('run', () {
+      testWidgets('disposes an image that arrives after its timeout', (
+        tester,
+      ) async {
+        final queue = FramePacedQueue();
+        final delayed = Completer<ui.Image>();
+        final recorder = ui.PictureRecorder();
+        ui.Canvas(recorder);
+        final picture = recorder.endRecording();
+        final image = picture.toImageSync(1, 1);
+        picture.dispose();
+        addTearDown(() {
+          if (!image.debugDisposed) image.dispose();
+        });
+        final discarded = <ui.Image>[];
+        final result = queue.run(
+          'svg',
+          () => delayed.future,
+          timeout: _timeout,
+          onDiscard: (value) {
+            discarded.add(value);
+            value.dispose();
+          },
+        );
+        final failure = expectLater(result, throwsA(isA<TimeoutException>()));
+        final next = queue.run('next', () async => 'next', timeout: _timeout);
+
+        await tester.pump(_timeout);
+        await failure;
+        await tester.pump();
+        expect(await next, 'next');
+
+        delayed.complete(image);
+        await tester.idle();
+        expect(discarded, [image]);
+        expect(image.debugDisposed, isTrue);
+        await tester.pump();
+      });
+
+      testWidgets('keeps a result delivered before its timeout', (
+        tester,
+      ) async {
+        final queue = FramePacedQueue();
+        final discarded = <String>[];
+        final result = queue.run(
+          'svg',
+          () async => 'image',
+          timeout: _timeout,
+          onDiscard: discarded.add,
+        );
+
+        await tester.idle();
+        expect(await result, 'image');
+        await tester.pump(_timeout);
+        expect(discarded, isEmpty);
+      });
+
       testWidgets('runs the first job at once and the next one a frame '
           'after it ends', (tester) async {
         final queue = FramePacedQueue();

@@ -17,7 +17,7 @@ Martín saw lag in the list and the detail (2026-12-01). The review of both scre
 
 | Check | Result |
 |---|---|
-| `make check` | Passes: app 353, client 77, cache 33, repository 62 |
+| `make check` | Passes: app 356, client 77, cache 33, repository 62 |
 | New tests | SVG drawn as a bitmap in the list and, at the size of the square, in the detail; on Web, the browser's image at the size in pixels, without `flutter_svg`, and the artwork when it fails, in the list and in the detail; off Web the browser path is not used; `FramePacedQueue` runs one job per frame, newest first, and goes on after an error; `BrowserSvgImage` equality. The bitmap and rebuild tests fail without the change |
 | Image samples | 8 SVGs and 3 animated webp downloaded on 2026-12-01: SVGs of 14 to 77 KB with 54 to 236 paths; webp of 512 × 512 with 34 to 192 frames, 0.9 to 3.9 MB |
 | SVG parsing cost | `flutter_svg`'s compiler on the 8 SVGs: 0.6 to 3.6 ms native, 1.4 to 6 ms compiled to JavaScript. Chrome drawing the same SVGs: about 1 ms of main thread each |
@@ -43,6 +43,8 @@ Martín saw lag in the list and the detail (2026-12-01). The review of both scre
 | After a fast fling, cards scrolled back to waited behind drawings of cards already gone | A card that resolves its image again moves its drawing to the front (`promote`). Tested. Downloads are still not cancelled (D43) |
 | Only Chrome checked; Safari and Firefox have had gaps resizing SVG images into bitmaps | Canvas fallback when the browser rejects it; "only Chrome" recorded in D43 |
 | The bitmap was not closed if the engine rejected it | Closed on that error |
+| A failed browser SVG stayed pending in Flutter's image cache, preventing retries | Evict the failed key so a later resolve starts a new load. Tested |
+| A drawing that finished after its timeout leaked its image | The queue accepts an `onDiscard` callback; the browser rasterizer disposes late images. Tested, including preservation of results delivered before the timeout |
 | Small doc and test points (`isBusy` doc, artwork doc on Web, groups per method in the provider test, natural size of the image) | Fixed or documented |
 | Code commits typed `fix:` rather than `perf:` | Kept: `perf:` is not among the types of the `sdd` flow |
 
