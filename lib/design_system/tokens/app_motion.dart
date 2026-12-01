@@ -11,6 +11,22 @@ abstract final class AppMotion {
   static const press = Duration(milliseconds: 90);
   static const hover = Duration(milliseconds: 160);
 
+  /// Scale of a card while pressed (`motion.press.scale`).
+  static const double pressScale = 0.97;
+
+  /// How far a hovered card rises, in logical pixels (`motion.hover`).
+  static const double hoverLift = 4;
+
+  /// The shimmer band: white at this opacity (`motion.shimmer.band`).
+  static const double shimmerBandAlpha = 0.07;
+
+  /// Angle of the shimmer band, in CSS degrees (`motion.shimmer.band`).
+  static const double shimmerBandAngle = 105;
+
+  /// Scroll distance over which the list header badge fades out, in logical
+  /// pixels (`V2_Motion`, header collapse).
+  static const double headerBadgeFade = 40;
+
   static const Curve standard = Curves.easeOutCubic;
   static const Curve emphasized = Curves.easeOutQuart;
 

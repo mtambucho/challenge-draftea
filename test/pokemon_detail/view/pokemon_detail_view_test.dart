@@ -42,10 +42,16 @@ void main() {
       );
     }
 
-    testWidgets('shows a static skeleton while loading', (tester) async {
+    testWidgets('shows a shimmering skeleton while loading', (tester) async {
       await pump(tester, const PokemonDetailLoading());
       expect(find.byType(PokemonDetailLoadingContent), findsOneWidget);
       expect(find.byType(SkeletonBox), findsWidgets);
+      final shimmer = tester
+          .renderObject<RenderSkeletonShimmer>(
+            find.byType(SkeletonShimmerPaint).first,
+          )
+          .shimmer;
+      expect(shimmer?.animation.isAnimating, isTrue);
       expect(find.text('Retry'), findsNothing);
     });
     for (final (failure, title, body, icon) in [
@@ -151,9 +157,7 @@ void main() {
       expect(find.text('Back to Pokédex'), findsOneWidget);
       expect(find.text('Retry'), findsNothing);
     });
-    testWidgets('shows all data, static bars and hidden ability', (
-      tester,
-    ) async {
+    testWidgets('shows all data, stat bars and hidden ability', (tester) async {
       await pump(tester, PokemonDetailLoaded(pokemonDetailFixture()));
       expect(find.text('#025'), findsOneWidget);
       expect(find.text('Pikachu'), findsOneWidget);
@@ -162,6 +166,14 @@ void main() {
       expect(find.text('6.0 kg'), findsOneWidget);
       expect(find.text('Total 320'), findsOneWidget);
       expect(find.byType(StatBar), findsNWidgets(6));
+      // The bars fill top to bottom, one stagger step apart.
+      expect(
+        [
+          for (final bar in tester.widgetList<StatBar>(find.byType(StatBar)))
+            bar.order,
+        ],
+        [0, 1, 2, 3, 4, 5],
+      );
       await tester.drag(
         find.byType(SingleChildScrollView),
         const Offset(0, -800),
@@ -305,7 +317,13 @@ void main() {
               find.byType(SingleChildScrollView),
               const Offset(0, -3000),
             );
-            await tester.pumpAndSettle();
+            // The loading skeleton shimmers forever, so it never settles:
+            // give the scroll time to end instead.
+            if (state is PokemonDetailLoading) {
+              await tester.pump(const Duration(seconds: 2));
+            } else {
+              await tester.pumpAndSettle();
+            }
             expect(tester.takeException(), isNull);
           }
           expect(find.text('Lightning-Rod'), findsOneWidget);

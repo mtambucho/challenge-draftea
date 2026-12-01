@@ -35,9 +35,7 @@ class PokedexView extends StatelessWidget {
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          SliverToBoxAdapter(
-            child: PokedexHeader(showRefreshButton: showRefreshButton),
-          ),
+          PokedexHeader(showRefreshButton: showRefreshButton),
           const _SavedDataBanner(),
           const _PokedexBody(),
         ],
