@@ -1,0 +1,23 @@
+.claude/skills/pokeapi/SKILL.md
+  47c1a71606af840c 52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "ff0dbb123895c24be6d8de3c30c48574172a4713",
+  "prompts": {
+    "47c1a71606af840c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "df50b682-6998-4a37-801b-edce9e4a16cd",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 1,
+      "total_deletions": 1,
+      "accepted_lines": 1,
+      "overriden_lines": 0
+    }
+  }
+}
