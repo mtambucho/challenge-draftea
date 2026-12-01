@@ -1,0 +1,43 @@
+test/app/browser_svg_image_test.dart
+  0123b417e08dbb75 1-43
+lib/pokedex/view/widgets/pokemon_list_image.dart
+  0123b417e08dbb75 5,9-10,19-24,40-52,60
+pubspec.yaml
+  0123b417e08dbb75 31-32
+test/app/frame_paced_queue_test.dart
+  0123b417e08dbb75 1-63
+test/pokedex/view/widgets/pokemon_list_image_test.dart
+  0123b417e08dbb75 1-2,4,8,12-13,33-52,59-63,94-106,121-167
+lib/app/browser_svg/browser_svg_image.dart
+  0123b417e08dbb75 1-61
+test/pokemon_detail/view/pokemon_detail_view_test.dart
+  0123b417e08dbb75 14,25-26,68,73,474-487,661-709
+lib/app/browser_svg/rasterize_svg_stub.dart
+  0123b417e08dbb75 1-5
+lib/pokemon_detail/view/widgets/pokemon_detail_artwork.dart
+  0123b417e08dbb75 8,16-17,232-243,289-298
+lib/app/frame_paced_queue.dart
+  0123b417e08dbb75 1-46
+lib/app/browser_svg/rasterize_svg_web.dart
+  0123b417e08dbb75 1-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "169c0302dd54e80a200a15cef2963fe5b5d7679b",
+  "prompts": {
+    "0123b417e08dbb75": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3b8f1e94-8750-41db-bb01-b48a7921a0da",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 498,
+      "total_deletions": 8,
+      "accepted_lines": 498,
+      "overriden_lines": 0
+    }
+  }
+}
