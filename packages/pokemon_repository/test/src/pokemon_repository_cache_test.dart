@@ -145,7 +145,7 @@ void main() {
 
         final result = await repository.fetchPage(offset: 0);
 
-        expect(result, const Fetched(_oldPage));
+        expect(result, const Fetched(_oldPage, isFromCache: true));
         verify(() => apiClient.getPokemonList(limit: 40, offset: 0))
             .called(1); // Only the call that saved it.
       });
@@ -301,6 +301,39 @@ void main() {
         );
       });
 
+      test('a request replaced by a newer one does not overwrite what the '
+          'newer one saved', () async {
+        final first = Completer<PokemonListResponse>();
+        final refresh = Completer<PokemonListResponse>();
+        final responses = [first, refresh];
+        answerList(() => responses.removeAt(0).future);
+
+        final firstLoad = repository.fetchPage(offset: 0);
+        final refreshLoad = repository.fetchPage(offset: 0, forceRefresh: true);
+        refresh.complete(_newResponse);
+        await refreshLoad;
+        first.complete(_oldResponse);
+        await firstLoad;
+
+        expect((await cache.readPage(0))!.items.single.name, 'ivysaur');
+      });
+
+      test('marks a current saved page as coming from the cache', () async {
+        await saveOldPage(fresh);
+
+        final result = await repository.fetchPage(offset: 0);
+
+        expect(result.isFromCache, isTrue);
+        expect(result.isStale, isFalse);
+      });
+
+      test('marks a page from the network as not coming from the '
+          'cache', () async {
+        answerList(() async => _newResponse);
+
+        expect((await repository.fetchPage(offset: 0)).isFromCache, isFalse);
+      });
+
       test('returns the remote page when saving it fails', () async {
         final failing = _MockPokemonCache();
         when(() => failing.readPage(any())).thenAnswer((_) async => null);
@@ -335,7 +368,10 @@ void main() {
 
           final result = await repository.fetchPokemon(25);
 
-          expect(result, Fetched(_detail(name: 'old-pikachu')));
+          expect(
+            result,
+            Fetched(_detail(name: 'old-pikachu'), isFromCache: true),
+          );
           verify(() => apiClient.getPokemon(25)).called(1);
         },
       );
@@ -362,7 +398,10 @@ void main() {
 
         expect(await repository.fetchPokemon(25), Fetched(_detail()));
         now = now.add(const Duration(hours: 1));
-        expect(await repository.fetchPokemon(25), Fetched(_detail()));
+        expect(
+          await repository.fetchPokemon(25),
+          Fetched(_detail(), isFromCache: true),
+        );
         verify(() => apiClient.getPokemon(25)).called(2);
       });
 
@@ -487,6 +526,25 @@ void main() {
           repository.fetchPokemon(25),
           throwsA(isA<PokemonNoResponseException>()),
         );
+      });
+
+      test('a request replaced by a newer one does not bring back a deleted '
+          'detail', () async {
+        await saveOldDetail(expired);
+        final first = Completer<PokemonDetailResponse>();
+        final second = Completer<PokemonDetailResponse>();
+        final responses = [first, second];
+        when(() => apiClient.getPokemon(25))
+            .thenAnswer((_) => responses.removeAt(0).future);
+
+        final firstLoad = repository.fetchPokemon(25);
+        final secondLoad = repository.fetchPokemon(25);
+        second.completeError(PokemonApiHttpException(404));
+        await expectLater(secondLoad, throwsA(isA<PokemonNotFoundException>()));
+        first.complete(_detailResponse());
+        await firstLoad;
+
+        expect(await cache.readDetail(25), isNull);
       });
 
       test('returns the remote detail when saving it fails', () async {

@@ -13,17 +13,18 @@
 
 **Etapa 2 — integración:**
 
-- **`PokemonRepository`**, cache-first con TTL de 24 h. Devuelve `Fetched<T>`: el dato y, si es uno guardado que no se pudo actualizar, la falla (`staleBecause`).
+- **`PokemonRepository`**, cache-first con TTL de 24 h. Devuelve `Fetched<T>`: el dato, si salió de la caché (`isFromCache`) y, si es uno guardado que no se pudo actualizar, la falla (`staleBecause`).
   - Dato vigente: no usa la red.
   - Dato vencido o ausente: va a la red con un timeout total de 10 s, que se suma a los de conexión y recepción del cliente.
   - Si la red falla por cualquier motivo salvo un 404 (sin respuesta, error HTTP, respuesta inválida), devuelve el dato guardado aunque esté vencido.
   - `forceRefresh` va a la red aunque el dato esté vigente. Si falla, también devuelve el dato guardado marcado: con un listado en pantalla, el Cubit lo trata como refresh fallido y conserva el listado; sin listado, lo muestra con el aviso.
   - Un 404 del detalle borra la entrada y lanza "no encontrado".
   - Si la caché falla al leer, se trata como un dato ausente; si falla al escribir o borrar, se ignora.
+  - Cada pedido se numera al empezar. Uno más viejo no escribe ni borra una clave que ya guardó uno más nuevo: una carga reemplazada por un refresh no pisa la página nueva y un detalle borrado por un 404 no vuelve.
   - El detalle se guarda como `fields` (`CacheMapping`), con los números leídos como `num`.
 - **`NetworkStatus`** (`lib/app/`, `connectivity_plus`; en Web, `navigator.onLine`). Los dos Cubits lo consultan solo después de una falla sin respuesta. Responde "offline" solo si el sistema no informa ninguna red; si no puede consultar, responde que hay red.
 - **Cubits:**
-  - Listado: `PokedexFailure.offline` y el aviso `PokedexSavedData` (`offline` / `couldNotUpdate`). Lo pone cualquier página guardada y lo quita un refresh exitoso. Si llega una página de la red, "offline" pasa a "couldn't update".
+  - Listado: `PokedexFailure.offline` y el aviso `PokedexSavedData` (`offline` / `couldNotUpdate`). Lo pone cualquier página guardada y lo quita un refresh exitoso. Si llega una página de la red (no de la caché vigente), "offline" pasa a "couldn't update".
   - Detalle: `PokemonDetailFailure` y `PokemonDetailSavedData`.
   - La generación del refresh se vuelve a comprobar después de consultar la red.
 - **Vistas:**
@@ -38,7 +39,7 @@
 
 | Verificación | Resultado |
 |---|---|
-| `make check` | Pasa: formato, análisis y tests (app 155, cliente 71, caché 33, repositorio 49) |
+| `make check` | Pasa: formato, análisis y tests (app 156, cliente 71, caché 33, repositorio 53) |
 | `fvm dart test -p chrome` en `pokemon_cache`, dart2js y dart2wasm | 31 en cada uno, 3 contra IndexedDB real. No está en `make check` |
 | Mutaciones en el repositorio y el Cubit | Fallan tests al cambiar `<` por `<=` en el TTL, al ignorar el futuro, al quitar el borrado por 404, al quitar el timeout, al ignorar `forceRefresh` y al quitar la comprobación de generación después de consultar la red, al emitir después de cerrar el detalle |
 | `flutter build web --release` y `build apk --release` | Compilan (APK de 51,7 MB) |
@@ -91,6 +92,15 @@ Se dejó como está:
 
 - dos comprobaciones de generación en `refresh` que hoy no se pueden alcanzar (el guard `isRefreshing` lo impide); quedan como defensa;
 - el commit `09be00f` reúne repositorio, Cubits y vistas: el cambio de firma del repositorio no compila sin adaptar los Cubits, y ya estaba publicado.
+
+## Revisión de Martín (commit `255cb4f`)
+
+Dos hallazgos reproducibles, corregidos con un test cada uno que fallaba antes:
+
+- **Una carga invalidada por un refresh podía pisar la caché nueva:** el Cubit descartaba su resultado, pero el repositorio guardaba los datos viejos como vigentes por 24 h. Ahora se ordenan las escrituras por pedido.
+- **Una página vigente de la caché quitaba "Offline" sin haber red:** la falta de `staleBecause` se leía como prueba de conexión. Ahora `Fetched` dice si el dato salió de la caché.
+
+Además, con su aprobación, el respaldo se amplió a cualquier falla salvo un 404 (F3 y D23).
 
 ## Esfuerzo real
 

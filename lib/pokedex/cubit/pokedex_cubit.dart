@@ -170,7 +170,7 @@ class PokedexCubit extends Cubit<PokedexState> {
           hasMore: result.value.hasMore,
           nextOffset: offset + PokemonRepository.pageSize,
           nextPageStatus: PokedexNextPageStatus.idle,
-          savedData: () => _noticeAfterNextPage(savedData),
+          savedData: () => _noticeAfterNextPage(result, savedData),
         ),
       );
     } on PokemonRepositoryException catch (error) {
@@ -198,11 +198,16 @@ class PokedexCubit extends Cubit<PokedexState> {
     ];
   }
 
-  /// The notice after a next page whose own notice is [pageNotice]. The
-  /// pages already on screen keep theirs, but a page that came from the
-  /// network shows the device is no longer offline.
-  PokedexSavedData? _noticeAfterNextPage(PokedexSavedData? pageNotice) {
+  /// The notice after a next page [result] whose own notice is
+  /// [pageNotice]. The pages already on screen keep theirs, but a page that
+  /// came from the network shows the device is no longer offline. A current
+  /// page from the cache says nothing about the network.
+  PokedexSavedData? _noticeAfterNextPage(
+    Fetched<PokemonPage> result,
+    PokedexSavedData? pageNotice,
+  ) {
     if (pageNotice != null) return pageNotice;
+    if (result.isFromCache) return state.savedData;
     return switch (state.savedData) {
       PokedexSavedData.offline => PokedexSavedData.couldNotUpdate,
       final current => current,

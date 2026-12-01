@@ -672,6 +672,25 @@ void main() {
       );
 
       blocTest<PokedexCubit, PokedexState>(
+        'a current page from the cache keeps the offline notice',
+        setUp: () =>
+            when(() => repository.fetchPage(offset: 40))
+                .thenAnswer((_) async => Fetched(_page1, isFromCache: true)),
+        build: build,
+        seed: () =>
+            _loaded(_page0.items)
+                .copyWith(savedData: () => PokedexSavedData.offline),
+        act: (cubit) => cubit.loadMore(),
+        skip: 1,
+        expect: () => [
+          _loaded(
+            [..._page0.items, ..._page1.items],
+            nextOffset: 80,
+          ).copyWith(savedData: () => PokedexSavedData.offline),
+        ],
+      );
+
+      blocTest<PokedexCubit, PokedexState>(
         'a page from the network turns offline into could not update',
         setUp: () => answerPage(40, () async => _page1),
         build: build,
