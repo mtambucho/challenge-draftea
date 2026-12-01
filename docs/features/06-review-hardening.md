@@ -13,7 +13,7 @@ Salen de una revisión completa del código hecha el 1/12/2026, con el criterio 
 
 | Verificación | Resultado |
 |---|---|
-| `make check` | Pasa. App 267 (antes 262), cliente 71, caché 33, repositorio 53: 425 |
+| `make check` | Pasa. App 272 (antes 267, con el PR #10 ya integrado), cliente 71, caché 33, repositorio 53: 429 |
 | Tests nuevos | Error imprevisto en la primera carga, en la página siguiente, en el refresh y en el detalle (estado de error y `addError`); detalle sin habilidades en el parser y en la vista; tipo repetido y URL de artwork sin validar en el parser |
 | Tests quitados | Tres rechazos del parser (habilidades vacías, slot repetido, URL inválida) |
 
