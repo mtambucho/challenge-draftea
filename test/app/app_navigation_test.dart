@@ -15,6 +15,7 @@ import 'package:pokedex/pokedex/pokedex.dart';
 import 'package:pokedex/pokedex/view/widgets/pokemon_card.dart';
 import 'package:pokedex/pokedex/view/widgets/pokemon_sprite.dart';
 import 'package:pokedex/pokemon_detail/pokemon_detail.dart';
+import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_hero.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_loading.dart';
 import 'package:pokemon_repository/pokemon_repository.dart';
 
@@ -235,6 +236,52 @@ void main() {
             .shift(-tester.getTopLeft(page));
       }
 
+      /// The slot where the flight lands, on screen.
+      Rect slotOnScreen(WidgetTester tester) => tester.getRect(
+        find.descendant(
+          of: find.byType(PokemonDetailView),
+          matching: find.byType(PokemonHero),
+        ),
+      );
+
+      /// Whether [actual] is within [tolerance] pixels of [expected] on every
+      /// edge.
+      Matcher near(Rect expected, {double tolerance = 2}) => predicate<Rect>(
+        (actual) =>
+            (actual.left - expected.left).abs() <= tolerance &&
+            (actual.top - expected.top).abs() <= tolerance &&
+            (actual.right - expected.right).abs() <= tolerance &&
+            (actual.bottom - expected.bottom).abs() <= tolerance,
+        'within $tolerance px of $expected',
+      );
+
+      /// Opens the card's detail and lets the flight land. It never settles
+      /// while the detail skeleton shimmers: the mock answers at once, so
+      /// the detail is loaded by the time the flight ends.
+      Future<void> openDetail(WidgetTester tester) async {
+        await tester.tap(find.byType(PokemonCard));
+        await tester.pump();
+        await tester.pump(AppMotion.heroTransition);
+        await tester.pumpAndSettle();
+      }
+
+      void reduceMotion(WidgetTester tester) {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+      }
+
+      /// No hero is flying: every [HeroMode] in the overlay is off, or there
+      /// is none.
+      Finder enabledHeroModes() => find.descendant(
+        of: find.byType(Overlay),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is HeroMode && widget.enabled,
+        ),
+      );
+
       void setSize(WidgetTester tester, Size size) {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
@@ -281,7 +328,16 @@ void main() {
           expect(flyingSprite(), findsOneWidget);
           expect(flightOpacity(tester), 1);
 
-          await tester.pump(AppMotion.heroTransition ~/ 2);
+          // One frame before the end, the sprite is on the slot.
+          const elapsed = Duration(milliseconds: 160);
+          await tester.pump(
+            AppMotion.heroTransition -
+                AppMotion.heroTransition ~/ 4 -
+                elapsed -
+                const Duration(milliseconds: 16),
+          );
+          expect(tester.getRect(flyingSprite()), near(slotOnScreen(tester)));
+          await tester.pump(const Duration(milliseconds: 32));
           expect(flyingSprite(), findsNothing);
           expect(landingSlot(tester), rectMoreOrLessEquals(slot));
         });
@@ -291,8 +347,7 @@ void main() {
           setSize(tester, size);
           await pump(tester, '/');
           final card = tester.getRect(flyingSprite());
-          await tester.tap(find.byType(PokemonCard));
-          await tester.pumpAndSettle();
+          await openDetail(tester);
           expect(flyingSprite(), findsNothing);
 
           await tester.tap(find.byTooltip('Back to Pokédex'));
@@ -301,8 +356,14 @@ void main() {
           expect(tester.getRect(flyingSprite()), isNot(card));
           expect(flightOpacity(tester), 1);
 
+          // One frame before the end, the flying sprite is on its card.
+          await tester.pump(
+            AppMotion.heroTransition ~/ 2 - const Duration(milliseconds: 16),
+          );
+          expect(flightOpacity(tester), 1);
+          expect(tester.getRect(flyingSprite()), near(card));
           await tester.pumpAndSettle();
-          expect(tester.getRect(flyingSprite()), card);
+          expect(find.byType(PokemonDetailView), findsNothing);
         });
       }
 
@@ -321,11 +382,7 @@ void main() {
       });
 
       testWidgets('does not fly with reduce motion', (tester) async {
-        tester.platformDispatcher.accessibilityFeaturesTestValue =
-            const FakeAccessibilityFeatures(disableAnimations: true);
-        addTearDown(
-          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-        );
+        reduceMotion(tester);
         await pump(tester, '/');
         final card = tester.getRect(flyingSprite());
         await tester.tap(find.byType(PokemonCard));
@@ -346,39 +403,115 @@ void main() {
           tester.getRect(find.byType(PokemonSprite, skipOffstage: false)),
           card,
         );
-        expect(
-          find.descendant(
-            of: find.byType(Overlay),
-            matching: find.byWidgetPredicate(
-              (widget) => widget is HeroMode && widget.enabled,
-            ),
-          ),
-          findsNothing,
-        );
+        expect(enabledHeroModes(), findsNothing);
         await tester.pumpAndSettle();
       });
 
-      testWidgets('does not fly when the detail is opened from its URL', (
-        tester,
-      ) async {
-        router = createAppRouter(initialLocation: '/pokemon/25');
-        addTearDown(router.dispose);
-        await tester.pumpWidget(
-          MultiRepositoryProvider(
-            providers: [
-              RepositoryProvider.value(value: repository),
-              RepositoryProvider.value(
-                value: FailureClassifier(networkStatus: _MockNetworkStatus()),
-              ),
-            ],
-            child: App(router: router),
-          ),
-        );
+      testWidgets('flies back to the card after opening the detail from '
+          'its URL', (tester) async {
+        // Flutter never animates the first route, so the entry has no
+        // flight; the way back to a card that is built does have one.
+        await pump(tester, '/pokemon/25');
+        await tester.tap(find.byTooltip('Back to Pokédex'));
         await tester.pump();
         await tester.pump(AppMotion.heroTransition ~/ 2);
-        expect(flyingSprite(), findsNothing);
-        expect(find.text('Pikachu'), findsOneWidget);
+        expect(flyingSprite(), findsOneWidget);
+        expect(flightOpacity(tester), 1);
+        final flying = tester.getRect(flyingSprite());
+
+        await tester.pumpAndSettle();
+        final card = tester.getRect(flyingSprite());
+        expect(flying, isNot(card));
       });
+
+      testWidgets('does not fly back with reduce motion', (tester) async {
+        reduceMotion(tester);
+        await pump(tester, '/');
+        final card = tester.getRect(flyingSprite());
+        await openDetail(tester);
+
+        await tester.tap(find.byTooltip('Back to Pokédex'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 8));
+        expect(
+          tester.getRect(find.byType(PokemonSprite, skipOffstage: false)),
+          card,
+        );
+        expect(enabledHeroModes(), findsNothing);
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('keeps flying when the width crosses 600 dp mid-flight', (
+        tester,
+      ) async {
+        setSize(tester, const Size(390, 844));
+        final detail = Completer<Fetched<PokemonDetail>>();
+        when(() => repository.fetchPokemon(25))
+            .thenAnswer((_) => detail.future);
+        await pump(tester, '/');
+        await tester.tap(find.byType(PokemonCard));
+        await tester.pump();
+        await tester.pump(AppMotion.heroTransition ~/ 4);
+
+        // To the side-by-side layout, where the slot is not scaled down: the
+        // slot is the same element, so the flight follows it.
+        tester.view.physicalSize = const Size(1440, 900);
+        detail.complete(Fetched(pokemonDetailFixture()));
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(find.byType(PokemonDetailSideHero), findsOneWidget);
+        expect(flightOpacity(tester), 1);
+
+        await tester.pump(AppMotion.heroTransition);
+        expect(flyingSprite(), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('fades the flight out when the detail fails mid-flight, '
+          'and the error stays usable', (tester) async {
+        final detail = Completer<Fetched<PokemonDetail>>();
+        when(() => repository.fetchPokemon(25))
+            .thenAnswer((_) => detail.future);
+        await pump(tester, '/');
+        await tester.tap(find.byType(PokemonCard));
+        await tester.pump();
+        await tester.pump(AppMotion.heroTransition ~/ 4);
+
+        // The error view has no artwork slot: the flight loses its
+        // destination and Flutter fades it out where it is.
+        detail.completeError(const PokemonBadResponseException());
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(flightOpacity(tester), lessThan(1));
+
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('Retry'), findsOneWidget);
+        await tester.tap(find.byTooltip('Back to Pokédex'));
+        await tester.pumpAndSettle();
+        expect(router.routeInformationProvider.value.uri.path, '/');
+      });
+
+      testWidgets('follows the back swipe on iOS', (tester) async {
+        await pump(tester, '/');
+        await openDetail(tester);
+
+        final gesture = await tester.startGesture(const Offset(5, 400));
+        await gesture.moveBy(const Offset(60, 0));
+        await tester.pump();
+        await gesture.moveBy(const Offset(60, 0));
+        await tester.pump();
+        expect(flyingSprite(), findsOneWidget);
+        expect(flightOpacity(tester), 1);
+
+        await gesture.moveBy(const Offset(500, 0));
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(router.routeInformationProvider.value.uri.path, '/');
+        expect(find.byType(PokemonDetailView), findsNothing);
+      }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
       testWidgets('keeps the list items and scroll across the flights', (
         tester,
@@ -418,6 +551,8 @@ void main() {
         );
 
         await tester.tap(card);
+        await tester.pump();
+        await tester.pump(AppMotion.heroTransition);
         await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('Back to Pokédex'));
         await tester.pump();
