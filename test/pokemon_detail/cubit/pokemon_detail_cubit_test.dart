@@ -5,8 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokedex/app/failure/failure.dart';
 import 'package:pokedex/app/network_status.dart';
+import 'package:pokedex/data/repository/repository.dart';
 import 'package:pokedex/pokemon_detail/pokemon_detail.dart';
-import 'package:pokemon_repository/pokemon_repository.dart';
 
 import '../../helpers/pokemon_detail_fixture.dart';
 

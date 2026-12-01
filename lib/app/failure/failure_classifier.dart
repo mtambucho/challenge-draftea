@@ -1,7 +1,7 @@
 import 'package:pokedex/app/failure/load_failure.dart';
 import 'package:pokedex/app/failure/saved_data_notice.dart';
 import 'package:pokedex/app/network_status.dart';
-import 'package:pokemon_repository/pokemon_repository.dart';
+import 'package:pokedex/data/repository/repository.dart';
 
 /// The single place that turns a repository error into what the user is
 /// told.

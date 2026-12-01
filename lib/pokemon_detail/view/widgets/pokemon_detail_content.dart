@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pokedex/data/repository/repository.dart';
 import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/l10n/l10n.dart';
-import 'package:pokemon_repository/pokemon_repository.dart';
 
 class PokemonDetailContent extends StatelessWidget {
   const new({required this.pokemon, super.key});

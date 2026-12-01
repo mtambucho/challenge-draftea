@@ -4,13 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokedex/app/failure/failure.dart';
+import 'package:pokedex/data/repository/repository.dart';
 import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/pokedex/pokedex.dart';
 import 'package:pokedex/pokedex/view/pokedex_view.dart';
 import 'package:pokedex/pokedex/view/widgets/pokedex_header.dart';
 import 'package:pokedex/pokedex/view/widgets/pokemon_card.dart';
 import 'package:pokedex/pokedex/view/widgets/pokemon_card_skeleton.dart';
-import 'package:pokemon_repository/pokemon_repository.dart';
 
 import '../../helpers/helpers.dart';
 

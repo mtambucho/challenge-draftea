@@ -32,7 +32,7 @@ A Flutter Pokédex for iOS, Android and Web (Chrome) on top of [PokéAPI](https:
 
 ```sh
 fvm install        # once: the pinned Flutter version
-make get           # dependencies of the app and of the three packages
+make get           # dependencies of the app
 ```
 
 | Target | Command |
@@ -40,7 +40,9 @@ make get           # dependencies of the app and of the three packages
 | Android or iOS (connected device, emulator or simulator) | `make run`, or `fvm flutter run -d <device-id>` (ids from `fvm flutter devices`) |
 | Web, in Chrome | `make run-web` |
 | Web, release build with offline support | `fvm flutter build web --release`, then serve `build/web` with any static server, for example `python3 -m http.server 8080 --directory build/web`, and open `http://localhost:8080` |
-| Format, analysis and every test | `make check` |
+| Format, analysis and every VM test | `make check` |
+| IndexedDB persistence tests in Chrome | `make test-web` |
+| Compile the Web release | `make build-web` |
 
 Notes:
 
@@ -60,8 +62,8 @@ view  →  Cubit  →  repository  →  clients (HTTP, local storage)
 |---|---|---|
 | Presentation | Draws a state and turns gestures into calls to the Cubit | `lib/<feature>/view/` |
 | Logic | Cubits: what is loading, what failed, when to ask for another page | `lib/<feature>/cubit/` |
-| Repository | Chooses between cache and network, applies the TTL, maps responses to domain models and failures to a closed set of three errors | `packages/pokemon_repository/` |
-| Data | One client makes the HTTP calls and validates the response shape; the other reads and writes local storage | `packages/pokemon_api_client/`, `packages/pokemon_cache/` |
+| Repository | Chooses between cache and network, applies the TTL, maps responses to domain models and failures to a closed set of three errors | `lib/data/repository/` |
+| Data | One client makes the HTTP calls and validates the response shape; the other reads and writes local storage | `lib/data/api/`, `lib/data/cache/` |
 
 ```
 lib/
@@ -70,21 +72,21 @@ lib/
   l10n/             UI texts (ARB)
   pokedex/          cubit/ · view/     (list)
   pokemon_detail/   cubit/ · view/
-packages/
-  pokemon_api_client/   dio, parsers, validation
-  pokemon_cache/        sembast: file on mobile, IndexedDB on Web
-  pokemon_repository/   domain models, cache against network, TTL
+  data/
+    api/            dio, parsers, response validation
+    cache/          sembast: file on mobile, IndexedDB on Web
+    repository/     domain models, cache against network, TTL
 ```
 
 **Why it scales**
 
-- **The boundaries are checked by the tooling where that is possible.** The data and repository layers are Dart packages with their own `pubspec`: none depends on Flutter, the repository is the only one that sees both clients, and their tests run with `dart test`. A Cubit cannot import `dio` by accident from a package that does not declare it (D1).
+- **Responsibilities stay separate in `lib/data/`.** `api/` handles HTTP and response models, `cache/` handles storage, and `repository/` holds domain models and cache policy. Dependencies arrive through constructors; these folders use no Flutter APIs. Layer boundaries are kept in review (D1).
 - **A new feature is a new folder.** `lib/<feature>/cubit` and `view`, built from `design_system/` components, with its Cubit receiving the repository through the constructor. `design_system/` imports no feature.
 - **There are no layers that only delegate.** No use cases and no interfaces with a single implementation: they would be added when a second implementation or a rule shared by two Cubits exists.
 - **One injection point.** [`lib/main.dart`](lib/main.dart) is the only file in `lib/` that creates the clients; everything else receives its dependencies.
-- **Web is the same code.** The only platform differences are isolated in two places: where the database lives (`pokemon_cache` picks a file or IndexedDB with a conditional import, D25) and how images are drawn and cached ([`lib/app/images/pokemon_images.dart`](lib/app/images/pokemon_images.dart), D44). Layouts depend on the available width, never on the platform.
+- **Web is the same code.** The only platform differences are isolated in two places: where the database lives (`lib/data/cache/` picks a file or IndexedDB with a conditional import, D25) and how images are drawn and cached ([`lib/app/images/pokemon_images.dart`](lib/app/images/pokemon_images.dart), D44). Layouts depend on the available width, never on the platform.
 
-**What it costs:** three extra `pubspec` files and tests in four places for an app with two screens. The boundary between the views and the clients is not enforced by the compiler (the app depends on the clients to create them in `main`): it is kept in review.
+**What it costs:** one app manifest and one test tree simplify maintenance, but the analyzer no longer checks dependencies between the three data folders. Layer boundaries are kept in review.
 
 ## 3. Timebox trade-offs
 
@@ -125,9 +127,9 @@ gesture → View → Cubit method → repository stream → Cubit emits a state 
 
 | Side effect | Owner |
 |---|---|
-| HTTP, timeouts, response validation | `pokemon_api_client` |
-| Disk and IndexedDB, schema version | `pokemon_cache` |
-| Cache against network, TTL, the 404 rule | `pokemon_repository` |
+| HTTP, timeouts, response validation | `lib/data/api/` |
+| Disk and IndexedDB, schema version | `lib/data/cache/` |
+| Cache against network, TTL, the 404 rule | `lib/data/repository/` |
 | "Is the device offline?" (asked only after a failure with no response) | [`NetworkStatus`](lib/app/network_status.dart), through [`FailureClassifier`](lib/app/failure/failure_classifier.dart) (D19, D27) |
 | Image download, image cache, Web against mobile drawing | [`PokemonImages`](lib/app/images/pokemon_images.dart) (D44) |
 | Navigation | `go_router`, declared in [`app_router.dart`](lib/app/app_router.dart) |
@@ -135,7 +137,7 @@ gesture → View → Cubit method → repository stream → Cubit emits a state 
 
 **How coupling is avoided**
 
-- Dependencies go one way and arrive through constructors. Views do not import the repository; Cubits do not import `dio` or `sembast`; packages do not import Flutter.
+- Dependencies go one way and arrive through constructors. Views do not import the repository; Cubits do not import `dio` or `sembast`; the data folders do not import Flutter.
 - Cubits do not listen to each other. Where a view needs two (the artwork square needs the detail and the network), the widget forwards the inputs.
 - The list and the detail share the failure rule through one injected classifier instead of repeating it.
 - **One deliberate exception to "the Page provides the Cubit":** the list Cubit is created once above the router ([`app.dart`](lib/app/app.dart)), so the list keeps its items when coming back from a detail (F2).
@@ -210,7 +212,7 @@ The TTL matches the `cache-control: max-age=86400` the API sent when it was meas
 Three decisions, each with a file that shows it.
 
 **1. A closed set of errors, translated once.** The repository throws only a `sealed` hierarchy of three exceptions, so nothing above it knows `dio` or the storage. One class turns them into what the user is told, with an exhaustive `switch` the compiler checks, and it is the only place that asks whether the device is offline.
-→ [`pokemon_repository_exception.dart`](packages/pokemon_repository/lib/src/pokemon_repository_exception.dart), [`failure_classifier.dart`](lib/app/failure/failure_classifier.dart)
+→ [`pokemon_repository_exception.dart`](lib/data/repository/pokemon_repository_exception.dart), [`failure_classifier.dart`](lib/app/failure/failure_classifier.dart)
 
 **2. Bookkeeping as small immutable classes instead of mutable fields in a Cubit.** The list Cubit used to find a page's items by arithmetic over lengths. `LoadedPages` now holds the items each page contributed and returns a new value on every change; replacing a stale page in place and dropping repeated ids are pure functions with their own tests.
 → [`loaded_pages.dart`](lib/pokedex/cubit/loaded_pages.dart), tested in [`loaded_pages_test.dart`](test/pokedex/cubit/loaded_pages_test.dart)
@@ -218,11 +220,11 @@ Three decisions, each with a file that shows it.
 **3. Dependencies through constructors, created in one place.** `main` builds the clients, the repository, the network status and the image sources; nothing else in `lib/` does. The image pipeline was refactored to follow this rule after a review found it using mutable top-level hooks that tests overwrote (D44): the choice of the detail image is now a Cubit tested with `blocTest`, without a widget.
 → [`main.dart`](lib/main.dart), [`pokemon_artwork_cubit.dart`](lib/pokemon_detail/cubit/pokemon_artwork_cubit.dart)
 
-Also worth a look: no style literals in screens (every color, size, spacing and duration comes from [`lib/design_system/tokens/`](lib/design_system/tokens/), checked against `design/tokens.json` by a test), strict lints (`very_good_analysis`, with `--fatal-infos` in the packages), and CI running the same `make check` as a developer machine.
+Also worth a look: no style literals in screens (every color, size, spacing and duration comes from [`lib/design_system/tokens/`](lib/design_system/tokens/), checked against `design/tokens.json` by a test), strict lints (`very_good_analysis`, with `--fatal-infos`), and CI running `make check`, `make test-web` and `make build-web`.
 
 ## 8. Testing
 
-`make check` runs the app and package test suites, along with formatting and static analysis.
+`make check` runs all VM tests under `test/`, along with formatting and static analysis. `make test-web` runs the IndexedDB suite in Chrome, and `make build-web` compiles the release app. CI runs all three commands.
 
 | Priority | What | Why |
 |---|---|---|
@@ -230,7 +232,7 @@ Also worth a look: no style literals in screens (every color, size, spacing and 
 | 2 | **List Cubit** — pagination, retry with the same offset, no duplicates, end of list, refresh invalidating loads in flight, stale pages updated in place | It holds the concurrency rules; every one is a `blocTest` |
 | 3 | **Detail Cubit and artwork** — success, error, not found, saved data, offline against "can't reach the server"; the detail view tests the order of image fallbacks | Each state the screen can show |
 | 4 | **Parsers** — fixtures taken from real responses: normal and last page, one and two types, missing artwork, invalid shape, ids above 10000 | Serialization is written by hand (D15) |
-| 5 | **Cache** — the real file database and the schema version change. A browser suite against the real IndexedDB exists (`fvm dart test -p chrome` in `packages/pokemon_cache`) but is not part of `make check` | The only place where platforms differ in the data layer |
+| 5 | **Cache** — the real file database and the schema version change. A browser suite against the real IndexedDB exists (`make test-web`) but is not part of `make check` | The only place where platforms differ in the data layer |
 | 6 | **Widgets** — every list and detail state with its exact text, column count at each width, 200 % text without overflow, tap-target and label guidelines, keyboard walk-through with the real router, animations | The acceptance criteria that can be checked without a device |
 
 Conventions: a `group` per class and per method, mocks with `mocktail` private to each file, widgets through a shared `pumpApp` helper with mocked Cubits. Several deliveries were also checked by mutation: a deliberate bug must make a test fail (see the notes of deliveries 3 and 9).
@@ -250,7 +252,7 @@ Conventions: a `group` per class and per method, mocks with `mocktail` private t
 - **Atomic commits:** one coherent change each, reviewable and revertible on its own. Tests go in the same branch as the code they cover; a change of scope updates the spec and the decision log in the same pull request.
 - **[Conventional Commits](https://www.conventionalcommits.org):** `feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`, imperative subject under 72 characters, a body when the why is not obvious.
 - **Review:** the author reviewed summaries and selected changes; not every commit received an individual human review. Separate agent reviews and their findings are recorded in delivery notes.
-- **CI:** GitHub Actions runs `make check` on every pull request and on `main` ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+- **CI:** GitHub Actions runs `make check`, `make test-web` and `make build-web` on every pull request and on `main` ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
 ## 10. Pending
 

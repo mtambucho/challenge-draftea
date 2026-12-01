@@ -1,5 +1,7 @@
 # Delivery 1 — List
 
+> Historical delivery note. The local packages were later moved to `lib/data/` and their tests to `test/data/`; current commands are `make check`, `make test-web` and `make build-web`. See [delivery 20](20-inline-data-packages.md).
+
 **Branch:** `feat/pokedex-list` · **Spec:** F1; F3 (only errors and texts); F5 (components that this screen introduces).
 
 ## What was done
