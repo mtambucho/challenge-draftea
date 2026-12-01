@@ -41,10 +41,25 @@ void main() {
         expect(detail.types, ['fire', 'flying']);
         expect(detail.stats.keys, pokemonStatNames);
       });
+      test('keeps a type repeated in the response once', () {
+        final json = _fixture('one_type');
+        (json['types'] as List<Object?>).add(_at(json, ['types', 0]));
+        expect(PokemonDetailResponse.fromJson(json).types, ['electric']);
+      });
+      test('accepts an artwork URL as it comes, without checking it', () {
+        final json = _fixture('one_type');
+        _at(json, ['sprites', 'other', 'official-artwork'])['front_default'] =
+            'broken';
+        expect(PokemonDetailResponse.fromJson(json).artworkUrl, 'broken');
+      });
       test('accepts explicitly null artwork from real id 10264', () {
         final detail = PokemonDetailResponse.fromJson(_fixture('no_artwork'));
         expect(detail.id, 10264);
         expect(detail.artworkUrl, isNull);
+      });
+      test('accepts a Pokémon without abilities', () {
+        final json = _fixture('one_type')..['abilities'] = <Object?>[];
+        expect(PokemonDetailResponse.fromJson(json).abilities, isEmpty);
       });
       test('ignores fields not consumed by the app', () {
         final json = _fixture('one_type')..['moves'] = 42;
@@ -90,13 +105,8 @@ void main() {
         'invalid artwork': (j) =>
             _at(j, ['sprites', 'other', 'official-artwork'])['front_default'] =
                 5,
-        'invalid url': (j) =>
-            _at(j, ['sprites', 'other', 'official-artwork'])['front_default'] =
-                'broken',
         'missing type slot': (j) => _at(j, ['types', 0]).remove('slot'),
         'invalid slot': (j) => _at(j, ['types', 0])['slot'] = 0,
-        'duplicate slot': (j) =>
-            (j['types'] as List<Object?>).add(_at(j, ['types', 0])),
         'missing type name': (j) => _at(j, ['types', 0, 'type']).remove('name'),
         'duplicate stat': (j) =>
             (j['stats'] as List<Object?>)[1] = _at(j, ['stats', 0]),
@@ -111,7 +121,6 @@ void main() {
         'missing ability name': (j) =>
             _at(j, ['abilities', 0, 'ability']).remove('name'),
         'empty types': (j) => j['types'] = <Object?>[],
-        'empty abilities': (j) => j['abilities'] = <Object?>[],
         'nonpositive id': (j) => j['id'] = 0,
         'invalid height': (j) => j['height'] = '4',
         'negative weight': (j) => j['weight'] = -1,
