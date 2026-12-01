@@ -1,16 +1,16 @@
 ---
 name: pokeapi
-description: Lo verificado de PokéAPI v2 para este proyecto: endpoints, forma de las respuestas, imágenes y trampas conocidas.
-when_to_use: Usar antes de escribir o modificar el cliente de la API, los parsers, los modelos, el repositorio o los fixtures de test.
+description: What was verified about PokéAPI v2 for this project: endpoints, response shape, images and known traps.
+when_to_use: Use before writing or changing the API client, the parsers, the models, the repository or the test fixtures.
 ---
 
-# PokéAPI en este proyecto
+# PokéAPI in this project
 
-Base: `https://pokeapi.co/api/v2/`. Solo GET, sin autenticación. Se usan **dos** endpoints y ninguno más.
+Base: `https://pokeapi.co/api/v2/`. GET only, no authentication. **Two** endpoints are used and no others.
 
-Los valores de tamaño y headers son observaciones del 30/11/2026 (ver `docs/decisiones.md`), no garantías de la API.
+The size and header values are observations from 2026-11-30 (see `docs/decisions.md`), not guarantees of the API.
 
-## Listado
+## List
 
 `GET /pokemon?limit=40&offset={n}`
 
@@ -19,61 +19,61 @@ Los valores de tamaño y headers son observaciones del 30/11/2026 (ver `docs/dec
   "results": [ { "name": "bulbasaur", "url": "https://pokeapi.co/api/v2/pokemon/1/" } ] }
 ```
 
-- **No trae id ni imagen.** El id se extrae del último segmento de `url`.
-- **El id no es la posición.** Son consecutivos hasta 1025 y después saltan a 10001 y siguientes (formas alternativas). Nunca calcular el id como `offset + índice + 1`.
-- **Fin del listado:** `next == null`. Un offset más allá del final devuelve `results: []`.
-- El tamaño de página es fijo, 40: es la clave de la caché. Cambiarlo es un cambio incompatible de esquema.
+- **It has no id or image.** The id is extracted from the last segment of `url`.
+- **The id is not the position.** They are consecutive up to 1025 and then jump to 10001 and onward (alternate forms). Never compute the id as `offset + index + 1`.
+- **End of the list:** `next == null`. An offset past the end returns `results: []`.
+- The page size is fixed at 40: it is the cache key. Changing it is a incompatible schema change.
 
-## Detalle
+## Detail
 
 `GET /pokemon/{id}/`
 
-- La respuesta observada pesó unos 350 KB, casi todo en `moves`. **Se extraen y se guardan solo estos campos:**
+- The observed response weighed about 350 KB, almost all in `moves`. **Only these fields are extracted and saved:**
 
-| Dato | Ruta en el JSON |
+| Data | Path in the JSON |
 |---|---|
-| id, nombre | `id`, `name` |
-| Altura, peso | `height` (decímetros), `weight` (hectogramos) |
-| Tipos | `types[].type.name`, ordenados por `types[].slot` |
-| Stats | `stats[].stat.name` y `stats[].base_stat` |
-| Habilidades | `abilities[].ability.name` y `abilities[].is_hidden` |
-| Artwork | `sprites.other["official-artwork"].front_default`, puede ser `null` |
+| id, name | `id`, `name` |
+| Height, weight | `height` (decimeters), `weight` (hectograms) |
+| Types | `types[].type.name`, ordered by `types[].slot` |
+| Stats | `stats[].stat.name` and `stats[].base_stat` |
+| Abilities | `abilities[].ability.name` and `abilities[].is_hidden` |
+| Artwork | `sprites.other["official-artwork"].front_default`, may be `null` |
 
-- Un id inexistente responde **404**. Es "no encontrado", no un error de red.
-- Altura en metros = `height / 10`. Peso en kilos = `weight / 10`.
+- A nonexistent id answers **404**. It is "not found", not a network error.
+- Height in meters = `height / 10`. Weight in kilograms = `weight / 10`.
 
-## Imágenes
+## Images
 
-- **Sprite del listado** (96 px, pixel-art, unos cientos de bytes):
+- **List sprite** (96 px, pixel-art, a few hundred bytes):
   `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/{id}.png`
-- **Artwork del detalle** (475 px, unos 100 KB): la URL viene en la respuesta del detalle.
-- La URL del sprite se arma en **una sola función**. Es una convención del repositorio de sprites, no parte del contrato de la API.
-- Una imagen puede no existir (sobre todo en ids mayores a 10000): siempre hay placeholder.
-- El artwork se pide solo en el detalle. Nunca en el listado.
+- **Detail artwork** (475 px, about 100 KB): the URL comes in the detail response.
+- The sprite URL is built in **a single function**. It is a convention of the sprites repository, not part of the API contract.
+- An image may not exist (mostly for ids above 10000): there is always a placeholder.
+- The artwork is requested only in the detail. Never in the list.
 
-## Prohibido
+## Forbidden
 
-- Pedir el detalle de cada ítem para armar el listado. Es lo que el enunciado pide evitar.
-- Precargar páginas o detalles que el usuario no pidió.
-- Usar otros endpoints (`pokemon-species`, `type`, el GraphQL beta).
-- Guardar la respuesta cruda del detalle.
+- Requesting the detail of each item to build the list. It is what the brief asks to avoid.
+- Preloading pages or details the user did not request.
+- Using other endpoints (`pokemon-species`, `type`, the GraphQL beta).
+- Saving the raw detail response.
 
-## Validación
+## Validation
 
-`dio` clasifica fallas de transporte y de HTTP, pero no valida la estructura. Cada parser:
+`dio` classifies transport and HTTP failures, but does not validate the structure. Each parser:
 
-- comprueba tipos y campos obligatorios, y lanza un error de formato si no coinciden;
-- trata como opcionales los campos que pueden faltar (artwork);
-- se testea contra fixtures de `test/fixtures/` tomados de respuestas reales y recortados.
+- checks types and required fields, and throws a format error if they do not match;
+- treats fields that may be missing (artwork) as optional;
+- is tested against fixtures in `test/fixtures/` taken from real responses and trimmed.
 
-## Errores que ve el resto de la app
+## Errors the rest of the app sees
 
-El repositorio traduce todo a tres casos (spec, F3):
+The repository translates everything into three cases (spec, F3):
 
-| Caso | Origen |
+| Case | Origin |
 |---|---|
-| Sin respuesta | Error de conexión o timeout |
-| Respuesta con error o inválida | HTTP 5xx, otros códigos, o JSON que no pasa la validación |
-| No encontrado | HTTP 404 en el detalle |
+| No response | Connection error or timeout |
+| Error or invalid response | HTTP 5xx, other codes, or JSON that fails validation |
+| Not found | HTTP 404 on the detail |
 
-"Sin respuesta" no equivale a "sin conexión": la app dice "offline" solo si, después de esa falla, el sistema informa que no hay ninguna red (D19).
+"No response" does not mean "offline": the app says "offline" only if, after that failure, the system reports that there is no network at all (D19).
