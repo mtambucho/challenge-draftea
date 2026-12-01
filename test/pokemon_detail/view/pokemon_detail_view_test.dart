@@ -16,6 +16,7 @@ import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_hero.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_layout.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_loading.dart';
 
+import '../../flutter_test_config.dart';
 import '../../helpers/helpers.dart';
 import '../../helpers/pokemon_detail_fixture.dart';
 
@@ -299,6 +300,62 @@ void main() {
         await tester.pump(AppMotion.pokeballOpen ~/ 2);
         expect(light(), findsOneWidget);
         await tester.pump(AppMotion.pokeballOpen);
+      });
+
+      testWidgets('a revalidated detail with the same artwork keeps the '
+          'image without opening the Pokéball again', (tester) async {
+        final requested = useImage(MemoryImage(_transparentPng));
+        final states = StreamController<PokemonDetailState>();
+        addTearDown(states.close);
+        whenListen(cubit, states.stream, initialState: loaded);
+        await tester.pumpApp(view(), images: images);
+        await settle(tester);
+        expect(shown<MemoryImage>(), findsOneWidget);
+
+        states.add(
+          PokemonDetailLoaded(
+            pokemonDetailFixture(artworkUrl: artworkUrl),
+            savedData: SavedDataNotice.couldNotUpdate,
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+        expect(find.byType(SavedDataBanner), findsOneWidget);
+        expect(ball(), findsNothing);
+        expect(shown<MemoryImage>(), findsOneWidget);
+        expect(requested, [artworkUrl]);
+      });
+
+      testWidgets('a revalidated detail with another artwork loads it and '
+          'shows it', (tester) async {
+        const newUrl = 'https://example.com/official-artwork/25-new.png';
+        final requested = <String>[];
+        // One image per URL, as the real image cache gives.
+        images.bitmapFor = (url, _) {
+          if (!requested.contains(url)) requested.add(url);
+          return TestBitmap(url);
+        };
+        final states = StreamController<PokemonDetailState>();
+        addTearDown(states.close);
+        whenListen(cubit, states.stream, initialState: loaded);
+        await tester.pumpApp(view(), images: images);
+        await settle(tester);
+
+        states.add(
+          PokemonDetailLoaded(pokemonDetailFixture(artworkUrl: newUrl)),
+        );
+        await tester.pump();
+        await tester.pump();
+        expect(requested, [artworkUrl, newUrl]);
+        await settle(tester);
+        expect(ball(), findsNothing);
+        expect(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is Image && widget.image == const TestBitmap(newUrl),
+          ),
+          findsOneWidget,
+        );
       });
 
       testWidgets('without an artwork in the detail, asks for the official '
