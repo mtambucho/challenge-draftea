@@ -1,0 +1,27 @@
+docs/features/18-simplify-detail-artwork.md
+  18912311a017bfc5 10-13,19
+docs/spec.md
+  18912311a017bfc5 93
+docs/decisions.md
+  18912311a017bfc5 44,93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "4e9bf4be7f4357426aabe2d72273033d2105b83f",
+  "prompts": {
+    "18912311a017bfc5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "488f009f-34b9-4dcb-840d-87d88a4d3a40",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 8,
+      "total_deletions": 6,
+      "accepted_lines": 8,
+      "overriden_lines": 0
+    }
+  }
+}
