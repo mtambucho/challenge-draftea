@@ -1,0 +1,13 @@
+{
+  "name": "pokedex-web-test",
+  "private": true,
+  "description": "Tests of the web service worker (spec F3, decision D38).",
+  "type": "module",
+  "scripts": {
+    "test:unit": "node --test unit/",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}

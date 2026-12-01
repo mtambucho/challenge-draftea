@@ -3,7 +3,7 @@ FLUTTER := fvm flutter
 DART := fvm dart
 PACKAGES := packages/pokemon_api_client packages/pokemon_cache packages/pokemon_repository
 
-.PHONY: get l10n format analyze test check run run-web test-integration
+.PHONY: get l10n format analyze test check run run-web test-integration test-web-offline
 
 get:
 	$(FLUTTER) pub get
@@ -41,3 +41,11 @@ run-web:
 # emulator or phone id from `fvm flutter devices`.
 test-integration:
 	$(FLUTTER) test integration_test -d $(DEVICE)
+
+# The service worker in Chromium against a release build: offline start
+# and updates (web_test/e2e). Builds with the engine bundled, so the test
+# needs no network. Installs Playwright and its Chromium the first time.
+WEB_E2E_BUILD := $(CURDIR)/build/web_e2e
+test-web-offline:
+	$(FLUTTER) build web --release --no-web-resources-cdn -o $(WEB_E2E_BUILD)
+	cd web_test && npm ci && npx playwright install chromium && npx playwright test

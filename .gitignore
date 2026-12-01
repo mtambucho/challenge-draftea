@@ -24,3 +24,8 @@ lib/l10n/gen/
 
 # Lockfiles of the internal packages
 packages/*/pubspec.lock
+
+# Service worker tests (web_test)
+web_test/node_modules/
+web_test/test-results/
+web_test/playwright-report/
