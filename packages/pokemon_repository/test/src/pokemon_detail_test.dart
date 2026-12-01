@@ -11,7 +11,7 @@ class _MockClient extends Mock implements PokemonApiClient;
 
 void main() {
   group(PokemonRepository, () {
-    group('fetchPokemon', () {
+    group('watchPokemon', () {
       late PokemonApiClient client;
       late PokemonRepository repository;
       setUp(() async {
@@ -33,7 +33,7 @@ void main() {
           json['types'] = (json['types'] as List).reversed.toList();
           when(() => client.getPokemon(6))
               .thenAnswer((_) async => PokemonDetailResponse.fromJson(json));
-          final detail = (await repository.fetchPokemon(6)).value;
+          final detail = (await repository.watchPokemon(6).single).value;
           expect(detail.id, 6);
           expect(detail.name, 'charizard');
           expect(detail.heightMetres, 1.7);
@@ -60,7 +60,10 @@ void main() {
           ),
         );
         when(() => client.getPokemon(10264)).thenAnswer((_) async => response);
-        expect((await repository.fetchPokemon(10264)).value.artworkUrl, isNull);
+        expect(
+          (await repository.watchPokemon(10264).single).value.artworkUrl,
+          isNull,
+        );
       });
       final failures = <(PokemonApiException, Matcher)>[
         (
@@ -80,7 +83,7 @@ void main() {
           final (failure, matcher) = failures[i];
           when(() => client.getPokemon(25)).thenThrow(failure);
           await expectLater(
-            repository.fetchPokemon(25),
+            repository.watchPokemon(25).first,
             throwsA(
               allOf(
                 matcher,
