@@ -1,0 +1,29 @@
+test/pokemon_detail/view/pokemon_detail_view_test.dart
+  3874f953d74866f4 339-364
+test/app/app_navigation_test.dart
+  3874f953d74866f4 1,98-118
+test/pokedex/view/pokedex_view_test.dart
+  3874f953d74866f4 147-196
+lib/design_system/theme/app_theme.dart
+  3874f953d74866f4 4,46-72,83-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "160137f1458555bbf6e82e8e0787d475084f8f91",
+  "prompts": {
+    "3874f953d74866f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f2dab0b1-5830-4148-bbb7-305c50548ed6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 130,
+      "total_deletions": 0,
+      "accepted_lines": 130,
+      "overriden_lines": 0
+    }
+  }
+}
