@@ -1,0 +1,23 @@
+docs/qa-mobile.md
+  389755902a806d39 23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "3801d5a72e9edea27a12f6c003be57d9d77c2186",
+  "prompts": {
+    "389755902a806d39": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dc412939-8e3e-46ac-a717-25ea6b92dc6b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 0,
+      "total_deletions": 0,
+      "accepted_lines": 1,
+      "overriden_lines": 0
+    }
+  }
+}
