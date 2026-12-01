@@ -1,6 +1,6 @@
 # Delivery 0 — Project and design system
 
-> Historical delivery note. The local packages were later moved to `lib/data/` and their tests to `test/data/`; current commands are `make check`, `make test-web` and `make build-web`. See [delivery 19](19-inline-data-packages.md).
+> Historical delivery note. The local packages were later moved to `lib/data/` and their tests to `test/data/`; current commands are `make check`, `make test-web` and `make build-web`. See [delivery 20](20-inline-data-packages.md).
 
 **Branch:** `chore/project-setup` · **Spec:** section 6, delivery 0; F5.
 

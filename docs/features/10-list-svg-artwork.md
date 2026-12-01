@@ -1,6 +1,6 @@
 # Delivery 10 — SVG image in the list
 
-> Historical delivery note. The local packages were later moved to `lib/data/` and their tests to `test/data/`; current commands are `make check`, `make test-web` and `make build-web`. See [delivery 19](19-inline-data-packages.md).
+> Historical delivery note. The local packages were later moved to `lib/data/` and their tests to `test/data/`; current commands are `make check`, `make test-web` and `make build-web`. See [delivery 20](20-inline-data-packages.md).
 
 **Branch:** `feat/list-svg-artwork` · **Spec:** F1 (Content), F3 (Images), section 4 (Images on Web) · **Decisions:** D2, D18, D28, D40.
 

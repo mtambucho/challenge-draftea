@@ -1,6 +1,6 @@
 # Delivery 3 — Offline and cache
 
-> Historical delivery note. The local packages were later moved to `lib/data/` and their tests to `test/data/`; current commands are `make check`, `make test-web` and `make build-web`. See [delivery 19](19-inline-data-packages.md).
+> Historical delivery note. The local packages were later moved to `lib/data/` and their tests to `test/data/`; current commands are `make check`, `make test-web` and `make build-web`. See [delivery 20](20-inline-data-packages.md).
 
 **Branch:** `feat/offline-cache` · **PR:** #5 (the whole delivery, in two stages) · **Spec:** F3; the "offline" state of F1 and F2.
 

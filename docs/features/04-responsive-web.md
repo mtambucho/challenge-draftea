@@ -1,6 +1,6 @@
 # Delivery 4 — Responsive, Web and accessibility
 
-> Historical delivery note. The local packages were later moved to `lib/data/` and their tests to `test/data/`; current commands are `make check`, `make test-web` and `make build-web`. See [delivery 19](19-inline-data-packages.md).
+> Historical delivery note. The local packages were later moved to `lib/data/` and their tests to `test/data/`; current commands are `make check`, `make test-web` and `make build-web`. See [delivery 20](20-inline-data-packages.md).
 
 **Branch:** `feat/responsive-web` · **Spec:** F4 (including mobile web) and F6.
 

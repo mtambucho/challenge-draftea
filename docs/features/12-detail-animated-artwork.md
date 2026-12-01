@@ -1,6 +1,6 @@
 # Delivery 12 — Animated model in the detail
 
-> Historical delivery note. The local packages were later moved to `lib/data/` and their tests to `test/data/`; current commands are `make check`, `make test-web` and `make build-web`. See [delivery 19](19-inline-data-packages.md).
+> Historical delivery note. The local packages were later moved to `lib/data/` and their tests to `test/data/`; current commands are `make check`, `make test-web` and `make build-web`. See [delivery 20](20-inline-data-packages.md).
 
 **Branch:** `feat/detail-animated-artwork` · **Spec:** F2 (Content), F3 (Images), section 7 (manual QA) · **Decisions:** D19, D40, D41.
 
