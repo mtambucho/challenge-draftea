@@ -4,13 +4,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pokedex/app/app_router.dart';
-import 'package:pokedex/app/network_status.dart';
+import 'package:pokedex/app/failure/failure.dart';
 import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/l10n/l10n.dart';
 import 'package:pokedex/pokedex/pokedex.dart';
 import 'package:pokemon_repository/pokemon_repository.dart';
 
-/// The app. Expects a [PokemonRepository] and a [NetworkStatus] above it
+/// The app. Expects a [PokemonRepository] and a [FailureClassifier] above it
 /// (see `main`).
 ///
 /// The [PokedexCubit] is created here, once and above [MaterialApp], so the
@@ -40,7 +40,7 @@ class _AppState extends State<App> {
       create: (context) {
         final cubit = PokedexCubit(
           repository: context.read<PokemonRepository>(),
-          networkStatus: context.read<NetworkStatus>(),
+          classifier: context.read<FailureClassifier>(),
         );
         unawaited(cubit.load());
         return cubit;

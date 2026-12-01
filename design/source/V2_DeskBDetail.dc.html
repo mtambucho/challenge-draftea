@@ -20,6 +20,12 @@
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
       Pokédex
     </a>
+    <sc-if value="{{showBanner}}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 14px; box-sizing: border-box; border-radius: 18px; background: {{bannerBg}}; color: {{bannerFg}}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="#FFB23E" aria-hidden="true" style="flex: none"><path d="{{bannerIcon}}"/></svg>
+        <span style="font-size: 13px; line-height: 18px; font-weight: 600">{{bannerText}}</span>
+      </div>
+    </sc-if>
   </div>
   <svg role="img" aria-label="Bulbasaur official artwork" width="300" height="360" viewBox="0 0 200 240" style="position: absolute; z-index: 2; left: 200px; top: 100px">
     <ellipse cx="100" cy="232" rx="70" ry="8" fill="rgba(0,0,0,0.35)"/>
@@ -57,11 +63,19 @@
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"banner":{"editor":"enum","options":["none","offline","stale"],"default":"none"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   renderVals() {
     const raw = [['HP', 45], ['ATK', 49], ['DEF', 49], ['SP. ATK', 65], ['SP. DEF', 65], ['SPEED', 45]];
-    return { stats: raw.map(([label, value]) => ({ label, value, pct: (value / 255 * 100).toFixed(1) + '%' })) };
+    const banner = this.props.banner ?? 'none';
+    return {
+      showBanner: banner !== 'none',
+      bannerText: banner === 'stale' ? "Showing saved data — couldn't update" : 'Offline — showing saved data',
+      bannerBg: banner === 'stale' ? '#272739' : '#2A2216',
+      bannerFg: banner === 'stale' ? '#F4F3FF' : '#FFB23E',
+      bannerIcon: banner === 'stale' ? 'M3 12c0 2.21.91 4.2 2.36 5.64L3 20h6v-6l-2.24 2.24A6.003 6.003 0 0 1 5 12a5.99 5.99 0 0 1 4-5.65V4.26C5.55 5.15 3 8.27 3 12zm8 5h2v-2h-2v2zM21 4h-6v6l2.24-2.24A6.003 6.003 0 0 1 19 12a5.99 5.99 0 0 1-4 5.65v2.09c3.45-.89 6-4.01 6-7.74 0-2.21-.91-4.2-2.36-5.64L21 4zm-10 9h2V7h-2v6z' : 'M19.35 10.04A7.49 7.49 0 0 0 12 4c-1.48 0-2.85.43-4.01 1.17l1.46 1.46A5.497 5.497 0 0 1 17.5 11.5v.5H19c1.66 0 3 1.34 3 3 0 1.13-.64 2.11-1.56 2.62l1.45 1.45C23.16 18.16 24 16.68 24 15c0-2.64-2.05-4.78-4.65-4.96zM3 5.27l2.75 2.74C2.56 8.15 0 10.77 0 14c0 3.31 2.69 6 6 6h11.73l2 2L21 20.73 4.27 4 3 5.27zM7.73 10l8 8H6c-2.21 0-4-1.79-4-4s1.79-4 4-4h1.73z',
+      stats: raw.map(([label, value]) => ({ label, value, pct: (value / 255 * 100).toFixed(1) + '%' }))
+    };
   }
 }
 </script>

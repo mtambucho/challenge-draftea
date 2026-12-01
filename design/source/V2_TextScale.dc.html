@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>body{margin:0}</style>
 </helmet>
-<div style="width: 390px; min-height: 1360px; display: flex; flex-direction: column; background: #0B0B12; color: #F4F3FF; font-family: Inter, system-ui, sans-serif">
+<div style="width: 390px; min-height: 1400px; display: flex; flex-direction: column; background: #0B0B12; color: #F4F3FF; font-family: Inter, system-ui, sans-serif">
   <header style="padding: 40px 16px 16px">
     <span style="display: inline-flex; align-items: center; min-height: 44px; padding: 4px 16px; box-sizing: border-box; border-radius: 22px; background: #1C1C2A; color: #C6F432; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: 0.04em">NATIONAL INDEX</span>
     <h1 style="margin: 12px 0 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 64px; line-height: 68px; letter-spacing: -0.03em">Pokédex</h1>
@@ -26,7 +26,7 @@
     </span>
   </a>
 
-  <div style="margin: 24px 16px 0; padding-top: 12px; border-top: 2px dashed #FF6FC8; font-size: 12px; line-height: 16px; color: #FF6FC8">Grid drops to 1 column when textScaler &gt; 1.5 · detail switches to stacked stats · display sizes use non-linear scaling (40 → 56)</div>
+  <div style="margin: 24px 16px 0; padding-top: 12px; border-top: 2px dashed #FF6FC8; font-size: 12px; line-height: 16px; color: #FF6FC8">textScaler &gt; 1.5: grid uses 1 column under 600 dp (shown), 2 columns at 600–839 dp, 3 columns from 840 dp · detail switches to stacked stats · display sizes use non-linear scaling (40 → 56)</div>
 
   <div style="display: flex; flex-direction: column; padding: 16px 16px 40px">
     <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 28px; line-height: 34px; color: #3FD15E">#001</span>
@@ -51,7 +51,7 @@
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1360}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1400}}'>
 class Component extends DCLogic {
   renderVals() {
     return { stats: [['HP', 45], ['ATTACK', 49], ['SP. ATK', 65]].map(([label, value]) => ({ label, value, pct: (value / 255 * 100).toFixed(1) + '%' })) };

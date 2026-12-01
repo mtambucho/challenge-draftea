@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:pokedex/app/network_status.dart';
+import 'package:pokedex/app/failure/failure.dart';
 import 'package:pokemon_repository/pokemon_repository.dart';
 
 part 'pokedex_state.dart';
@@ -14,15 +14,14 @@ part 'pokedex_state.dart';
 ///   applies its result if no refresh happened since;
 /// - "load more" while refreshing is ignored, not queued.
 ///
-/// After a failure with no response it asks [NetworkStatus] whether the
-/// system reports no network, to tell "offline" from "can't reach the
-/// server" (spec, F3).
+/// Every failure goes through [FailureClassifier], which tells "offline"
+/// from "can't reach the server" (spec, F3).
 class PokedexCubit extends Cubit<PokedexState> {
-  new({required this._repository, required this._networkStatus})
+  new({required this._repository, required this._classifier})
     : super(const PokedexState());
 
   final PokemonRepository _repository;
-  final NetworkStatus _networkStatus;
+  final FailureClassifier _classifier;
 
   /// Bumped by every refresh to invalidate the requests in flight.
   int _generation = 0;
@@ -97,7 +96,7 @@ class PokedexCubit extends Cubit<PokedexState> {
       if (result.staleBecause case final error?) {
         // The saved first page is not newer than the list on screen: the
         // refresh failed and the list stays.
-        final failure = await _failureOf(error);
+        final failure = await _classifier.classify(error);
         if (generation != _generation) return;
         emit(
           state.copyWith(isRefreshing: false, refreshFailure: () => failure),
@@ -114,7 +113,7 @@ class PokedexCubit extends Cubit<PokedexState> {
         ),
       );
     } on PokemonRepositoryException catch (error) {
-      final failure = await _failureOf(error);
+      final failure = await _classifier.classify(error);
       if (generation != _generation) return;
       emit(state.copyWith(isRefreshing: false, refreshFailure: () => failure));
     }
@@ -145,7 +144,7 @@ class PokedexCubit extends Cubit<PokedexState> {
         ),
       );
     } on PokemonRepositoryException catch (error) {
-      final failure = await _failureOf(error);
+      final failure = await _classifier.classify(error);
       if (generation != _generation) return;
       emit(PokedexState(status: PokedexStatus.failure, failure: failure));
     }
@@ -174,7 +173,7 @@ class PokedexCubit extends Cubit<PokedexState> {
         ),
       );
     } on PokemonRepositoryException catch (error) {
-      final failure = await _failureOf(error);
+      final failure = await _classifier.classify(error);
       if (generation != _generation) return;
       emit(
         state.copyWith(
@@ -202,39 +201,21 @@ class PokedexCubit extends Cubit<PokedexState> {
   /// [pageNotice]. The pages already on screen keep theirs, but a page that
   /// came from the network shows the device is no longer offline. A current
   /// page from the cache says nothing about the network.
-  PokedexSavedData? _noticeAfterNextPage(
+  SavedDataNotice? _noticeAfterNextPage(
     Fetched<PokemonPage> result,
-    PokedexSavedData? pageNotice,
+    SavedDataNotice? pageNotice,
   ) {
     if (pageNotice != null) return pageNotice;
     if (result.isFromCache) return state.savedData;
     return switch (state.savedData) {
-      PokedexSavedData.offline => PokedexSavedData.couldNotUpdate,
+      SavedDataNotice.offline => SavedDataNotice.couldNotUpdate,
       final current => current,
     };
   }
 
   /// The notice for [result], or null if its data is current.
-  Future<PokedexSavedData?> _savedDataOf(Fetched<PokemonPage> result) async {
-    return switch (result.staleBecause) {
-      null => null,
-      PokemonNoResponseException() when await _networkStatus.isOffline() =>
-        PokedexSavedData.offline,
-      _ => PokedexSavedData.couldNotUpdate,
-    };
-  }
-
-  /// What the view shows for [error]. The network state is asked only after
-  /// a failure with no response.
-  Future<PokedexFailure> _failureOf(PokemonRepositoryException error) async {
-    return switch (error) {
-      PokemonNoResponseException() when await _networkStatus.isOffline() =>
-        PokedexFailure.offline,
-      PokemonNoResponseException() => PokedexFailure.noResponse,
-      // The list has no "not found" state (that is F2): an unexpected 404
-      // on the list endpoint is an error response like any other.
-      PokemonBadResponseException() ||
-      PokemonNotFoundException() => PokedexFailure.badResponse,
-    };
+  Future<SavedDataNotice?> _savedDataOf(Fetched<PokemonPage> result) async {
+    final error = result.staleBecause;
+    return error == null ? null : await _classifier.savedDataNotice(error);
   }
 }

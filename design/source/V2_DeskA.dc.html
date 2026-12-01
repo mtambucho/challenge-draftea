@@ -17,9 +17,13 @@
       <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 32px; line-height: 36px; letter-spacing: -0.03em">Pokédex</h1>
       <span style="display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 12px; background: #1C1C2A; color: #C6F432; font-size: 12px; font-weight: 600; letter-spacing: 0.06em">NATIONAL INDEX</span>
     </div>
-    <button style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px 0 16px; border: 1px solid #272739; border-radius: 24px; background: #14141F; color: #F4F3FF; font: 600 15px/20px 'Space Grotesk', sans-serif">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
-      Refresh
+    <button aria-label="{{refreshLabel}}" aria-disabled="{{refreshDisabled}}" title="Refresh" style="width: 48px; height: 48px; flex: none; border: 0; border-radius: 24px; background: #1C1C2A; color: {{refreshFg}}; display: flex; align-items: center; justify-content: center">
+      <sc-if value="{{refreshIdle}}" hint-placeholder-val="{{ true }}">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+      </sc-if>
+      <sc-if value="{{refreshBusy}}" hint-placeholder-val="{{ false }}">
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#272739" stroke-width="3"/><circle cx="10" cy="10" r="7.5" fill="none" stroke="#C6F432" stroke-width="3" stroke-linecap="round" stroke-dasharray="14 100" transform="rotate(-90 10 10)"/></svg>
+      </sc-if>
     </button>
   </header>
 
@@ -36,6 +40,12 @@
     <sc-if value="{{hasSelection}}" hint-placeholder-val="{{ true }}">
       <main style="position: relative; flex: 1; min-width: 0; margin: 0 24px 24px 0; border-radius: 32px; overflow: hidden; background: #14141F; display: flex; flex-direction: column">
         <div style="position: relative; height: 290px; flex: none; overflow: hidden; background: linear-gradient(135deg, #3FD15E 0%, #23843B 55%, #123D1E 100%)">
+          <sc-if value="{{showBanner}}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="position: absolute; z-index: 3; right: 20px; top: 20px; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 14px; box-sizing: border-box; border-radius: 18px; background: {{bannerBg}}; color: {{bannerFg}}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="#FFB23E" aria-hidden="true" style="flex: none"><path d="{{bannerIcon}}"/></svg>
+        <span style="font-size: 13px; line-height: 18px; font-weight: 600">{{bannerText}}</span>
+      </div>
+    </sc-if>
           <span aria-hidden="true" style="position: absolute; right: -16px; top: 20px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 260px; line-height: 1; letter-spacing: -0.06em; color: rgba(11,11,18,0.16)">001</span>
         </div>
         <svg role="img" aria-label="Bulbasaur official artwork" width="230" height="276" viewBox="0 0 200 240" style="position: absolute; z-index: 2; left: 48px; top: 40px">
@@ -93,15 +103,26 @@
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"selected":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"selected":{"editor":"boolean","default":true},"refreshing":{"editor":"boolean","default":false},"banner":{"editor":"enum","options":["none","offline","stale"],"default":"none"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   renderVals() {
     const sel = this.props.selected ?? true;
+    const busy = !!(this.props.refreshing ?? false);
+    const banner = this.props.banner ?? 'none';
     const names = ['Bulbasaur','Ivysaur','Venusaur','Charmander','Charmeleon','Charizard','Squirtle','Wartortle','Blastoise','Caterpie','Metapod','Butterfree'];
     const raw = [['HP', 45], ['ATK', 49], ['DEF', 49], ['SP. ATK', 65], ['SP. DEF', 65], ['SPEED', 45]];
     return {
       hasSelection: sel, noSelection: !sel,
-      items: names.map((n, i) => ({ name: n, num: i + 1, state: sel && i === 0 ? 'selected' : (i === 4 ? 'hover' : 'default') })),
+      refreshIdle: !busy, refreshBusy: busy,
+      refreshLabel: busy ? 'Refreshing' : 'Refresh',
+      refreshDisabled: busy ? 'true' : 'false',
+      refreshFg: busy ? '#8E8DAB' : '#F4F3FF',
+      showBanner: banner !== 'none',
+      bannerText: banner === 'stale' ? "Showing saved data — couldn't update" : 'Offline — showing saved data',
+      bannerBg: banner === 'stale' ? '#272739' : '#2A2216',
+      bannerFg: banner === 'stale' ? '#F4F3FF' : '#FFB23E',
+      bannerIcon: banner === 'stale' ? 'M3 12c0 2.21.91 4.2 2.36 5.64L3 20h6v-6l-2.24 2.24A6.003 6.003 0 0 1 5 12a5.99 5.99 0 0 1 4-5.65V4.26C5.55 5.15 3 8.27 3 12zm8 5h2v-2h-2v2zM21 4h-6v6l2.24-2.24A6.003 6.003 0 0 1 19 12a5.99 5.99 0 0 1-4 5.65v2.09c3.45-.89 6-4.01 6-7.74 0-2.21-.91-4.2-2.36-5.64L21 4zm-10 9h2V7h-2v6z' : 'M19.35 10.04A7.49 7.49 0 0 0 12 4c-1.48 0-2.85.43-4.01 1.17l1.46 1.46A5.497 5.497 0 0 1 17.5 11.5v.5H19c1.66 0 3 1.34 3 3 0 1.13-.64 2.11-1.56 2.62l1.45 1.45C23.16 18.16 24 16.68 24 15c0-2.64-2.05-4.78-4.65-4.96zM3 5.27l2.75 2.74C2.56 8.15 0 10.77 0 14c0 3.31 2.69 6 6 6h11.73l2 2L21 20.73 4.27 4 3 5.27zM7.73 10l8 8H6c-2.21 0-4-1.79-4-4s1.79-4 4-4h1.73z',
+      items: names.map((n, i) => ({ name: n, num: i + 1, state: sel && i === 0 ? 'selected' : (i === 4 && !busy ? 'hover' : 'default') })),
       stats: raw.map(([label, value]) => ({ label, value, pct: (value / 255 * 100).toFixed(1) + '%' }))
     };
   }

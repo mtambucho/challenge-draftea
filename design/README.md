@@ -25,6 +25,11 @@ All UI copy is English. Images in the frames are placeholders (a pixel egg for s
   - the name in display type.
 - Tint = `palette[(n-1) % 6]`, giving a tint gradient 26 % → surface.
 - Large "Pokédex" header (48 pt, "NATIONAL INDEX" badge) that collapses to a 64 dp bar on scroll.
+- Refresh:
+  - Mobile keeps pull-to-refresh.
+  - On web (phone width and both desktop variants), a 48 dp circular icon button (surface2, refresh icon) sits to the right of the "Pokédex" title.
+  - While refreshing, the button is disabled and shows a small lime spinner.
+- Cards keep a minimum height of 212, never a fixed one. At 4 columns (600–839 dp) the 2× sprite therefore never overlaps "#025" or the name. Lay out sprite and label in a Column with `ConstrainedBox(minHeight: 212)`, not a Stack.
 
 | Frame | Source |
 |---|---|
@@ -32,6 +37,8 @@ All UI copy is English. Images in the frames are placeholders (a pixel egg for s
 | Phone list (header collapsed) | `V2_List_Collapsed.dc.html` |
 | Card component (states: default, hover, focus, selected, pressed) | `V2_Card.dc.html` |
 | Landscape 844×390 (4 cols, 48 dp cutout inset) | `V2_ListLandscape.dc.html` |
+| Web at phone width, refresh button idle / refreshing | `V2_List_Web.dc.html`, `V2_List_WebRefreshing.dc.html` |
+| Medium 600–839: card at 4 columns, min-height 212 | `V2_Card4Col.dc.html` |
 
 ## Detail
 
@@ -53,9 +60,11 @@ All UI copy is English. Images in the frames are placeholders (a pixel egg for s
 
 | Variant | Source |
 |---|---|
-| A: grid pane (640, 3 cols) + detail pane with hero | `V2_DeskA.dc.html` |
+| A: grid pane (640, 3 cols) + detail pane with hero, refresh icon button | `V2_DeskA.dc.html` |
+| A: refreshing (button disabled, lime spinner) | `V2_DeskA_Refreshing.dc.html` |
 | A: no selection | `V2_DeskA_Empty.dc.html` |
-| B: wide grid (max 1280, 6 cols) | `V2_DeskB.dc.html` |
+| B: wide grid (max 1280, 6 cols), refresh icon button | `V2_DeskB.dc.html` |
+| B: refreshing (button disabled, lime spinner) | `V2_DeskB_Refreshing.dc.html` |
 | B: centered detail page (max 1120) | `V2_DeskBDetail.dc.html` |
 | Card states (hover lift, focus ring, selected, pressed) | `V2_WebStates.dc.html` |
 
@@ -70,19 +79,46 @@ Card states on web:
 
 Every empty or error state uses an icon in coloured rings, a title in display type, toned copy and a lime "Retry" pill (52 dp).
 
+The app tells three failure cases apart, and each has its own icon and colour so they never look alike:
+
+| Case | When | Icon · colour |
+|---|---|---|
+| Offline | Only when the OS reports no network at all | cloud_off · sky #45B5FF |
+| No response | A network is present but the server did not answer (timeout, DNS, connection refused) | dns · amber #FFB23E |
+| Server error | The server answered with an error | warning · coral #FF6B57 |
+
 | State | Copy | Source |
 |---|---|---|
 | List loading | shimmer skeleton cards | `V2_S_List_Loading` |
-| List error | "Our Pokédex took a tumble" | `V2_S_List_Error` |
-| List offline, nothing saved | "No signal in the tall grass" | `V2_S_List_Offline` |
-| List empty | "No Pokémon found" | `V2_S_List_Empty` |
+| List server error | "Our Pokédex took a tumble" / "Something broke on our side. Give it another go." | `V2_S_List_Error` |
+| List offline, nothing saved | "No signal in the tall grass" / "You're offline and nothing is saved yet. Connect and we'll fetch your Pokédex." | `V2_S_List_Offline` |
+| List no response | "Can't reach the server" / "Check your connection and try again." | `V2_S_List_NoResponse` |
+| List empty | "No Pokémon found" / "This patch of grass is empty. Refresh to check again." | `V2_S_List_Empty` |
 | Loading more | lime spinner + "Loading more…" at the bottom | `V2_S_List_LoadingNext` |
-| Load-more error | inline card "Couldn't load more" + Retry, keeps loaded items | `V2_S_List_ErrorNext` |
-| Offline with saved data | thin amber banner "Offline — showing saved data" | `V2_S_List_OfflineBanner` |
+| Load-more error, offline | "Couldn't load more" / "You're offline." | `V2_S_List_ErrorNext_Offline` |
+| Load-more error, no response | "Couldn't load more" / "Can't reach the server." | `V2_S_List_ErrorNext_NoResponse` |
+| Load-more error, server | "Couldn't load more" / "The next page didn't make it." | `V2_S_List_ErrorNext` |
+| Saved data, no network | thin amber banner "Offline — showing saved data" | `V2_S_List_OfflineBanner` |
+| Saved data, any other failure | thin banner "Showing saved data — couldn't update" (sync_problem icon) | `V2_S_List_StaleBanner` |
+| Refresh failed, offline | floating snackbar "Couldn't refresh: you're offline." | `V2_S_List_RefreshFailed_Offline` |
+| Refresh failed, no response | floating snackbar "Couldn't refresh: can't reach the server." | `V2_S_List_RefreshFailed_NoResponse` |
+| Refresh failed, server | floating snackbar "Couldn't refresh: the server returned an error." | `V2_S_List_RefreshFailed_Server` |
 | Detail loading | shimmer hero + sheet | `V2_S_Detail_Loading` |
-| Detail error | "This one got away" | `V2_S_Detail_Error` |
+| Detail server error | "This one got away" | `V2_S_Detail_Error` |
 | Detail offline, not saved | "Not in your saved Pokédex" | `V2_S_Detail_Offline` |
+| Detail no response | "Can't reach the server" / "Check your connection and try again." | `V2_S_Detail_NoResponse` |
+| Detail saved data, no network | banner "Offline — showing saved data" | `V2_S_Detail_OfflineBanner` |
+| Detail saved data, other failure | banner "Showing saved data — couldn't update" | `V2_S_Detail_StaleBanner` |
+| Detail banners, landscape (top of the sheet) | both variants | `V2_DetailLandscape_OfflineBanner`, `V2_DetailLandscape_StaleBanner` |
+| Detail banners, desktop A (top-right of the hero) | both variants | `V2_DeskA_OfflineBanner`, `V2_DeskA_StaleBanner` |
+| Detail banners, desktop B (top bar, right) | both variants | `V2_DeskBDetail_OfflineBanner`, `V2_DeskBDetail_StaleBanner` |
 | Artwork missing | hide_image icon in a dashed ring + "Artwork unavailable" | `V2_S_Detail_ImageError` |
+
+Notes on the banners and the refresh notice:
+
+- **Load-more errors** keep every item already loaded.
+- **Saved-data banners** are thin, persistent and non-blocking.
+- **Refresh-failed snackbar:** floats 24 dp above the bottom, with a surface3 #272739 background, body text and the case's icon. It is non-blocking and the list stays visible.
 
 ## Motion
 
@@ -93,11 +129,14 @@ Full spec in `V2_Motion.dc.html` and in `tokens.json → motion`. Animate transf
 - **Skeleton shimmer:** one shared 1.4 s controller, white 7 % band at 105°.
 - **Card press:** scale 0.97, spring release. Hover: lift over 160 ms.
 - **Header collapse:** scroll-linked.
-- **Reduce motion:** everything becomes an instant change or a 150 ms fade.
+- **Reduce motion** (`MediaQuery.disableAnimations`): every animation becomes an instant change. There is no hero flight, no tweens and no shimmer sweep, and the bars are drawn at their final value.
 
 ## Accessibility
 
 - All text is AA. The type pills use dark text, except Dragon, which uses white (4.6:1).
 - Touch targets are at least 48×48.
-- Text scale above 1.5: the grid drops to 1 column and the stats stack. Display sizes use non-linear scaling (40 → 56).
+- Text scale above 1.5:
+  - The list grid uses 1 column under 600 dp, 2 columns from 600 to 839 dp and 3 columns from 840 dp.
+  - Detail stats stack.
+  - Display sizes use non-linear scaling (40 → 56).
 - The watermark and the hero numbers are decorative (`ExcludeSemantics`).

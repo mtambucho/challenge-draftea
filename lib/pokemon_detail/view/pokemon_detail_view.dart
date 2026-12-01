@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pokedex/app/app_router.dart';
+import 'package:pokedex/app/failure/failure.dart';
 import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/l10n/l10n.dart';
 import 'package:pokedex/pokemon_detail/pokemon_detail.dart';
@@ -23,49 +24,32 @@ class PokemonDetailView extends StatelessWidget {
           children: [
             switch (state) {
               PokemonDetailLoading() => const PokemonDetailLoadingView(),
-              PokemonDetailLoaded(:final pokemon, :final savedData) =>
-                SingleChildScrollView(
-                  child: Column(
-                    children: [
-                      PokemonDetailHero(pokemon: pokemon),
-                      if (savedData != null) _SavedDataBanner(savedData),
-                      PokemonDetailContent(pokemon: pokemon),
-                    ],
-                  ),
+              PokemonDetailLoaded(:final pokemon) => SingleChildScrollView(
+                child: Column(
+                  children: [
+                    PokemonDetailHero(pokemon: pokemon),
+                    PokemonDetailContent(pokemon: pokemon),
+                  ],
                 ),
+              ),
               PokemonDetailError(:final failure) => CustomScrollView(
                 slivers: [
                   SliverFillRemaining(
                     hasScrollBody: false,
                     child: StateView(
-                      icon: switch (failure) {
-                        PokemonDetailFailure.offline => Icons.cloud_off_rounded,
-                        PokemonDetailFailure.noResponse =>
-                          Icons.cloud_off_rounded,
-                        PokemonDetailFailure.badResponse =>
-                          Icons.warning_amber_rounded,
-                      },
-                      color: switch (failure) {
-                        PokemonDetailFailure.offline => context.palette.info,
-                        PokemonDetailFailure.noResponse => context.palette.info,
-                        PokemonDetailFailure.badResponse =>
-                          context.palette.error,
-                      },
+                      icon: failure.icon,
+                      color: failure.colorIn(context.palette),
                       title: switch (failure) {
-                        PokemonDetailFailure.offline =>
-                          context.l10n.detailOfflineTitle,
-                        PokemonDetailFailure.noResponse =>
+                        OfflineFailure() => context.l10n.detailOfflineTitle,
+                        NoResponseFailure() =>
                           context.l10n.errorNoResponseTitle,
-                        PokemonDetailFailure.badResponse =>
-                          context.l10n.detailErrorTitle,
+                        ServerFailure() => context.l10n.detailErrorTitle,
                       },
                       message: switch (failure) {
-                        PokemonDetailFailure.offline =>
-                          context.l10n.detailOfflineMessage,
-                        PokemonDetailFailure.noResponse =>
+                        OfflineFailure() => context.l10n.detailOfflineMessage,
+                        NoResponseFailure() =>
                           context.l10n.errorNoResponseMessage,
-                        PokemonDetailFailure.badResponse =>
-                          context.l10n.detailErrorMessage,
+                        ServerFailure() => context.l10n.detailErrorMessage,
                       },
                       action: (
                         label: context.l10n.retryButton,
@@ -78,20 +62,33 @@ class PokemonDetailView extends StatelessWidget {
               ),
               PokemonDetailNotFound() => const SizedBox.shrink(),
             },
+            // The saved-data banner is a pill on the hero, right of the back
+            // button (`V2_S_Detail_OfflineBanner`).
             Positioned(
               top: AppSpacing.md,
               left: AppSpacing.md,
-              child: IconButton.filled(
-                tooltip: context.l10n.backToPokedex,
-                style: IconButton.styleFrom(
-                  minimumSize: const Size.square(AppSizes.minTouchTarget),
-                  backgroundColor: context.palette.bg.withValues(
-                    alpha: _scrimAlpha,
+              right: AppSpacing.lg,
+              child: Row(
+                children: [
+                  IconButton.filled(
+                    tooltip: context.l10n.backToPokedex,
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size.square(AppSizes.minTouchTarget),
+                      backgroundColor: context.palette.bg.withValues(
+                        alpha: _scrimAlpha,
+                      ),
+                      foregroundColor: context.palette.text,
+                    ),
+                    onPressed: () => context.goNamed(AppRoutes.pokedex),
+                    icon: const Icon(Icons.arrow_back_rounded),
                   ),
-                  foregroundColor: context.palette.text,
-                ),
-                onPressed: () => context.goNamed(AppRoutes.pokedex),
-                icon: const Icon(Icons.arrow_back_rounded),
+                  if (state case PokemonDetailLoaded(
+                    savedData: final notice?,
+                  )) ...[
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(child: SavedDataNoticeBanner(notice: notice)),
+                  ],
+                ],
               ),
             ),
           ],
@@ -102,39 +99,4 @@ class PokemonDetailView extends StatelessWidget {
 
   // `color.heroScrim` in design/tokens.json.
   static const _scrimAlpha = 0.32;
-}
-
-/// The notice between the hero and the content when the detail is saved
-/// data that could not be updated (spec, F3).
-class _SavedDataBanner extends StatelessWidget {
-  const new(this.savedData);
-
-  final PokemonDetailSavedData savedData;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    // Same surface and side margins as the content below it.
-    return ColoredBox(
-      color: context.palette.surface1,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.xl,
-          AppSpacing.md,
-          AppSpacing.xl,
-          AppSpacing.lg,
-        ),
-        child: switch (savedData) {
-          PokemonDetailSavedData.offline => NoticeBanner(
-            icon: Icons.cloud_off_rounded,
-            message: l10n.savedDataOffline,
-          ),
-          PokemonDetailSavedData.couldNotUpdate => NoticeBanner(
-            icon: Icons.history_rounded,
-            message: l10n.savedDataCouldNotUpdate,
-          ),
-        },
-      ),
-    );
-  }
 }

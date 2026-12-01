@@ -7,6 +7,11 @@ import 'package:pokedex/design_system/tokens/app_spacing.dart';
 /// A lazily built grid whose column count follows the available width and the
 /// text scale (spec, F4), with its content limited to
 /// [AppBreakpoints.maxListWidth] and centred.
+///
+/// Cell height is a minimum, never a fixed value: each row is as tall as its
+/// tallest cell, so a long name or scaled text makes the row grow instead of
+/// overflowing (`design/README.md`, List). Rows are built lazily, one per
+/// visible row.
 class ResponsiveSliverGrid extends StatelessWidget {
   const new({
     required this.itemCount,
@@ -19,7 +24,7 @@ class ResponsiveSliverGrid extends StatelessWidget {
   final int itemCount;
   final IndexedWidgetBuilder itemBuilder;
 
-  /// Width divided by height of each cell.
+  /// Width divided by height of each cell at its minimum height.
   final double childAspectRatio;
 
   /// Cells never get shorter than this, even when narrow columns would make
@@ -48,20 +53,38 @@ class ResponsiveSliverGrid extends StatelessWidget {
         );
         final cellWidth =
             (width - 2 * inset - (columns - 1) * spacing) / columns;
+        final minHeight = math.max(
+          cellWidth / childAspectRatio,
+          minChildHeight,
+        );
+        final rowCount = (itemCount / columns).ceil();
         return SliverPadding(
           padding: EdgeInsets.symmetric(horizontal: inset),
-          sliver: SliverGrid.builder(
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: columns,
-              mainAxisSpacing: spacing,
-              crossAxisSpacing: spacing,
-              mainAxisExtent: math.max(
-                cellWidth / childAspectRatio,
-                minChildHeight,
+          sliver: SliverList.separated(
+            itemCount: rowCount,
+            separatorBuilder: (context, row) => const SizedBox(height: spacing),
+            itemBuilder: (context, row) => IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var column = 0; column < columns; column++) ...[
+                    if (column > 0) const SizedBox(width: spacing),
+                    SizedBox(
+                      width: cellWidth,
+                      child: row * columns + column < itemCount
+                          ? ConstrainedBox(
+                              constraints: BoxConstraints(minHeight: minHeight),
+                              child: itemBuilder(
+                                context,
+                                row * columns + column,
+                              ),
+                            )
+                          : null,
+                    ),
+                  ],
+                ],
               ),
             ),
-            itemCount: itemCount,
-            itemBuilder: itemBuilder,
           ),
         );
       },

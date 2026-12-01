@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -50,6 +52,16 @@ void main() {
             .thenThrow(Exception('plugin missing'));
 
         expect(await status.isOffline(), isFalse);
+      });
+
+      testWidgets('is false when the system does not answer in time', (
+        tester,
+      ) async {
+        when(() => connectivity.checkConnectivity())
+            .thenAnswer((_) => Completer<List<ConnectivityResult>>().future);
+        final answer = status.isOffline();
+        await tester.pump(const Duration(seconds: 3));
+        expect(await answer, isFalse);
       });
     });
   });

@@ -17,9 +17,13 @@
       <span style="display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 12px; background: #1C1C2A; color: #C6F432; font-size: 12px; font-weight: 600; letter-spacing: 0.06em">NATIONAL INDEX</span>
       <h1 style="margin: 10px 0 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 64px; line-height: 64px; letter-spacing: -0.04em">Pokédex</h1>
     </div>
-    <button style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px 0 16px; border: 1px solid #272739; border-radius: 24px; background: #14141F; color: #F4F3FF; font: 600 15px/20px 'Space Grotesk', sans-serif">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
-      Refresh
+    <button aria-label="{{refreshLabel}}" aria-disabled="{{refreshDisabled}}" title="Refresh" style="width: 48px; height: 48px; flex: none; margin-bottom: 8px; border: 0; border-radius: 24px; background: #1C1C2A; color: {{refreshFg}}; display: flex; align-items: center; justify-content: center">
+      <sc-if value="{{refreshIdle}}" hint-placeholder-val="{{ true }}">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+      </sc-if>
+      <sc-if value="{{refreshBusy}}" hint-placeholder-val="{{ false }}">
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#272739" stroke-width="3"/><circle cx="10" cy="10" r="7.5" fill="none" stroke="#C6F432" stroke-width="3" stroke-linecap="round" stroke-dasharray="14 100" transform="rotate(-90 10 10)"/></svg>
+      </sc-if>
     </button>
   </header>
   <main style="width: 1280px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px">
@@ -30,11 +34,18 @@
   <span aria-hidden="true" style="position: absolute; right: 4px; top: 8px; width: 6px; height: 220px; border-radius: 3px; background: #8E8DAB"></span>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"refreshing":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   renderVals() {
     const names = ['Bulbasaur','Ivysaur','Venusaur','Charmander','Charmeleon','Charizard','Squirtle','Wartortle','Blastoise','Caterpie','Metapod','Butterfree','Weedle','Kakuna','Beedrill','Pidgey','Pidgeotto','Pidgeot'];
-    return { items: names.map((n, i) => ({ name: n, num: i + 1, state: i === 7 ? 'hover' : 'default' })) };
+    const busy = !!(this.props.refreshing ?? false);
+    return {
+      items: names.map((n, i) => ({ name: n, num: i + 1, state: i === 7 && !busy ? 'hover' : 'default' })),
+      refreshIdle: !busy, refreshBusy: busy,
+      refreshLabel: busy ? 'Refreshing' : 'Refresh',
+      refreshDisabled: busy ? 'true' : 'false',
+      refreshFg: busy ? '#8E8DAB' : '#F4F3FF'
+    };
   }
 }
 </script>
