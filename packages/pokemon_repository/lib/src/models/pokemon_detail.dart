@@ -47,7 +47,7 @@ final class PokemonDetail extends Equatable {
   final String? animatedArtworkUrl;
 
   /// The SVG illustration of the list: the detail shows it when the
-  /// animation cannot play (spec, F2).
+  /// animation cannot play.
   String get imageUrl => listImageUrlFor(id);
 
   /// The bitmap shown when [imageUrl] does not load.

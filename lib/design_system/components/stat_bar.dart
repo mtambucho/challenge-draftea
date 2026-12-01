@@ -3,7 +3,7 @@ import 'package:pokedex/design_system/design_system.dart';
 
 /// A base-stat meter. Pokémon base stats have a maximum of 255.
 ///
-/// When it appears, its bar fills from empty to [value] (spec, F7 A5),
+/// When it appears, its bar fills from empty to [value],
 /// [order] steps of `AppMotion.statFillStagger` after the first bar. Only
 /// the bar moves: the number and what screen readers announce are the final
 /// value from the start. With "reduce motion" on, the bar is drawn full.

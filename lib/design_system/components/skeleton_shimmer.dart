@@ -5,17 +5,10 @@ import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pokedex/design_system/tokens/app_motion.dart';
 
-/// The single shimmer of the app (spec, F7 A2).
+/// Shares one synchronized shimmer across visible skeletons.
 ///
-/// It owns the only shimmer [AnimationController]. Every `SkeletonBox` below
-/// it paints the same diagonal band, in phase, in the coordinates of this
-/// widget, so the band sweeps across all the skeletons on screen at once.
-///
-/// The controller only runs while at least one animated skeleton is
-/// mounted: with no skeleton on screen, nothing ticks. Skeletons do not join
-/// it when the platform asks to reduce motion, so they stay static.
-///
-/// It goes once, above the navigator (`MaterialApp.builder`).
+/// The controller runs only while animated skeletons are mounted; reduced
+/// motion leaves them static.
 class SkeletonShimmer extends StatefulWidget {
   const new({required this.child, super.key});
 

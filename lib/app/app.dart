@@ -16,7 +16,7 @@ import 'package:pokemon_repository/pokemon_repository.dart';
 /// [FailureClassifier] and a `PokemonImages` above it (see `main`).
 ///
 /// The [PokedexCubit] is created here, once and above [MaterialApp], so the
-/// list keeps its items across navigation (spec, F2). The list page consumes
+/// list keeps its items across navigation. The list page consumes
 /// this instance. The [NetworkCubit] is created here too, once for the
 /// whole app.
 class App extends StatefulWidget {
@@ -68,7 +68,7 @@ class _AppState extends State<App> {
         theme: AppTheme.dark,
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        // One shimmer for every skeleton of the app (spec, F7 A2).
+        // One shimmer for every skeleton of the app.
         builder: (context, child) => SkeletonShimmer(child: child!),
       ),
     );

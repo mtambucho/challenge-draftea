@@ -75,12 +75,10 @@ class _PokemonDetailArtworkState extends State<PokemonDetailArtwork> {
       PokemonArtworkAnimated(:final url) => _image(images.animated(url, size)),
       PokemonArtworkBitmap(:final url) => _image(images.bitmap(url, size)),
       PokemonArtworkIllustration(:final url) =>
-        // On Web the browser draws the SVG, as in the list (D43).
+        // On Web the browser draws the SVG, as in the list.
         switch (images.browserSvg(url, size)) {
           final image? => _image(image),
-          // A bitmap drawn once at the size of the square, as in the list
-          // (D43); the size is given so it is not drawn at the SVG's own
-          // size and then stretched.
+          // Rasterize at display size to avoid stretching the SVG.
           null => ExcludeSemantics(
             child: SvgPicture(
               images.svgLoader(url),

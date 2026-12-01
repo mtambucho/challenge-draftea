@@ -9,10 +9,10 @@ import 'package:pokedex/app/images/browser_svg/rasterize_svg_stub.dart'
 /// Used on Web only, where `flutter_svg` has no isolate: it parses every
 /// SVG on the UI thread, 1.4 to 6 ms each, so a row of cards entering the
 /// screen took a whole frame. The browser parses and draws it natively, in
-/// about 1 ms (decision D43).
+/// about 1 ms.
 ///
 /// The download goes through the browser, so the service worker keeps the
-/// SVG for offline use (decision D38). The drawing, which runs on the UI
+/// SVG for offline use. The drawing, which runs on the UI
 /// thread, goes one per frame, newest first (see `FramePacedQueue`); an
 /// image asked for again while its drawing waits goes next. A download that
 /// fails, a 404 included, or a drawing that takes over 2 s fails the image.

@@ -16,7 +16,7 @@ class PokemonCard extends StatelessWidget {
   static const double aspectRatio = 173 / 212;
 
   /// Minimum height of every card, never a fixed one: a long name or scaled
-  /// text makes the card grow (`V2_Card4Col`).
+  /// text makes the card grow.
   static const double minHeight = 212;
 
   // Tint opacity of the gradient per state (`tokens.json`, listTintPalette;
@@ -42,7 +42,7 @@ class PokemonCard extends StatelessWidget {
   /// rests right on `#025`, so the watermark number stays visible above it.
   static const double _imageDrop = AppSpacing.sm;
 
-  /// Space left under the labels (`V2_Card4Col`).
+  /// Space left under the labels.
   static const double _labelBottom = 14;
 
   // A 160° CSS gradient, as in the design.
