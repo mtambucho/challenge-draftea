@@ -208,6 +208,9 @@ void main() {
     });
     testWidgets('missing artwork leaves the detail available', (tester) async {
       await pump(tester, PokemonDetailLoaded(pokemonDetailFixture()));
+      // The placeholder comes out of the Pokéball after its wait.
+      await tester.pump(AppMotion.pokeballMinWait);
+      await tester.pump();
       expect(find.text('Artwork unavailable'), findsOneWidget);
       expect(find.text('Pikachu'), findsOneWidget);
       expect(find.text('Retry'), findsNothing);
@@ -269,6 +272,8 @@ void main() {
           () => Future<void>.delayed(const Duration(milliseconds: 100)),
         );
         await tester.pump();
+        // The Pokéball always waits a moment, even for an artwork at hand.
+        await tester.pump(AppMotion.pokeballMinWait);
         await tester.pump(AppMotion.pokeballOpen ~/ 2);
         expect(ball(), findsOneWidget);
         expect(find.byKey(const Key('pokeballReveal_light')), findsOneWidget);
@@ -281,6 +286,37 @@ void main() {
           ),
           findsOneWidget,
         );
+      });
+
+      testWidgets('keeps one wait from loading to loaded: an artwork that '
+          'arrives during it opens when it ends', (tester) async {
+        useImage(MemoryImage(_transparentPng));
+        final loaded = StreamController<PokemonDetailState>();
+        addTearDown(loaded.close);
+        whenListen(
+          cubit,
+          loaded.stream,
+          initialState: const PokemonDetailLoading(),
+        );
+        await tester.pumpApp(
+          BlocProvider.value(value: cubit, child: const PokemonDetailView()),
+        );
+        await tester.pump(AppMotion.pokeballMinWait * 0.5);
+
+        loaded.add(PokemonDetailLoaded(pokemonDetailFixture(artworkUrl: url)));
+        await tester.pump();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pump();
+        expect(ball(), findsOneWidget);
+        expect(find.byKey(const Key('pokeballReveal_light')), findsNothing);
+
+        // The wait does not start over when the data arrives.
+        await tester.pump(AppMotion.pokeballMinWait * 0.5);
+        await tester.pump(AppMotion.pokeballOpen ~/ 2);
+        expect(find.byKey(const Key('pokeballReveal_light')), findsOneWidget);
+        await tester.pump(AppMotion.pokeballOpen);
       });
 
       testWidgets('releases its copy of the artwork image, as a plain '
