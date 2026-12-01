@@ -1,9 +1,6 @@
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
-import 'package:pokedex/app/image_cache.dart';
 import 'package:pokedex/design_system/design_system.dart';
-import 'package:pokedex/l10n/l10n.dart';
+import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_artwork.dart';
 import 'package:pokemon_repository/pokemon_repository.dart';
 
 /// The hero above the content in the stacked detail (`V2_Detail`): gradient,
@@ -24,11 +21,7 @@ class PokemonDetailHero extends StatelessWidget {
       end: Alignment.bottomCenter,
     ),
     number: _HeroNumber(pokemon: pokemon),
-    artwork: PokemonDetailArtwork(
-      key: artworkKey,
-      loaded: true,
-      artworkUrl: pokemon.artworkUrl,
-    ),
+    artwork: PokemonDetailArtwork(key: artworkKey, pokemon: pokemon),
   );
 }
 
@@ -50,11 +43,7 @@ class PokemonDetailSideHero extends StatelessWidget {
   Widget build(BuildContext context) => PokemonDetailSideHeroFrame(
     background: _HeroGradient(pokemon: pokemon, begin: _begin, end: _end),
     number: _HeroNumber(pokemon: pokemon),
-    artwork: PokemonDetailArtwork(
-      key: artworkKey,
-      loaded: true,
-      artworkUrl: pokemon.artworkUrl,
-    ),
+    artwork: PokemonDetailArtwork(key: artworkKey, pokemon: pokemon),
   );
 }
 
@@ -216,127 +205,4 @@ class _HeroNumber extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// The artwork square of the detail, in the loading skeleton and in the
-/// loaded hero (spec, F7, A1; D32).
-///
-/// The Pokéball waits in it while the detail and then the artwork load; the
-/// Pokémon comes out of it as soon as the artwork image is ready, or the
-/// "Artwork unavailable" placeholder if there is none or it fails. The
-/// views give it one global key per page, so it is the same element in
-/// loading and loaded, stacked or side by side, and the Pokéball does not
-/// start over when the data arrives.
-class PokemonDetailArtwork extends StatefulWidget {
-  const new({required this.loaded, this.artworkUrl, super.key});
-
-  /// Whether the detail has arrived: until then there is no URL to load.
-  final bool loaded;
-  final String? artworkUrl;
-
-  /// The image for an artwork URL, decoded at the given size in pixels where
-  /// that saves memory. Tests replace it to load without a network.
-  @visibleForTesting
-  static ImageProvider Function(String url, int decodeSize) imageFor =
-      _cachedImage;
-
-  static ImageProvider _cachedImage(String url, int decodeSize) {
-    final image = CachedNetworkImageProvider(
-      url,
-      cacheManager: pokemonImageCacheManager,
-    );
-    // On Web the browser decodes the image; resizing does not apply there.
-    return kIsWeb
-        ? image
-        : ResizeImage(image, width: decodeSize, height: decodeSize);
-  }
-
-  @override
-  State<PokemonDetailArtwork> createState() => _PokemonDetailArtworkState();
-}
-
-class _PokemonDetailArtworkState extends State<PokemonDetailArtwork> {
-  ImageStream? _stream;
-  late final _listener = ImageStreamListener(
-    // The stream hands each listener its own copy of the image, which the
-    // listener must release; [Image] decodes and holds its own.
-    (info, _) {
-      info.dispose();
-      _settle(ready: true);
-    },
-    onError: (_, _) => _settle(failed: true),
-  );
-  bool _ready = false;
-  bool _failed = false;
-
-  /// The image being loaded or shown, if any.
-  ImageProvider? image;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _load();
-  }
-
-  @override
-  void didUpdateWidget(PokemonDetailArtwork oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.artworkUrl != widget.artworkUrl ||
-        oldWidget.loaded != widget.loaded) {
-      _load();
-    }
-  }
-
-  void _load() {
-    final url = widget.loaded ? widget.artworkUrl : null;
-    final decodeSize =
-        (PokemonDetailHeroFrame.artworkSize *
-                MediaQuery.devicePixelRatioOf(context))
-            .round();
-    final next = url == null
-        ? null
-        : PokemonDetailArtwork.imageFor(url, decodeSize);
-    if (next == image) return;
-    _stream?.removeListener(_listener);
-    image = next;
-    _ready = false;
-    _failed = false;
-    _stream = next?.resolve(createLocalImageConfiguration(context))
-      ?..addListener(_listener);
-  }
-
-  void _settle({bool ready = false, bool failed = false}) {
-    if (!mounted || (_ready == ready && _failed == failed)) return;
-    setState(() {
-      _ready = ready;
-      _failed = failed;
-    });
-  }
-
-  @override
-  void dispose() {
-    _stream?.removeListener(_listener);
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final unavailable = ImageUnavailable(
-      label: context.l10n.artworkUnavailable,
-    );
-    final child = switch ((widget.loaded, image)) {
-      (false, _) => null,
-      (true, null) => unavailable,
-      (true, _) when _failed => unavailable,
-      (true, final image?) when _ready => ExcludeSemantics(
-        child: Image(image: image),
-      ),
-      _ => null,
-    };
-    return PokeballReveal(
-      size: PokemonDetailHeroFrame.artworkSize,
-      silhouette: _ready,
-      child: child,
-    );
-  }
 }

@@ -57,6 +57,60 @@ void main() {
         expect(detail.id, 10264);
         expect(detail.artworkUrl, isNull);
       });
+      group('animated artwork', () {
+        Map<String, dynamic> generation(Map<String, dynamic> json) =>
+            _at(json, ['sprites', 'versions', 'generation-ix']);
+
+        test('is the Scarlet/Violet model when there is one', () {
+          final detail = PokemonDetailResponse.fromJson(_fixture('one_type'));
+          expect(
+            detail.animatedArtworkUrl,
+            endsWith('/generation-ix/scarlet-violet/25.webp'),
+          );
+        });
+        test('falls back to the Legends: Z-A model', () {
+          final json = _fixture('one_type');
+          generation(json)['scarlet-violet'] = {'front_default': null};
+          expect(
+            PokemonDetailResponse.fromJson(json).animatedArtworkUrl,
+            endsWith('/generation-ix/legends-za/25.webp'),
+          );
+        });
+        test('is null when neither game has one', () {
+          final json = _fixture('one_type');
+          generation(json)
+            ..['scarlet-violet'] = {'front_default': null}
+            ..['legends-za'] = {'front_default': null};
+          expect(
+            PokemonDetailResponse.fromJson(json).animatedArtworkUrl,
+            isNull,
+          );
+        });
+        for (final sprites in <String, Object?>{
+          'no versions': <String, Object?>{},
+          'versions that are not an object': {'versions': 42},
+          'a URL that is not a string': {
+            'versions': {
+              'generation-ix': {
+                'scarlet-violet': {'front_default': 42},
+              },
+            },
+          },
+        }.entries) {
+          test('is null, without rejecting the response, with '
+              '${sprites.key}', () {
+            final json = _fixture('one_type');
+            final kept = _at(json, ['sprites', 'other']);
+            json['sprites'] = {
+              ...sprites.value! as Map<String, Object?>,
+              'other': kept,
+            };
+            final detail = PokemonDetailResponse.fromJson(json);
+            expect(detail.animatedArtworkUrl, isNull);
+            expect(detail.artworkUrl, endsWith('/25.png'));
+          });
+        }
+      });
       test('accepts a Pokémon without abilities', () {
         final json = _fixture('one_type')..['abilities'] = <Object?>[];
         expect(PokemonDetailResponse.fromJson(json).abilities, isEmpty);

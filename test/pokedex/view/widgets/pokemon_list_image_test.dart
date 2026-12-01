@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pokedex/app/cached_svg_loader.dart';
 import 'package:pokedex/app/image_cache.dart';
 import 'package:pokedex/pokedex/view/widgets/pokemon_list_image.dart';
 
@@ -28,8 +29,8 @@ void main() {
     const url = 'https://example.com/dream-world/25.svg';
     const fallbackUrl = 'https://example.com/official-artwork/25.png';
 
-    final original = PokemonListImage.svgLoaderFor;
-    tearDown(() => PokemonListImage.svgLoaderFor = original);
+    final original = svgLoaderFor;
+    tearDown(() => svgLoaderFor = original);
 
     Future<void> pumpImage(WidgetTester tester) async {
       await tester.pumpApp(
@@ -44,7 +45,7 @@ void main() {
 
     testWidgets('draws the SVG when it loads', (tester) async {
       final requested = <String>[];
-      PokemonListImage.svgLoaderFor = (url) {
+      svgLoaderFor = (url) {
         requested.add(url);
         return const SvgStringLoader(_svg);
       };
@@ -62,7 +63,7 @@ void main() {
 
     testWidgets('shows the official artwork, through the image cache, when '
         'the SVG does not load', (tester) async {
-      PokemonListImage.svgLoaderFor = (_) => const _FailingLoader();
+      svgLoaderFor = (_) => const _FailingLoader();
 
       await pumpImage(tester);
 
@@ -75,7 +76,7 @@ void main() {
     });
 
     testWidgets('is left out of the screen reader', (tester) async {
-      PokemonListImage.svgLoaderFor = (_) => const SvgStringLoader(_svg);
+      svgLoaderFor = (_) => const SvgStringLoader(_svg);
 
       await pumpImage(tester);
 
