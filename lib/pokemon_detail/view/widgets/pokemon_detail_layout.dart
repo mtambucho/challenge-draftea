@@ -27,7 +27,7 @@ class PokemonDetailLayout extends StatefulWidget {
 
   final Widget content;
 
-  /// The saved-data pill: right of the back button when stacked, at the top
+  /// The saved-data pill: in the navigation row when stacked, at the top
   /// of the content pane when side by side.
   final Widget? banner;
 
@@ -62,32 +62,52 @@ class _PokemonDetailLayoutState extends State<PokemonDetailLayout> {
         : _stacked(),
   );
 
-  Widget _stacked() => Stack(
+  Widget _stacked() => Column(
     children: [
-      KeyedSubtree(
-        key: PokemonDetailLayout.scrollKey,
-        child: SingleChildScrollView(
-          key: _scrollViewKey,
-          // Primary, so PageDown and PageUp scroll it on desktop even when
-          // the focus is on the back button, outside the scroll view.
-          primary: true,
-          child: Column(children: [hero(sideBySide: false), content]),
+      // The view owns the back button to preserve its focus across states
+      // and widths. Reserve its row outside the clipped scroll viewport so
+      // text never paints underneath it. A wrapped notice can grow the row.
+      Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.md,
+          AppSpacing.lg,
+          AppSpacing.md,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox.square(dimension: AppSizes.minTouchTarget),
+            if (banner case final banner?) ...[
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: AppSizes.minTouchTarget,
+                  ),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    heightFactor: 1,
+                    child: banner,
+                  ),
+                ),
+              ),
+            ],
+          ],
         ),
       ),
-      if (banner case final banner?)
-        Positioned(
-          top: AppSpacing.md,
-          // Leave room for the back button, owned by the view so it can keep
-          // keyboard focus independently of this responsive subtree.
-          left: AppSpacing.md + AppSizes.minTouchTarget + AppSpacing.md,
-          right: AppSpacing.lg,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: AppSizes.minTouchTarget,
-            ),
-            child: Align(alignment: Alignment.centerLeft, child: banner),
+      Expanded(
+        child: KeyedSubtree(
+          key: PokemonDetailLayout.scrollKey,
+          child: SingleChildScrollView(
+            key: _scrollViewKey,
+            // Primary, so PageDown and PageUp scroll it on desktop even when
+            // the focus is on the back button, outside the scroll view.
+            primary: true,
+            child: Column(children: [hero(sideBySide: false), content]),
           ),
         ),
+      ),
     ],
   );
 
