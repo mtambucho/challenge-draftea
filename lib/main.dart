@@ -1,8 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pokedex/app/app.dart';
 import 'package:pokedex/app/app_bloc_observer.dart';
+import 'package:pokedex/app/cached_svg_loader.dart';
 import 'package:pokedex/app/failure/failure.dart';
 import 'package:pokedex/app/network_status.dart';
 import 'package:pokemon_api_client/pokemon_api_client.dart';
@@ -13,6 +15,7 @@ import 'package:pokemon_repository/pokemon_repository.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   Bloc.observer = const AppBlocObserver();
+  svg.cache.maximumSize = SvgCacheLimits.maxEntries;
 
   final repository = PokemonRepository(
     apiClient: PokemonApiClient(),

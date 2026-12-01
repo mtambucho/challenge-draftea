@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pokedex/app/browser_svg/browser_svg_image.dart';
 import 'package:pokedex/app/cached_svg_loader.dart';
 import 'package:pokedex/app/image_cache.dart';
 import 'package:pokedex/app/network/network_cubit.dart';
@@ -12,6 +13,8 @@ import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/l10n/l10n.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_hero.dart';
 import 'package:pokemon_repository/pokemon_repository.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 /// The artwork square of the detail, in the loading skeleton and in the
 /// loaded hero (spec, F2 and F7, A1; D32, D41).
@@ -22,7 +25,8 @@ import 'package:pokemon_repository/pokemon_repository.dart';
 ///
 /// 1. the animated 3D model, only when the system reports a network and
 ///    "reduce motion" is off. It is kept in memory only, never on disk;
-/// 2. the SVG illustration of the list card, from the image cache;
+/// 2. the SVG illustration of the list card, from the image cache (on
+///    Web, drawn by the browser from the service worker);
 /// 3. the official artwork, from the image cache;
 /// 4. the "Artwork unavailable" placeholder.
 ///
@@ -226,12 +230,18 @@ class _PokemonDetailArtworkState extends State<PokemonDetailArtwork> {
   }
 
   Future<_Shown> _still(PokemonDetail pokemon, int decodeSize) async {
-    final loader = svgLoaderFor(pokemon.imageUrl);
-    try {
-      await loader.loadBytes(mounted ? context : null);
-      return _Svg(loader);
-    } on Object {
-      // No SVG, or no network for one never saved: the artwork.
+    if (browserSvgImageFor case final browserSvg?) {
+      // On Web the browser draws the SVG, as in the list (D43).
+      final svg = browserSvg(pokemon.imageUrl, decodeSize);
+      if (await _loads(svg)) return _Bitmap(svg);
+    } else {
+      final loader = svgLoaderFor(pokemon.imageUrl);
+      try {
+        await loader.loadBytes(mounted ? context : null);
+        return _Svg(loader);
+      } on Object {
+        // No SVG, or no network for one never saved: the artwork.
+      }
     }
     if (!mounted) return const _Unavailable();
     final artwork = pokemon.artworkUrl ?? pokemon.fallbackImageUrl;
@@ -277,7 +287,17 @@ class _PokemonDetailArtworkState extends State<PokemonDetailArtwork> {
       _Animated(:final image) || _Bitmap(:final image) => ExcludeSemantics(
         child: Image(image: image, gaplessPlayback: true),
       ),
-      _Svg(:final loader) => ExcludeSemantics(child: SvgPicture(loader)),
+      // A bitmap drawn once at the size of the square, as in the list
+      // (D43); the size is given so it is not drawn at the SVG's own size
+      // and then stretched.
+      _Svg(:final loader) => ExcludeSemantics(
+        child: SvgPicture(
+          loader,
+          width: PokemonDetailHeroFrame.artworkSize,
+          height: PokemonDetailHeroFrame.artworkSize,
+          renderingStrategy: RenderingStrategy.raster,
+        ),
+      ),
       _Unavailable() => ImageUnavailable(
         label: context.l10n.artworkUnavailable,
       ),
