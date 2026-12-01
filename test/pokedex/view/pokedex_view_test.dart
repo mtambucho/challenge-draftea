@@ -144,6 +144,56 @@ void main() {
       expect(find.text('Deoxys-Attack'), findsOneWidget);
     });
 
+    testWidgets(
+      'keeps the scrollbar visible on desktop browsers without scrolling',
+      (tester) async {
+        await pumpView(
+          tester,
+          _loaded([
+            for (var id = 1; id <= 40; id++)
+              PokemonListItem(id: id, name: 'pokemon-$id'),
+          ]),
+        );
+        await tester.pumpAndSettle();
+
+        final painter =
+            tester
+                    .widget<CustomPaint>(
+                      find
+                          .descendant(
+                            of: find.byType(Scrollbar),
+                            matching: find.byType(CustomPaint),
+                          )
+                          .first,
+                    )
+                    .foregroundPainter!
+                as ScrollbarPainter;
+        expect(painter.color, AppPalette.dark.textTertiary);
+        expect(painter.thickness, 6);
+        // Not faded out after the list settles without any scrolling.
+        expect(painter.fadeoutOpacityAnimation.value, 1);
+      },
+      variant: TargetPlatformVariant.desktop(),
+    );
+
+    testWidgets('meets the tap-target and label guidelines', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpView(
+        tester,
+        _loaded(const [
+          PokemonListItem(id: 1, name: 'bulbasaur'),
+          PokemonListItem(id: 25, name: 'pikachu'),
+        ]),
+        showRefreshButton: true,
+      );
+
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      expect(find.bySemanticsLabel('Refresh'), findsOneWidget);
+      semantics.dispose();
+    });
+
     testWidgets('announces each card with its name and number', (tester) async {
       final semantics = tester.ensureSemantics();
       await pumpView(

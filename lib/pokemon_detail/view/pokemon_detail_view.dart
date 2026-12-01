@@ -1,7 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pokedex/app/app_router.dart';
 import 'package:pokedex/app/failure/failure.dart';
 import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/l10n/l10n.dart';
@@ -9,6 +7,7 @@ import 'package:pokedex/pokemon_detail/pokemon_detail.dart';
 import 'package:pokedex/pokemon_detail/view/not_found_view.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_content.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_hero.dart';
+import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_layout.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_loading.dart';
 
 class PokemonDetailView extends StatelessWidget {
@@ -23,15 +22,24 @@ class PokemonDetailView extends StatelessWidget {
         child: Stack(
           children: [
             switch (state) {
-              PokemonDetailLoading() => const PokemonDetailLoadingView(),
-              PokemonDetailLoaded(:final pokemon) => SingleChildScrollView(
-                child: Column(
-                  children: [
-                    PokemonDetailHero(pokemon: pokemon),
-                    PokemonDetailContent(pokemon: pokemon),
-                  ],
-                ),
+              // Loading and loaded share the layout widget at this position,
+              // so the back button is updated in place, not replaced, and a
+              // keyboard user keeps focus on it when the data arrives.
+              PokemonDetailLoading() => PokemonDetailLayout(
+                hero: ({required sideBySide}) =>
+                    PokemonDetailLoadingHero(sideBySide: sideBySide),
+                content: const PokemonDetailLoadingContent(),
               ),
+              PokemonDetailLoaded(:final pokemon, :final savedData) =>
+                PokemonDetailLayout(
+                  hero: ({required sideBySide}) => sideBySide
+                      ? PokemonDetailSideHero(pokemon: pokemon)
+                      : PokemonDetailHero(pokemon: pokemon),
+                  content: PokemonDetailContent(pokemon: pokemon),
+                  banner: savedData == null
+                      ? null
+                      : SavedDataNoticeBanner(notice: savedData),
+                ),
               PokemonDetailError(:final failure) => CustomScrollView(
                 slivers: [
                   SliverFillRemaining(
@@ -62,41 +70,16 @@ class PokemonDetailView extends StatelessWidget {
               ),
               PokemonDetailNotFound() => const SizedBox.shrink(),
             },
-            // The saved-data banner is a pill on the hero, right of the back
-            // button (`V2_S_Detail_OfflineBanner`).
-            Positioned(
-              top: AppSpacing.md,
-              left: AppSpacing.md,
-              right: AppSpacing.lg,
-              child: Row(
-                children: [
-                  IconButton.filled(
-                    tooltip: context.l10n.backToPokedex,
-                    style: IconButton.styleFrom(
-                      minimumSize: const Size.square(AppSizes.minTouchTarget),
-                      backgroundColor: context.palette.bg.withValues(
-                        alpha: _scrimAlpha,
-                      ),
-                      foregroundColor: context.palette.text,
-                    ),
-                    onPressed: () => context.goNamed(AppRoutes.pokedex),
-                    icon: const Icon(Icons.arrow_back_rounded),
-                  ),
-                  if (state case PokemonDetailLoaded(
-                    savedData: final notice?,
-                  )) ...[
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(child: SavedDataNoticeBanner(notice: notice)),
-                  ],
-                ],
+            // Loading and loaded place the back button in their layout.
+            if (state is PokemonDetailError)
+              const Positioned(
+                top: AppSpacing.md,
+                left: AppSpacing.md,
+                child: DetailBackButton(),
               ),
-            ),
           ],
         ),
       ),
     );
   }
-
-  // `color.heroScrim` in design/tokens.json.
-  static const _scrimAlpha = 0.32;
 }
