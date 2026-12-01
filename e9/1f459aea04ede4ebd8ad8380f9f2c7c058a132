@@ -1,0 +1,29 @@
+pubspec.yaml
+  9d7457adbf97da50 36,39
+integration_test/critical_flow_test.dart
+  9d7457adbf97da50 1-24
+test/flow/critical_flow_test.dart
+  9d7457adbf97da50 1-299
+Makefile
+  9d7457adbf97da50 6,38-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "e91f459aea04ede4ebd8ad8380f9f2c7c058a132",
+  "prompts": {
+    "9d7457adbf97da50": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "52af41b9-7ed1-42ff-a844-613703038330",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 332,
+      "total_deletions": 1,
+      "accepted_lines": 332,
+      "overriden_lines": 0
+    }
+  }
+}
