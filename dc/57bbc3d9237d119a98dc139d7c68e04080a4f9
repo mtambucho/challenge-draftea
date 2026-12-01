@@ -1,0 +1,25 @@
+docs/decisiones.md
+  3874f953d74866f4 66
+docs/features/04-responsive-web.md
+  3874f953d74866f4 1-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "dc57bbc3d9237d119a98dc139d7c68e04080a4f9",
+  "prompts": {
+    "3874f953d74866f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f2dab0b1-5830-4148-bbb7-305c50548ed6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 57,
+      "total_deletions": 0,
+      "accepted_lines": 57,
+      "overriden_lines": 0
+    }
+  }
+}
