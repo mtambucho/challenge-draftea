@@ -12,13 +12,17 @@
   "@refreshTooltip": {
     "description": "Tooltip and accessible name of the refresh button of the list (Web)."
   },
+  "refreshingLabel": "Refreshing",
+  "@refreshingLabel": {
+    "description": "Accessible name of the refresh button (Web) while a refresh is in flight. The button is disabled."
+  },
   "retryButton": "Retry",
   "@retryButton": {
     "description": "Button that repeats a request that failed."
   },
   "errorNoResponseTitle": "Can't reach the server",
   "@errorNoResponseTitle": {
-    "description": "Title when no response arrived (connection error or timeout). Never claims the device is offline."
+    "description": "Title when no response arrived (connection error or timeout) while the system reports a network. Used by the list and the detail."
   },
   "errorNoResponseMessage": "Check your connection and try again.",
   "@errorNoResponseMessage": {

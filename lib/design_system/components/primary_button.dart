@@ -10,12 +10,19 @@ class PrimaryButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.compact = false,
     super.key,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
+
+  /// The smaller pill of inline notices, such as the load-more error: 48 dp
+  /// tall instead of 52, with less horizontal padding (`V2_List`).
+  final bool compact;
+
+  static const double _compactPadding = 18;
 
   @override
   Widget build(BuildContext context) {
@@ -24,10 +31,12 @@ class PrimaryButton extends StatelessWidget {
         FilledButton.styleFrom(
           backgroundColor: palette.accent,
           foregroundColor: palette.onAccent,
-          minimumSize: const Size(AppSizes.minTouchTarget, AppSizes.button),
-          padding: const EdgeInsets.only(
-            left: AppSpacing.xxl,
-            right: AppSpacing.xxl,
+          minimumSize: Size(
+            AppSizes.minTouchTarget,
+            compact ? AppSizes.minTouchTarget : AppSizes.button,
+          ),
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? _compactPadding : AppSpacing.xxl,
           ),
           shape: const StadiumBorder(),
           textStyle: Theme.of(context).textTheme.labelLarge,

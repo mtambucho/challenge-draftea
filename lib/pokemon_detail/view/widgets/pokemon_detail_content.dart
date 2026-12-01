@@ -63,7 +63,8 @@ class PokemonDetailContent extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.xxl),
-            if (MediaQuery.textScalerOf(context).scale(1) > 1.5)
+            if (MediaQuery.textScalerOf(context).scale(1) >
+                AppBreakpoints.largeTextScale)
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

@@ -15,15 +15,20 @@ class NetworkStatus {
 
   /// True only when the system reports no network of any kind (airplane
   /// mode, Wi-Fi and mobile data off). On Web it reflects
-  /// `navigator.onLine`. If the system cannot be asked, it is false: the app
-  /// never claims to be offline without the system saying so.
+  /// `navigator.onLine`. If the system cannot be asked, or takes longer than
+  /// [_timeout], it is false: the app never claims to be offline without the
+  /// system saying so.
   Future<bool> isOffline() async {
     try {
-      final results = await _connectivity.checkConnectivity();
+      final results = await _connectivity.checkConnectivity().timeout(_timeout);
       return results.isNotEmpty &&
           results.every((result) => result == ConnectivityResult.none);
     } on Object {
       return false;
     }
   }
+
+  /// The check runs after a failed request, before the user sees the error,
+  /// so it must not keep the screen on its loading state.
+  static const _timeout = Duration(seconds: 2);
 }

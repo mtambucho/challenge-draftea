@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pokedex/design_system/theme/app_palette.dart';
+import 'package:pokedex/design_system/theme/reduced_motion_page_transitions_builder.dart';
 import 'package:pokedex/design_system/tokens/app_text_style.dart';
 
 /// The app theme, assembled from the design tokens.
@@ -40,6 +41,12 @@ abstract final class AppTheme {
         backgroundColor: palette.surface3,
         contentTextStyle: AppTextStyle.body.copyWith(color: palette.text),
         behavior: SnackBarBehavior.floating,
+      ),
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          for (final entry in const PageTransitionsTheme().builders.entries)
+            entry.key: ReducedMotionPageTransitionsBuilder(entry.value),
+        },
       ),
       extensions: [palette],
     );

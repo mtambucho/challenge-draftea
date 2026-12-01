@@ -77,7 +77,7 @@ Cada criterio se verifica con un test automático o con un paso de QA manual de 
 - El offset avanza solo después de una carga exitosa. Reintentar usa el mismo offset.
 - No aparecen ítems duplicados.
 - El final del listado se determina únicamente por la respuesta del servidor (`next == null`). Que una página no esté guardada nunca se interpreta como final: sin red, esa página termina en el reintento al pie.
-- Refrescar (pull-to-refresh en mobile, botón en Web) vuelve a pedir la primera página a la red:
+- Refrescar (pull-to-refresh en mobile, botón en Web, también en el navegador de un teléfono) vuelve a pedir la primera página a la red:
   - mientras dura, el listado visible se mantiene, con un indicador de progreso;
   - si sale bien, el listado se reemplaza por esa primera página;
   - si falla, el listado visible se conserva y aparece un aviso no bloqueante;
@@ -149,7 +149,7 @@ Reglas:
   - el servidor respondió con error o con datos inválidos: los títulos del diseño ("Our Pokédex took a tumble" en el listado, "This one got away" en el detalle);
   - 404 en el detalle: "not found".
 - El aviso sobre datos guardados dice "Offline — showing saved data" si el sistema informa que no hay red, y "Showing saved data — couldn't update" en cualquier otro caso.
-- El estado de la red no se usa para decidir si se intenta un pedido: solo para elegir el mensaje después de una falla. Se implementa en la entrega 3, junto con la caché.
+- El estado de la red no se usa para decidir si se intenta un pedido: solo para elegir el mensaje después de una falla. Se implementó en la entrega 3; la rama `feat/design-v2-states` concentró la regla en un único clasificador compartido por el listado y el detalle (D27).
 - Un cambio **incompatible** de esquema (por ejemplo, cambiar el tamaño de página) sube la versión y borra la caché al iniciar. Eso elimina todo lo disponible sin conexión hasta volver a visitarlo. Agregar un campo opcional con valor por defecto es compatible y no borra nada.
 - El refresh actualiza la primera página; las siguientes siguen la política normal y pueden venir de la caché si están vigentes.
 
@@ -181,7 +181,17 @@ Un teléfono típico en horizontal supera los 600 dp y por eso recibe el layout 
 - Rotar o redimensionar no pierde el estado ni la posición de scroll.
 - La app no bloquea la orientación.
 - Nada queda cortado ni tapado por el notch o las barras del sistema.
-- En Web: hover en las cards, scrollbar visible, y todo se puede usar con teclado (Tab recorre cards y botones, Enter o Espacio activan, el foco siempre se ve).
+- En Web con mouse y teclado: hover en las cards, scrollbar visible, y todo se puede usar con teclado (Tab recorre cards y botones, Enter o Espacio activan, el foco siempre se ve).
+
+**Mobile web**
+
+Es la app Web abierta en el navegador de un teléfono. Se soporta y se verifica en Chrome de Android; Safari de iOS no se verifica (sección 9).
+
+- Recibe el layout que corresponde a su ancho, igual que la app nativa: no hay una rama de código propia para mobile web.
+- Refrescar es con el botón junto al título, no con pull-to-refresh (diseño: `V2_List_Web`).
+- Con pantalla táctil no hay hover; la card muestra el estado de presión.
+- Nada queda tapado por las barras del navegador al aparecer o esconderse durante el scroll.
+- Los objetivos táctiles de 48 × 48 dp (F6) valen también acá.
 
 ### F5 — Sistema de diseño
 
@@ -260,10 +270,12 @@ Una rama y un PR por entrega. Cada entrega deja una nota breve en `docs/features
 | 1 | `feat/pokedex-list` | F1 | 1,75 h |
 | 2 | `feat/pokemon-detail` | F2 | 1,25 h |
 | 3 | `feat/offline-cache` | F3 | 1,5 h |
-| 4 | `feat/responsive-web` | F4 y F6 | 1,25 h |
+| 4 | `feat/responsive-web` | F4 (incluida mobile web) y F6 | 1,5 h |
 | 5 | `feat/motion` | F7 (animaciones) y, con el tiempo disponible, el pulido opcional | 1,5 h, más el pulido |
 | 6 | `docs/readme-and-qa` | README y QA manual de la sección 7 | 1,25 h |
-| | | **Obligatorio** (entregas 0 a 6, sin el pulido opcional) | **9,5 h** |
+| | | **Obligatorio** (entregas 0 a 6, sin el pulido opcional) | **9,75 h** |
+
+**Entrega intermedia `feat/design-v2-states`** (pedida por Martín el 30/11/2026, entre las entregas 3 y 4): incorpora la actualización v2 del diseño (`design/CHANGELOG.md`): un único clasificador de fallas, estados, pie, aviso de datos guardados y aviso de refresh fallido con el ícono y el color de cada caso, botón de refresh en Web, card con alto mínimo y transiciones de página sin animación con "reducir movimiento". No cambia el alcance: ajusta lo hecho en la entrega 3 al diseño nuevo y prepara la 5 (duraciones centralizadas). Las ubicaciones del aviso en landscape y escritorio llegan con los layouts de la entrega 4.
 
 **Timebox:** se respeta el máximo de un día de desarrollo efectivo indicado por el challenge. Las estimaciones son orientativas y no establecen un límite adicional de horas. Se registra el tiempo real dedicado. Se priorizan los requisitos funcionales, las pruebas y la documentación; el pulido visual se realiza con el tiempo disponible.
 
@@ -293,6 +305,7 @@ Una rama y un PR por entrega. Cada entrega deja una nota breve en `docs/features
 - **Web, offline con la app cargada:** cargar dos páginas y un detalle; activar "Offline" en DevTools sin recargar. Se puede ir y volver entre el listado y el detalle visitado; un detalle no visitado muestra el estado "offline". No se verifican imágenes ni recarga: no están comprometidas.
 - **Web, navegación:** scrollear el listado, abrir un detalle y volver con el botón de la app: mismo scroll. Repetir con atrás y adelante del navegador. Pegar la URL de un detalle en una pestaña nueva y usar el botón de volver; recargar en el detalle; `/#/pokemon/abc`; `/#/pokemon/99999`; ruta desconocida.
 - **Resize** de la ventana pasando por los cuatro anchos, con el listado scrolleado.
+- **Mobile web** (se verifica en la entrega 4): en Chrome de un teléfono Android, o en su defecto con la emulación de dispositivo táctil de DevTools, recorrer listado, refresh con el botón, detalle y volver, con el botón de la app y con el gesto o botón atrás del sistema. En horizontal, el layout del ancho correspondiente. Se anota si se usó un teléfono real o emulación.
 - **Landscape** en un teléfono: listado y detalle.
 - **Texto al 200 %** en listado y detalle.
 - **Lector de pantalla** (TalkBack o VoiceOver) recorriendo una card y el detalle.
@@ -308,7 +321,7 @@ El README está completo cuando tiene:
 - [ ] **Trade-offs del timebox:** las decisiones de [decisiones.md](decisiones.md) que recortan alcance, con los tiempos reales.
 - [ ] **Estado y side-effects:** el flujo interfaz → Cubit → repositorio → clientes, y cómo se evita el acoplamiento.
 - [ ] **Offline y caché:** qué se guarda, claves, versión, TTL, cómo se resuelve dato guardado contra dato remoto, y las limitaciones de Web.
-- [ ] **Flutter Web:** responsive, navegación, rendimiento, interacción de escritorio, limitaciones y cómo se mitigarían.
+- [ ] **Flutter Web:** responsive, navegación, rendimiento, interacción de escritorio, mobile web, limitaciones y cómo se mitigarían.
 - [ ] **Calidad:** tres decisiones de código limpio, cada una con un archivo del repo como ejemplo.
 - [ ] **Testing:** qué se testeó y por qué, y qué tests se agregarían primero.
 - [ ] **Git:** granularidad de commits, convención de mensajes, una rama y un PR por entrega.
@@ -325,7 +338,7 @@ El README está completo cuando tiene:
 4. Búsqueda por nombre.
 5. Español en la interfaz y tema claro.
 
-**Otras exclusiones:** favoritos · datos de especie y evoluciones · rutas con generación de código · revisión automática de PRs en GitHub Actions · tres detalles finos de animación del diseño (cross-fade del sprite al artwork, números que cuentan, rebote físico al soltar) · el pulido opcional que no llegue a hacerse · el fade de 150 ms del diseño con "reducir movimiento" (D22).
+**Otras exclusiones:** verificación en Safari de iOS (mobile web se verifica solo en Chrome de Android) · favoritos · datos de especie y evoluciones · rutas con generación de código · revisión automática de PRs en GitHub Actions · tres detalles finos de animación del diseño (cross-fade del sprite al artwork, números que cuentan, rebote físico al soltar) · el pulido opcional que no llegue a hacerse · el fade de 150 ms del diseño con "reducir movimiento" (D22).
 
 ## 10. Supuestos
 
@@ -338,6 +351,7 @@ El README está completo cuando tiene:
 | S5 | README y documentación en español; código y commits en inglés; interfaz en inglés | Confirmado |
 | S6 | El estado "vacío" existe y está testeado, aunque PokéAPI no lo produce en la práctica | Confirmado |
 | S7 | El detalle usa solo `GET /pokemon/{id}/`; no se consultan otros endpoints | Confirmado |
+| S8 | "Web (Chrome)" del enunciado incluye Chrome en un teléfono: mobile web se soporta y se verifica en la entrega 4; Safari de iOS queda sin verificar | Confirmado |
 
 ## 11. Definición de terminado (para cada entrega)
 

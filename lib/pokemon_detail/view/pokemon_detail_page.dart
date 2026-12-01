@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pokedex/app/network_status.dart';
+import 'package:pokedex/app/failure/failure.dart';
 import 'package:pokedex/pokemon_detail/pokemon_detail.dart';
 import 'package:pokemon_repository/pokemon_repository.dart';
 
@@ -15,7 +15,7 @@ class PokemonDetailPage extends StatelessWidget {
     create: (context) {
       final cubit = PokemonDetailCubit(
         repository: context.read<PokemonRepository>(),
-        networkStatus: context.read<NetworkStatus>(),
+        classifier: context.read<FailureClassifier>(),
         id: id,
       );
       unawaited(cubit.load());

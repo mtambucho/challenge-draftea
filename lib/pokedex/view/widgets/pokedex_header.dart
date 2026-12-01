@@ -46,44 +46,45 @@ class PokedexHeader extends StatelessWidget {
               inset,
               AppSpacing.xl,
             ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        constraints: const BoxConstraints(
-                          minHeight: _badgeHeight,
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: AppSpacing.xs,
-                        ),
-                        decoration: BoxDecoration(
-                          color: palette.surface2,
-                          borderRadius: BorderRadius.circular(AppRadius.line),
-                        ),
-                        child: Text(
-                          l10n.pokedexBadge.toUpperCase(),
-                          style: textTheme.labelMedium?.copyWith(
-                            color: palette.accent,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      Semantics(
+                Container(
+                  constraints: const BoxConstraints(minHeight: _badgeHeight),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.xs,
+                  ),
+                  decoration: BoxDecoration(
+                    color: palette.surface2,
+                    borderRadius: BorderRadius.circular(AppRadius.line),
+                  ),
+                  child: Text(
+                    l10n.pokedexBadge.toUpperCase(),
+                    style: textTheme.labelMedium?.copyWith(
+                      color: palette.accent,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                // The refresh button sits right of the title (`V2_List_Web`).
+                Row(
+                  children: [
+                    Expanded(
+                      child: Semantics(
                         header: true,
                         child: Text(
                           l10n.appTitle,
                           style: textTheme.displayMedium,
                         ),
                       ),
+                    ),
+                    if (showRefreshButton) ...[
+                      const SizedBox(width: AppSpacing.lg),
+                      const _RefreshButton(),
                     ],
-                  ),
+                  ],
                 ),
-                if (showRefreshButton) const _RefreshButton(),
               ],
             ),
           ),
@@ -93,20 +94,40 @@ class PokedexHeader extends StatelessWidget {
   }
 }
 
+/// The Web refresh button: a 48 dp circle with the refresh icon. While a
+/// refresh is in flight it is disabled, is announced as "Refreshing" and
+/// shows a small lime spinner instead of the icon (`V2_List_WebRefreshing`).
 class _RefreshButton extends StatelessWidget {
   const new();
 
   static const double _progressSize = 20;
-  static const double _progressStroke = 2.5;
+  static const double _progressStroke = 3;
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.palette;
+    final l10n = context.l10n;
     final isRefreshing = context.select<PokedexCubit, bool>(
       (cubit) => cubit.state.isRefreshing,
     );
-    return IconButton.filledTonal(
-      tooltip: context.l10n.refreshTooltip,
+    final label = isRefreshing ? l10n.refreshingLabel : l10n.refreshTooltip;
+    // The label is merged into the button's own node, so a screen reader
+    // reads one control with its name, also while it is disabled; the
+    // tooltip only shows it.
+    return MergeSemantics(
+      child: Semantics(
+        label: label,
+        child: Tooltip(
+          message: label,
+          excludeFromSemantics: true,
+          child: _button(context, isRefreshing: isRefreshing),
+        ),
+      ),
+    );
+  }
+
+  Widget _button(BuildContext context, {required bool isRefreshing}) {
+    final palette = context.palette;
+    return IconButton(
       onPressed: isRefreshing
           ? null
           : () => context.read<PokedexCubit>().refresh(),
@@ -114,7 +135,10 @@ class _RefreshButton extends StatelessWidget {
         backgroundColor: palette.surface2,
         foregroundColor: palette.text,
         disabledBackgroundColor: palette.surface2,
+        disabledForegroundColor: palette.textTertiary,
+        fixedSize: const Size.square(AppSizes.minTouchTarget),
         minimumSize: const Size.square(AppSizes.minTouchTarget),
+        shape: const CircleBorder(),
       ),
       icon: isRefreshing
           ? SizedBox.square(
@@ -122,9 +146,11 @@ class _RefreshButton extends StatelessWidget {
               child: CircularProgressIndicator(
                 strokeWidth: _progressStroke,
                 color: palette.accent,
+                backgroundColor: palette.surface3,
+                strokeCap: StrokeCap.round,
               ),
             )
-          : const Icon(Icons.refresh_rounded),
+          : const Icon(Icons.refresh),
     );
   }
 }
