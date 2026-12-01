@@ -1,0 +1,45 @@
+lib/pokemon_detail/view/widgets/pokemon_detail_artwork.dart
+  18912311a017bfc5 10,12-14,30-42,47,53-84,88-98,101-102,104-106
+web/pokedex_sw.js
+  18912311a017bfc5 120
+test/flutter_test_config.dart
+  18912311a017bfc5 2,17-19,48-70
+test/pokemon_detail/view/pokemon_detail_view_test.dart
+  18912311a017bfc5 36-37,50,209-210,213,240-244,246-248,250,255-259,277-279,282,285,288,304-309,313-316,318-322
+test/app/app_navigation_test.dart
+  18912311a017bfc5 256,259-265
+lib/app/app.dart
+  18912311a017bfc5 13-14,18,39-47
+test/helpers/pump_app.dart
+  18912311a017bfc5 12-13,17,21-26
+lib/app/images/pokemon_images.dart
+  18912311a017bfc5 12,15
+lib/app/network_status.dart
+  18912311a017bfc5 7-8
+lib/pokemon_detail/view/pokemon_detail_page.dart
+  18912311a017bfc5 14-23
+packages/pokemon_api_client/test/fixtures/README.md
+  18912311a017bfc5 10
+test/helpers/test_pokemon_images.dart
+  18912311a017bfc5 8-10,20-22,32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "fc861ff38375d921b61f9d556db156a2c516ae6b",
+  "prompts": {
+    "18912311a017bfc5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "488f009f-34b9-4dcb-840d-87d88a4d3a40",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 190,
+      "total_deletions": 1405,
+      "accepted_lines": 190,
+      "overriden_lines": 0
+    }
+  }
+}
