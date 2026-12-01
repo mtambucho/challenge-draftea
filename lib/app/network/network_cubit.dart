@@ -33,8 +33,14 @@ class NetworkCubit extends Cubit<DeviceNetwork> {
   /// first are ignored.
   Future<void> watch() async {
     if (_changes != null || isClosed) return;
-    _changes = _networkStatus.watchOffline().listen(_report);
-    _report(await _networkStatus.isOffline());
+    var changed = false;
+    _changes = _networkStatus.watchOffline().listen((offline) {
+      changed = true;
+      _report(offline);
+    });
+    final offline = await _networkStatus.isOffline();
+    // A change reported meanwhile is newer than this answer.
+    if (!changed) _report(offline);
   }
 
   void _report(bool offline) {

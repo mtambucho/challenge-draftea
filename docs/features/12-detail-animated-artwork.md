@@ -21,7 +21,7 @@
 
 | Check | Result |
 |---|---|
-| `make check` | Passes: app 326, client 77, cache 33, repository 62 |
+| `make check` | Passes: app 332, client 77, cache 33, repository 62 |
 | Detail tests | The animated model comes out of the Poké Ball; the SVG shows when the animation fails, without a network (without trying the animation), with "reduce motion", and for a detail without a URL; the animated model replaces the SVG when the network comes back; the cold start waits for the network answer; without an SVG, the artwork; without anything, the placeholder; memory-only provider decoded at its size |
 | `NetworkCubit`, `watchOffline` | Unknown at start; reports none or available; follows changes; listens once; stops when closed; a failing system stream is ignored |
 | Parser and repository | Scarlet/Violet, fallback to Legends: Z-A, `null`, three malformed shapes accepted without the animation; carried to the domain and saved; an old saved detail reads without it |
@@ -37,3 +37,17 @@
 
 - Agent execution: about 1 h 15 min (analysis, code, tests, Chrome checks and docs).
 - Human work: direction and review by Martín (to be completed).
+
+### Fixes during the PR review
+
+| Finding | Fix |
+|---|---|
+| Closing the page while its SVG was failing used the context of a disposed widget, an uncaught error | `_still` and `_loads` stop when the widget is no longer mounted |
+| "Reduce motion" turned on during the download of the animated model did not stop it from showing | `_animated` checks again after the download |
+| Turning "reduce motion" on with the animation on screen brought the Pokéball back | The animation stays until the still image is ready (`_showStill`) |
+| A network that came back during the first load was not retried | The retry waits for that load to end |
+| The wait for the network answer relied on `NetworkCubit` alone | It also ends after 3 s |
+| The first answer of `NetworkCubit` could overwrite a newer change | A change reported meanwhile wins |
+
+New tests cover each of them. `svgLoaderFor` stays a plain top-level variable, documented as the test seam: two files in `lib/` read it, so `@visibleForTesting` would flag them.
+

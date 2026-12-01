@@ -22,6 +22,7 @@ import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_hero.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_layout.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_loading.dart';
 
+import '../../flutter_test_config.dart';
 import '../../helpers/helpers.dart';
 import '../../helpers/pokemon_detail_fixture.dart';
 
@@ -30,6 +31,21 @@ class _MockCubit extends MockCubit<PokemonDetailState>
 
 class _MockNetworkCubit extends MockCubit<DeviceNetwork>
     implements NetworkCubit;
+
+/// The test SVG, once [ready] completes; it fails if [ready] fails.
+class _LateSvg extends BytesLoader {
+  const new(this.url, this.ready);
+
+  final String url;
+  final Future<void> ready;
+
+  @override
+  Future<ByteData> loadBytes(BuildContext? context) =>
+      ready.then((_) => TestSvg(url).loadBytes(context));
+
+  @override
+  Object cacheKey(BuildContext? context) => 'late:$url';
+}
 
 /// An SVG that does not exist, or cannot be downloaded.
 class _FailingSvg extends BytesLoader {
@@ -523,6 +539,104 @@ void main() {
         expect(animated, [animatedUrl]);
         expect(shown<MemoryImage>(), findsOneWidget);
         expect(svg, findsNothing);
+      });
+
+      void reduceMotion(WidgetTester tester, {required bool on}) {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            FakeAccessibilityFeatures(disableAnimations: on);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+      }
+
+      testWidgets('reduce motion turned on during the download of the '
+          'animated model leaves the SVG', (tester) async {
+        useAnimated(MemoryImage(_transparentPng));
+        await pumpWith(tester, animatedDetail);
+        await tester.pump();
+        reduceMotion(tester, on: true);
+        await tester.pump();
+        await settle(tester);
+        expect(shown<MemoryImage>(), findsNothing);
+        expect(svg, findsOneWidget);
+      });
+
+      testWidgets('reduce motion turned on with the animation on screen '
+          'shows the SVG, without the Pokéball coming back', (tester) async {
+        useAnimated(MemoryImage(_transparentPng));
+        await pumpWith(tester, animatedDetail);
+        await settle(tester);
+        expect(shown<MemoryImage>(), findsOneWidget);
+
+        reduceMotion(tester, on: true);
+        await tester.pump();
+        expect(ball(), findsNothing);
+        await tester.pump();
+        expect(svg, findsOneWidget);
+        expect(shown<MemoryImage>(), findsNothing);
+        expect(ball(), findsNothing);
+      });
+
+      testWidgets('reduce motion turned off brings the animation in', (
+        tester,
+      ) async {
+        reduceMotion(tester, on: true);
+        final animated = useAnimated(MemoryImage(_transparentPng));
+        await pumpWith(tester, animatedDetail);
+        await settle(tester);
+        expect(animated, isEmpty);
+
+        reduceMotion(tester, on: false);
+        await tester.pump();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pump();
+        expect(animated, [animatedUrl]);
+        expect(shown<MemoryImage>(), findsOneWidget);
+      });
+
+      testWidgets('a network that comes back while the still image loads '
+          'brings the animation in when it is ready', (tester) async {
+        final animated = useAnimated(MemoryImage(_transparentPng));
+        final svgReady = Completer<void>();
+        svgLoaderFor = (url) => _LateSvg(url, svgReady.future);
+        final changes = StreamController<DeviceNetwork>();
+        addTearDown(changes.close);
+        await pumpWith(
+          tester,
+          animatedDetail,
+          network: network(changes, DeviceNetwork.none),
+        );
+        await tester.pump();
+
+        changes.add(DeviceNetwork.available);
+        await tester.pump();
+        expect(animated, isEmpty);
+
+        svgReady.complete();
+        await tester.pump();
+        await settle(tester);
+        expect(animated, [animatedUrl]);
+        expect(shown<MemoryImage>(), findsOneWidget);
+      });
+
+      testWidgets('a page closed while its SVG fails ends quietly', (
+        tester,
+      ) async {
+        final failure = Completer<void>();
+        svgLoaderFor = (url) => _LateSvg(url, failure.future);
+        useImage(MemoryImage(_transparentPng));
+        await pump(
+          tester,
+          PokemonDetailLoaded(pokemonDetailFixture(artworkUrl: artworkUrl)),
+        );
+        await tester.pump();
+
+        await tester.pumpWidget(const SizedBox());
+        failure.completeError(Exception('404'));
+        await tester.pump();
+        expect(tester.takeException(), isNull);
       });
 
       testWidgets('without an SVG, shows the official artwork', (tester) async {

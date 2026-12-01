@@ -70,6 +70,19 @@ void main() {
       );
 
       blocTest<NetworkCubit, DeviceNetwork>(
+        'a change reported before the first answer wins over it',
+        setUp: () =>
+            when(() => networkStatus.isOffline()).thenAnswer((_) async {
+              changes.add(false);
+              await Future<void>.delayed(Duration.zero);
+              return true;
+            }),
+        build: () => NetworkCubit(networkStatus: networkStatus),
+        act: (cubit) => cubit.watch(),
+        expect: () => [DeviceNetwork.available],
+      );
+
+      blocTest<NetworkCubit, DeviceNetwork>(
         'listens once, however many times it is called',
         setUp: () =>
             when(() => networkStatus.isOffline())

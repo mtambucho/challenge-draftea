@@ -103,6 +103,15 @@ class _PokemonDetailArtworkState extends State<PokemonDetailArtwork> {
   final _networkKnown = Completer<void>();
   bool _reduced = false;
 
+  /// Whether the animation should be tried again once the load in progress
+  /// ends: the network came back during it.
+  bool _retryPending = false;
+
+  /// The longest the artwork waits for the first answer about the network.
+  /// [NetworkCubit] answers in at most 2 s; this only guards against one
+  /// that never does.
+  static const _networkWait = Duration(seconds: 3);
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -118,8 +127,9 @@ class _PokemonDetailArtworkState extends State<PokemonDetailArtwork> {
     if (_shown == null && _generation == 0) {
       _load();
     } else if (changed && _shown is _Animated) {
-      // "Reduce motion" turned on: the still image replaces the animation.
-      _load();
+      // "Reduce motion" turned on: the still image replaces the animation,
+      // which stays until it is ready, so the Pokéball does not come back.
+      _showStill();
     } else if (changed && !reduced) {
       _tryAnimatedAgain();
     }
@@ -166,6 +176,21 @@ class _PokemonDetailArtworkState extends State<PokemonDetailArtwork> {
           await _still(pokemon, decodeSize);
       if (mounted && generation == _generation) {
         setState(() => _shown = shown);
+        if (_retryPending) _tryAnimatedAgain();
+      }
+    }());
+  }
+
+  /// Replaces what is shown with the still image, once it is ready.
+  void _showStill() {
+    final generation = ++_generation;
+    final pokemon = widget.pokemon;
+    if (pokemon == null) return;
+    final decodeSize = _decodeSize;
+    unawaited(() async {
+      final still = await _still(pokemon, decodeSize);
+      if (mounted && generation == _generation) {
+        setState(() => _shown = still);
       }
     }());
   }
@@ -174,7 +199,10 @@ class _PokemonDetailArtworkState extends State<PokemonDetailArtwork> {
   /// animation replaces the still image if it loads.
   void _tryAnimatedAgain() {
     final pokemon = widget.pokemon;
-    if (pokemon == null || _shown == null || _shown is _Animated) return;
+    if (pokemon == null || _shown is _Animated) return;
+    // A load in progress tries again when it ends.
+    _retryPending = _shown == null;
+    if (_retryPending) return;
     final generation = _generation;
     final decodeSize = _decodeSize;
     unawaited(() async {
@@ -189,10 +217,12 @@ class _PokemonDetailArtworkState extends State<PokemonDetailArtwork> {
     final url = pokemon.animatedArtworkUrl;
     if (url == null) return null;
     // Without a network, straight to the still image: wait for the answer.
-    await _networkKnown.future;
+    await _networkKnown.future.timeout(_networkWait, onTimeout: () {});
     if (!mounted || !_mayAnimate) return null;
     final image = PokemonDetailArtwork.animatedImageFor(url, decodeSize);
-    return await _loads(image) ? _Animated(image) : null;
+    final loaded = await _loads(image);
+    // Checked again: "reduce motion" may have turned on during the download.
+    return loaded && mounted && _mayAnimate ? _Animated(image) : null;
   }
 
   Future<_Shown> _still(PokemonDetail pokemon, int decodeSize) async {
@@ -203,6 +233,7 @@ class _PokemonDetailArtworkState extends State<PokemonDetailArtwork> {
     } on Object {
       // No SVG, or no network for one never saved: the artwork.
     }
+    if (!mounted) return const _Unavailable();
     final artwork = pokemon.artworkUrl ?? pokemon.fallbackImageUrl;
     final image = PokemonDetailArtwork.imageFor(artwork, decodeSize);
     return await _loads(image) ? _Bitmap(image) : const _Unavailable();
@@ -211,6 +242,8 @@ class _PokemonDetailArtworkState extends State<PokemonDetailArtwork> {
   /// Whether [image] delivers its first frame. The image cache keeps it, so
   /// the [Image] that shows it next does not load it again.
   Future<bool> _loads(ImageProvider image) {
+    // The page may have closed while an earlier image was failing.
+    if (!mounted) return Future.value(false);
     final done = Completer<bool>();
     final stream = image.resolve(createLocalImageConfiguration(context));
     late final ImageStreamListener listener;
