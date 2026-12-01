@@ -107,15 +107,20 @@ Cada criterio se verifica con un test automático o con un paso de QA manual de 
 
 ### F3 — Offline y caché (R6)
 
-Son tres capacidades distintas, y esta entrega no garantiza las tres en todas las plataformas:
+Son tres capacidades distintas, con garantías distintas por plataforma:
 
 | Capacidad | iOS y Android | Web |
 |---|---|---|
 | **1. Datos** ya visitados disponibles sin red | Sí | Sí |
-| **2. Imágenes** ya vistas disponibles sin red | Sí, dentro de los límites de abajo | No se garantiza |
-| **3. Abrir la app** sin red | Sí | No se garantiza |
+| **2. Imágenes** ya vistas disponibles sin red | Sí, dentro de los límites de abajo | Sí en Chrome, dentro de los límites de abajo |
+| **3. Abrir la app** sin red | Sí | Sí en Chrome, después de una visita con red |
 
-**Alcance en Web:** el modo offline cubre la app ya cargada en la pestaña que pierde la conexión. Volver a abrirla o recargarla sin red queda fuera: haría falta un service worker que guarde la aplicación, y esta entrega no agrega uno. Tampoco se apoya en la caché habitual del navegador. Es una **limitación declarada frente a R6**, que no distingue plataformas (D6).
+**Alcance en Web:** un service worker propio (`web/pokedex_sw.js`, D38) guarda la aplicación, el motor de dibujo de Flutter y las imágenes ya vistas. Después de una visita con red, la app se puede abrir o recargar sin red, también entrando directo a la URL de un detalle visitado. Límites:
+
+- Hace falta una primera visita con red, en un contexto seguro (HTTPS o `localhost`) y en un navegador con service workers.
+- Es almacenamiento del navegador: puede vaciarlo si necesita espacio, y el usuario al borrar los datos del sitio. No se pide almacenamiento persistente.
+- Está verificado en Chrome de escritorio. Safari, Firefox y un teléfono real no se verificaron (sección 9).
+- Los pedidos a `pokeapi.co` no pasan por la caché del service worker: los datos siguen a cargo del repositorio.
 
 **Datos**
 
@@ -127,7 +132,7 @@ Son tres capacidades distintas, y esta entrega no garantiza las tres en todas la
 **Imágenes**
 
 - Mobile: `cached_network_image` guarda cada imagen descargada como archivo en el directorio de caché de la app, con tope de 2.000 archivos y 30 días. El sistema operativo puede vaciar ese directorio si necesita espacio.
-- Web: sin red, una imagen que el navegador no entrega muestra el placeholder.
+- Web: el service worker guarda cada sprite y artwork descargado, con tope de 2.000 imágenes; al superarlo borra las más viejas. Solo guarda respuestas completas y válidas. Una imagen nunca vista muestra el placeholder sin red.
 
 **Política: cache-first con TTL de 24 h**
 
@@ -250,7 +255,7 @@ Nada de esta subsección es condición de terminado. Se hace con el tiempo dispo
 | # | Pulido | Estimación |
 |---|---|---|
 | P3 | CI en GitHub Actions: formato, análisis y tests de la app y de cada paquete | 15 min |
-| P4 | Offline completo en Web: service worker que guarde la aplicación y las imágenes, para poder reabrirla sin red. Si se hace, se actualizan F3 y D6 | 1 a 2 h, con riesgo |
+| P4 | Offline completo en Web: service worker que guarde la aplicación y las imágenes, para poder reabrirla sin red. **Hecho** en `feat/web-offline` (F3, D6, D38; nota `docs/features/08-web-offline.md`) | 1 a 2 h, con riesgo |
 | P8 | Test que falla si aparece un color literal en una pantalla, acotado a colores para evitar falsos positivos | 20 min |
 
 Criterios para toda animación:
@@ -302,7 +307,8 @@ Una rama y un PR por entrega. Cada entrega deja una nota breve en `docs/features
 - **Mobile, persistencia** (Android e iOS): cargar dos páginas, recorrer todas sus cards y esperar a que se vean los sprites; abrir un detalle y esperar el artwork; cerrar el proceso; activar modo avión; reabrir. Se ven los 80 ítems con sus sprites y el detalle visitado con su artwork. Seguir scrolleando muestra el reintento al pie, no el final del listado. Un detalle no visitado muestra el estado "offline" ("Not in your saved Pokédex").
 - **Mobile, red sin respuesta:** con WiFi conectado a una red sin salida a Internet (o con `pokeapi.co` bloqueado), un detalle no visitado muestra "Can't reach the server", no el estado "offline".
 - **Web, datos persistidos:** cargar dos páginas y un detalle; recargar con red. El panel de red no muestra pedidos a `pokeapi.co/api` para esos datos.
-- **Web, offline con la app cargada:** cargar dos páginas y un detalle; activar "Offline" en DevTools sin recargar. Se puede ir y volver entre el listado y el detalle visitado; un detalle no visitado muestra el estado "offline". No se verifican imágenes ni recarga: no están comprometidas.
+- **Web, offline con la app cargada:** cargar dos páginas y un detalle; activar "Offline" en DevTools sin recargar. Se puede ir y volver entre el listado y el detalle visitado; un detalle no visitado muestra el estado "offline".
+- **Web, abrir sin red** (build release, servidor estático): cargar dos páginas recorriendo sus cards y abrir un detalle; activar "Offline" en DevTools, apagar el servidor y recargar. La app arranca, el listado muestra los ítems guardados con sus sprites y el detalle visitado se abre con su artwork, también pegando su URL. Un detalle no visitado muestra el estado "offline". Con red de nuevo, se carga la versión del servidor. Ningún pedido a `pokeapi.co/api` figura como respondido por el service worker.
 - **Web, navegación:** scrollear el listado, abrir un detalle y volver con el botón de la app: mismo scroll. Repetir con atrás y adelante del navegador. Pegar la URL de un detalle en una pestaña nueva y usar el botón de volver; recargar en el detalle; `/#/pokemon/abc`; `/#/pokemon/99999`; ruta desconocida.
 - **Resize** de la ventana pasando por los cuatro anchos, con el listado scrolleado.
 - **Mobile web** (se verifica en la entrega 4): en Chrome de un teléfono Android, o en su defecto con la emulación de dispositivo táctil de DevTools, recorrer listado, refresh con el botón, detalle y volver, con el botón de la app y con el gesto o botón atrás del sistema. En horizontal, el layout del ancho correspondiente. Se anota si se usó un teléfono real o emulación.
@@ -332,7 +338,7 @@ El README está completo cuando tiene:
 
 **Pendientes priorizados** (los que pide el README):
 
-1. Offline completo en Web: service worker que guarde la aplicación y las imágenes, para poder reabrirla sin red (es el opcional P4; sale de esta lista si se llega a hacer).
+1. Offline en Web, lo que falta del opcional P4 (ya hecho): verificarlo en Safari, Firefox y un teléfono real; pedir almacenamiento persistente (`navigator.storage.persist()`); y un aviso cuando hay una versión nueva del service worker.
 2. Tests de integración del flujo listado → detalle → sin conexión, y goldens de los estados.
 3. Mostrar el dato vencido de inmediato mientras se actualiza, en lugar del estado de carga.
 4. Búsqueda por nombre.
@@ -346,7 +352,7 @@ El README está completo cuando tiene:
 |---|---|---|
 | S1 | Se respeta el "máximo 1 día de desarrollo efectivo" del enunciado, que no precisa horas. Las estimaciones son orientativas y no fijan un límite propio; se registra el tiempo real | Confirmado |
 | S2 | El enunciado no dice qué actividades cuentan dentro del día. La preparación se declara por separado, sin afirmar que queda excluida | Confirmado |
-| S3 | El alcance limitado de offline en Web (F3) se declara como limitación; el offline completo queda como opcional P4 | Confirmado |
+| S3 | El offline completo en Web (opcional P4) se hizo con un service worker propio. Queda garantizado en Chrome y después de una visita con red; los límites están declarados en F3 | Confirmado |
 | S4 | La app dice "offline" solo cuando el sistema informa que no hay red; ante una falla sin respuesta con red usa "Can't reach the server" (F3) | Confirmado |
 | S5 | README y documentación en español; código y commits en inglés; interfaz en inglés | Confirmado |
 | S6 | El estado "vacío" existe y está testeado, aunque PokéAPI no lo produce en la práctica | Confirmado |
