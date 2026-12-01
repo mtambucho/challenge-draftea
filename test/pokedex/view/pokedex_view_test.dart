@@ -7,6 +7,7 @@ import 'package:pokedex/app/failure/failure.dart';
 import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/pokedex/pokedex.dart';
 import 'package:pokedex/pokedex/view/pokedex_view.dart';
+import 'package:pokedex/pokedex/view/widgets/pokedex_header.dart';
 import 'package:pokedex/pokedex/view/widgets/pokemon_card.dart';
 import 'package:pokedex/pokedex/view/widgets/pokemon_card_skeleton.dart';
 import 'package:pokemon_repository/pokemon_repository.dart';
@@ -54,6 +55,19 @@ void main() {
       expect(find.byType(PokemonCardSkeleton), findsWidgets);
       expect(find.byType(PokemonCard), findsNothing);
       expect(find.text('Retry'), findsNothing);
+    });
+
+    testWidgets('the skeletons shimmer, all on the shared animation', (
+      tester,
+    ) async {
+      await pumpView(tester, const PokedexState(status: PokedexStatus.loading));
+
+      final shimmers = {
+        for (final element in find.byType(SkeletonShimmerPaint).evaluate())
+          (element.renderObject! as RenderSkeletonShimmer).shimmer,
+      };
+      expect(shimmers, hasLength(1));
+      expect(shimmers.single!.animation.isAnimating, isTrue);
     });
 
     for (final (failure, title, body, icon) in [
@@ -583,6 +597,160 @@ void main() {
       expect(heights[1], greaterThan(PokemonCard.minHeight));
       expect(heights.toSet(), hasLength(1));
       expect(tester.takeException(), isNull);
+    });
+
+    group(PokedexHeader, () {
+      final title = find.text('Pokédex');
+      final badge = find.byKey(const Key('pokedexHeader_badge'));
+      final divider = find.byKey(const Key('pokedexHeader_divider'));
+      const ratio = PokedexHeader.collapsedTitleSize / 48;
+
+      double opacityOf(WidgetTester tester, Finder finder) {
+        final opacity = find.ancestor(
+          of: finder,
+          matching: find.byType(Opacity),
+        );
+        return tester.widget<Opacity>(opacity.first).opacity;
+      }
+
+      Future<void> scrollBy(WidgetTester tester, double distance) async {
+        await tester.drag(find.byType(CustomScrollView), Offset(0, -distance));
+        await tester.pump();
+      }
+
+      void reduceMotion(WidgetTester tester) {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+      }
+
+      testWidgets('starts expanded, with the badge and no divider', (
+        tester,
+      ) async {
+        await pumpView(tester, _loaded(_items(40)));
+
+        expect(tester.getSize(title).height, 52);
+        expect(opacityOf(tester, badge), 1);
+        expect(tester.widget<Opacity>(divider).opacity, 0);
+        expect(
+          tester.getTopLeft(find.byType(PokemonCard).first).dy,
+          greaterThan(tester.getBottomLeft(title).dy),
+        );
+      });
+
+      testWidgets('fades the badge out over the first 40 dp of scroll', (
+        tester,
+      ) async {
+        await pumpView(tester, _loaded(_items(40)));
+
+        await scrollBy(tester, AppMotion.headerBadgeFade / 2);
+        expect(opacityOf(tester, badge), closeTo(0.5, 0.01));
+
+        await scrollBy(tester, AppMotion.headerBadgeFade / 2);
+        expect(find.byKey(const Key('pokedexHeader_badge')), findsOneWidget);
+        expect(opacityOf(tester, badge), 0);
+      });
+
+      testWidgets('scales the title as it scrolls and docks it into a 64 dp '
+          'bar with a divider', (tester) async {
+        await pumpView(tester, _loaded(_items(40)));
+
+        await scrollBy(tester, 40);
+        final midway = tester.getRect(title).height;
+        expect(midway, lessThan(52));
+        expect(midway, greaterThan(52 * ratio));
+
+        await scrollBy(tester, 600);
+        final docked = tester.getRect(title);
+        final bar = tester.getRect(divider);
+        expect(docked.height, closeTo(52 * ratio, 0.01));
+        expect(bar.bottom, PokedexHeader.collapsedHeight);
+        expect(bar.height, 1);
+        expect(tester.widget<Opacity>(divider).opacity, 1);
+        // Centred in the bar, which stays on top of the scrolled cards.
+        expect(docked.center.dy, closeTo(bar.bottom / 2, 1));
+        expect(find.byType(PokemonCard).hitTestable(), findsWidgets);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('keeps the refresh button in the bar', (tester) async {
+        await pumpView(tester, _loaded(_items(40)), showRefreshButton: true);
+
+        await scrollBy(tester, 600);
+        final button = find.widgetWithIcon(IconButton, Icons.refresh);
+        expect(
+          tester.getCenter(button).dy,
+          closeTo(PokedexHeader.collapsedHeight / 2, 1),
+        );
+        await tester.tap(button);
+        verify(() => cubit.refresh()).called(1);
+      });
+
+      testWidgets('mirrors in right-to-left text', (tester) async {
+        when(() => cubit.state).thenReturn(_loaded(_items(40)));
+        await tester.pumpApp(
+          Directionality(
+            textDirection: TextDirection.rtl,
+            child: BlocProvider.value(
+              value: cubit,
+              child: const PokedexView(showRefreshButton: true),
+            ),
+          ),
+        );
+
+        final button = tester.getRect(find.byType(IconButton));
+        final heading = tester.getRect(title);
+        final screen = tester.getSize(find.byType(PokedexView)).width;
+        expect(button.right, lessThan(heading.left));
+        expect(heading.right, closeTo(screen - button.left, 1));
+      });
+
+      testWidgets('with reduce motion it scrolls away whole, then the bar '
+          'appears', (tester) async {
+        reduceMotion(tester);
+        await pumpView(tester, _loaded(_items(40)));
+        final rest = tester.getRect(title);
+
+        await scrollBy(tester, 40);
+        final scrolled = tester.getRect(title);
+        expect(scrolled.size, rest.size);
+        expect(scrolled.top, closeTo(rest.top - 40, 0.01));
+        expect(tester.widget<Opacity>(divider).opacity, 0);
+
+        await scrollBy(tester, 600);
+        expect(tester.getRect(title).height, closeTo(52 * ratio, 0.01));
+        expect(tester.widget<Opacity>(divider).opacity, 1);
+      });
+
+      testWidgets('at 200 percent text it grows to fit, expanded and docked', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await pumpView(tester, _loaded(_items(40)), showRefreshButton: true);
+
+        expect(
+          tester.getBottomLeft(badge).dy,
+          lessThanOrEqualTo(tester.getTopLeft(title).dy),
+        );
+        expect(
+          tester.getTopLeft(find.byType(PokemonCard).first).dy,
+          greaterThan(tester.getBottomLeft(title).dy),
+        );
+
+        await scrollBy(tester, 1200);
+        final bar = tester.getRect(divider);
+        final docked = tester.getRect(title);
+        expect(bar.bottom, greaterThanOrEqualTo(PokedexHeader.collapsedHeight));
+        expect(docked.top, greaterThanOrEqualTo(0));
+        expect(docked.bottom, lessThanOrEqualTo(bar.top));
+        expect(tester.takeException(), isNull);
+      });
     });
   });
 }

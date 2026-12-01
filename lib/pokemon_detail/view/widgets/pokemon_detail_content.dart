@@ -98,11 +98,12 @@ class PokemonDetailContent extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.md),
-            for (final stat in pokemon.stats.entries)
+            for (final (order, stat) in pokemon.stats.entries.indexed)
               StatBar(
                 label: labels[stat.key]!,
                 value: stat.value,
                 color: color,
+                order: order,
               ),
             const SizedBox(height: AppSpacing.xxxl),
             Text(l10n.abilitiesTitle, style: theme.titleLarge),
