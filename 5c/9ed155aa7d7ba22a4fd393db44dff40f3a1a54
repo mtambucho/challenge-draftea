@@ -1,0 +1,25 @@
+docs/features/14-svg-rendering-performance.md
+  0123b417e08dbb75 10,20,25,30-33,38-47
+docs/decisions.md
+  0123b417e08dbb75 67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "5c9ed155aa7d7ba22a4fd393db44dff40f3a1a54",
+  "prompts": {
+    "0123b417e08dbb75": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3b8f1e94-8750-41db-bb01-b48a7921a0da",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 19,
+      "total_deletions": 4,
+      "accepted_lines": 19,
+      "overriden_lines": 0
+    }
+  }
+}
