@@ -7,13 +7,17 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:pokedex/app/cached_svg_loader.dart';
 import 'package:pokedex/app/failure/failure.dart';
 import 'package:pokedex/app/image_cache.dart';
+import 'package:pokedex/app/network/network_cubit.dart';
 import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/pokemon_detail/pokemon_detail.dart';
+import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_artwork.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_hero.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_layout.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_loading.dart';
@@ -24,11 +28,29 @@ import '../../helpers/pokemon_detail_fixture.dart';
 class _MockCubit extends MockCubit<PokemonDetailState>
     implements PokemonDetailCubit;
 
+class _MockNetworkCubit extends MockCubit<DeviceNetwork>
+    implements NetworkCubit;
+
+/// An SVG that does not exist, or cannot be downloaded.
+class _FailingSvg extends BytesLoader {
+  const new();
+
+  @override
+  Future<ByteData> loadBytes(BuildContext? context) =>
+      Future.error(Exception('no svg'));
+}
+
 void main() {
   // Every test leaves the artwork loader as it found it, also when a test
   // outside the artwork group replaces it.
   final defaultImageFor = PokemonDetailArtwork.imageFor;
-  tearDown(() => PokemonDetailArtwork.imageFor = defaultImageFor);
+  final defaultAnimatedImageFor = PokemonDetailArtwork.animatedImageFor;
+  final defaultSvgLoaderFor = svgLoaderFor;
+  tearDown(() {
+    PokemonDetailArtwork.imageFor = defaultImageFor;
+    PokemonDetailArtwork.animatedImageFor = defaultAnimatedImageFor;
+    svgLoaderFor = defaultSvgLoaderFor;
+  });
 
   group(PokemonDetailView, () {
     late PokemonDetailCubit cubit;
@@ -206,19 +228,40 @@ void main() {
       expect(find.text('Hidden'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
-    testWidgets('missing artwork leaves the detail available', (tester) async {
+    testWidgets('without any image, the placeholder comes out and the '
+        'detail stays available', (tester) async {
+      svgLoaderFor = (_) => const _FailingSvg();
+      PokemonDetailArtwork.imageFor = (_, _) => const _FailingImage();
       await pump(tester, PokemonDetailLoaded(pokemonDetailFixture()));
-      // The placeholder comes out of the Pokéball after its wait.
-      await tester.pump(AppMotion.pokeballMinWait);
-      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pumpAndSettle();
       expect(find.text('Artwork unavailable'), findsOneWidget);
       expect(find.text('Pikachu'), findsOneWidget);
       expect(find.text('Retry'), findsNothing);
     });
     group('artwork', () {
-      const url = 'https://example.com/official-artwork/25.png';
+      const artworkUrl = 'https://example.com/official-artwork/25.png';
+      const animatedUrl = 'https://example.com/scarlet-violet/25.webp';
+      final animatedDetail = PokemonDetailLoaded(
+        pokemonDetailFixture(
+          artworkUrl: artworkUrl,
+          animatedArtworkUrl: animatedUrl,
+        ),
+      );
 
-      /// Loads every artwork with [image] and records the URLs asked for.
+      /// Loads every animated image with [image] and records the URLs.
+      List<String> useAnimated(ImageProvider image) {
+        final requested = <String>[];
+        PokemonDetailArtwork.animatedImageFor = (url, _) {
+          requested.add(url);
+          return image;
+        };
+        return requested;
+      }
+
+      /// Loads every still bitmap with [image] and records the URLs.
       List<String> useImage(ImageProvider image) {
         final requested = <String>[];
         PokemonDetailArtwork.imageFor = (url, _) {
@@ -229,68 +272,102 @@ void main() {
       }
 
       Finder ball() => find.byKey(const Key('pokeballReveal_ball'));
+      Finder light() => find.byKey(const Key('pokeballReveal_light'));
+      Finder shown<T extends ImageProvider>() => find.byWidgetPredicate(
+        (widget) => widget is Image && widget.image is T,
+      );
+      final svg = find.byType(SvgPicture);
 
-      // A widget test: creating the cache manager reaches a platform channel.
-      testWidgets('loads the artwork through the image cache, decoded at the '
-          'size it is shown', (tester) async {
-        final image = defaultImageFor(url, 552);
+      /// Lets images decode and the Pokéball open completely.
+      Future<void> settle(WidgetTester tester) async {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+        await tester.pump(AppMotion.pokeballMinWait);
+        await tester.pump(AppMotion.pokeballOpen);
+        await tester.pump(AppMotion.pokeballOpen);
+      }
+
+      /// A network the test reports through [changes].
+      NetworkCubit network(
+        StreamController<DeviceNetwork> changes,
+        DeviceNetwork initial,
+      ) {
+        final cubit = _MockNetworkCubit();
+        whenListen(cubit, changes.stream, initialState: initial);
+        return cubit;
+      }
+
+      Future<void> pumpWith(
+        WidgetTester tester,
+        PokemonDetailState state, {
+        NetworkCubit? network,
+      }) async {
+        when(() => cubit.state).thenReturn(state);
+        await tester.pumpApp(
+          BlocProvider.value(value: cubit, child: const PokemonDetailView()),
+          network: network,
+        );
+      }
+
+      // Widget tests: creating the cache manager reaches a platform channel.
+      testWidgets('loads a still artwork through the image cache, decoded at '
+          'the size it is shown', (tester) async {
+        final image = defaultImageFor(artworkUrl, 552);
         expect(image, isA<ResizeImage>());
         final resized = image as ResizeImage;
         expect(resized.width, 552);
         final cached = resized.imageProvider as CachedNetworkImageProvider;
-        expect(cached.url, url);
+        expect(cached.url, artworkUrl);
         expect(cached.cacheManager, same(pokemonImageCacheManager));
       });
 
-      testWidgets('the Pokéball waits while the artwork loads', (tester) async {
-        final requested = useImage(const _PendingImage());
-        await pump(
-          tester,
-          PokemonDetailLoaded(pokemonDetailFixture(artworkUrl: url)),
-        );
-        await tester.pump(const Duration(seconds: 1));
-        expect(requested, [url]);
-        expect(ball(), findsOneWidget);
-        // Only the Pokéball halves are images: no artwork yet.
-        expect(
-          find.byWidgetPredicate(
-            (widget) => widget is Image && widget.image is _PendingImage,
-          ),
-          findsNothing,
-        );
-        expect(find.text('Artwork unavailable'), findsNothing);
+      testWidgets('loads the animated model in memory only, decoded at the '
+          'size it is shown', (tester) async {
+        final image = defaultAnimatedImageFor(animatedUrl, 552);
+        expect(image, isA<ResizeImage>());
+        final resized = image as ResizeImage;
+        expect(resized.width, 552);
+        expect(resized.imageProvider, isA<NetworkImage>());
+        expect((resized.imageProvider as NetworkImage).url, animatedUrl);
       });
 
-      testWidgets('the Pokémon comes out of the Pokéball when the artwork '
-          'is ready', (tester) async {
-        useImage(MemoryImage(_transparentPng));
-        await pump(
-          tester,
-          PokemonDetailLoaded(pokemonDetailFixture(artworkUrl: url)),
-        );
+      testWidgets('the Pokéball waits while the animated model loads', (
+        tester,
+      ) async {
+        final requested = useAnimated(const _PendingImage());
+        await pump(tester, animatedDetail);
+        await tester.pump(const Duration(seconds: 1));
+        expect(requested, [animatedUrl]);
+        expect(ball(), findsOneWidget);
+        expect(shown<_PendingImage>(), findsNothing);
+        expect(svg, findsNothing);
+      });
+
+      testWidgets('with a network, the animated model comes out of the '
+          'Pokéball', (tester) async {
+        useAnimated(MemoryImage(_transparentPng));
+        await pump(tester, animatedDetail);
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 100)),
         );
         await tester.pump();
-        // The Pokéball always waits a moment, even for an artwork at hand.
+        // The Pokéball always waits a moment, even for an image at hand.
         await tester.pump(AppMotion.pokeballMinWait);
         await tester.pump(AppMotion.pokeballOpen ~/ 2);
         expect(ball(), findsOneWidget);
-        expect(find.byKey(const Key('pokeballReveal_light')), findsOneWidget);
+        expect(light(), findsOneWidget);
 
         await tester.pump(AppMotion.pokeballOpen);
         expect(ball(), findsNothing);
-        expect(
-          find.byWidgetPredicate(
-            (widget) => widget is Image && widget.image is MemoryImage,
-          ),
-          findsOneWidget,
-        );
+        expect(shown<MemoryImage>(), findsOneWidget);
+        expect(svg, findsNothing);
       });
 
-      testWidgets('keeps one wait from loading to loaded: an artwork that '
+      testWidgets('keeps one wait from loading to loaded: an image that '
           'arrives during it opens when it ends', (tester) async {
-        useImage(MemoryImage(_transparentPng));
+        useAnimated(MemoryImage(_transparentPng));
         final loaded = StreamController<PokemonDetailState>();
         addTearDown(loaded.close);
         whenListen(
@@ -303,24 +380,25 @@ void main() {
         );
         await tester.pump(AppMotion.pokeballMinWait * 0.5);
 
-        loaded.add(PokemonDetailLoaded(pokemonDetailFixture(artworkUrl: url)));
+        loaded.add(animatedDetail);
         await tester.pump();
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 100)),
         );
         await tester.pump();
         expect(ball(), findsOneWidget);
-        expect(find.byKey(const Key('pokeballReveal_light')), findsNothing);
+        expect(light(), findsNothing);
 
         // The wait does not start over when the data arrives.
         await tester.pump(AppMotion.pokeballMinWait * 0.5);
         await tester.pump(AppMotion.pokeballOpen ~/ 2);
-        expect(find.byKey(const Key('pokeballReveal_light')), findsOneWidget);
+        expect(light(), findsOneWidget);
         await tester.pump(AppMotion.pokeballOpen);
       });
 
-      testWidgets('releases its copy of the artwork image, as a plain '
-          'Image does', (tester) async {
+      testWidgets('releases its copy of the image, as a plain Image does', (
+        tester,
+      ) async {
         final held = (await tester.runAsync(
           () => decodeImageFromList(_transparentPng),
         ))!;
@@ -339,28 +417,122 @@ void main() {
         }
 
         final baseline = await openAfter(Image(image: _HeldImage(held)));
-        useImage(_HeldImage(held));
-        when(() => cubit.state).thenReturn(
-          PokemonDetailLoaded(pokemonDetailFixture(artworkUrl: url)),
-        );
+        useAnimated(_HeldImage(held));
+        when(() => cubit.state).thenReturn(animatedDetail);
         final detail = await openAfter(
           BlocProvider.value(value: cubit, child: const PokemonDetailView()),
         );
         expect(detail, baseline);
       });
 
-      testWidgets('a failed download shows the placeholder', (tester) async {
-        useImage(const _FailingImage());
+      testWidgets('shows the SVG of the card when the animated model fails', (
+        tester,
+      ) async {
+        useAnimated(const _FailingImage());
+        final stills = useImage(MemoryImage(_transparentPng));
+        await pump(tester, animatedDetail);
+        await settle(tester);
+        expect(svg, findsOneWidget);
+        expect(shown<MemoryImage>(), findsNothing);
+        expect(stills, isEmpty);
+        expect(ball(), findsNothing);
+      });
+
+      testWidgets('shows the SVG of the card for a detail without an '
+          'animated model', (tester) async {
+        final animated = useAnimated(MemoryImage(_transparentPng));
         await pump(
           tester,
-          PokemonDetailLoaded(pokemonDetailFixture(artworkUrl: url)),
+          PokemonDetailLoaded(pokemonDetailFixture(artworkUrl: artworkUrl)),
         );
+        await settle(tester);
+        expect(animated, isEmpty);
+        expect(svg, findsOneWidget);
+      });
+
+      testWidgets('without a network, shows the SVG at once, without trying '
+          'the animated model', (tester) async {
+        final animated = useAnimated(const _PendingImage());
+        final changes = StreamController<DeviceNetwork>();
+        addTearDown(changes.close);
+        await pumpWith(
+          tester,
+          animatedDetail,
+          network: network(changes, DeviceNetwork.none),
+        );
+        await settle(tester);
+        expect(animated, isEmpty);
+        expect(svg, findsOneWidget);
+      });
+
+      testWidgets('before the system says whether there is a network, waits '
+          'for it: with none, the SVG, without trying the animated model', (
+        tester,
+      ) async {
+        final animated = useAnimated(MemoryImage(_transparentPng));
+        final changes = StreamController<DeviceNetwork>();
+        addTearDown(changes.close);
+        await pumpWith(
+          tester,
+          animatedDetail,
+          network: network(changes, DeviceNetwork.unknown),
+        );
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(animated, isEmpty);
+
+        changes.add(DeviceNetwork.none);
+        await settle(tester);
+        expect(animated, isEmpty);
+        expect(svg, findsOneWidget);
+      });
+
+      testWidgets('with reduce motion, shows the SVG without trying the '
+          'animated model', (tester) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        final animated = useAnimated(MemoryImage(_transparentPng));
+        // Not [pump]: its own MediaQuery would drop "reduce motion".
+        await pumpWith(tester, animatedDetail);
+        await settle(tester);
+        expect(animated, isEmpty);
+        expect(svg, findsOneWidget);
+      });
+
+      testWidgets('when the network comes back, the animated model replaces '
+          'the SVG', (tester) async {
+        final animated = useAnimated(MemoryImage(_transparentPng));
+        final changes = StreamController<DeviceNetwork>();
+        addTearDown(changes.close);
+        await pumpWith(
+          tester,
+          animatedDetail,
+          network: network(changes, DeviceNetwork.none),
+        );
+        await settle(tester);
+        expect(svg, findsOneWidget);
+
+        changes.add(DeviceNetwork.available);
+        await tester.pump();
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 100)),
         );
-        await tester.pumpAndSettle();
-        expect(find.text('Artwork unavailable'), findsOneWidget);
-        expect(ball(), findsNothing);
+        await tester.pump();
+        expect(animated, [animatedUrl]);
+        expect(shown<MemoryImage>(), findsOneWidget);
+        expect(svg, findsNothing);
+      });
+
+      testWidgets('without an SVG, shows the official artwork', (tester) async {
+        svgLoaderFor = (_) => const _FailingSvg();
+        useAnimated(const _FailingImage());
+        final stills = useImage(MemoryImage(_transparentPng));
+        await pump(tester, animatedDetail);
+        await settle(tester);
+        expect(stills, [artworkUrl]);
+        expect(shown<MemoryImage>(), findsOneWidget);
       });
 
       testWidgets('the Pokéball waits while the detail loads', (tester) async {

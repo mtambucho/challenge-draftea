@@ -26,10 +26,6 @@ class PokemonListImage extends StatelessWidget {
   static const double size = 120;
   static const double _placeholderIconSize = 40;
 
-  /// The loader of an SVG URL. Tests replace it to load without a network.
-  @visibleForTesting
-  static BytesLoader Function(String url) svgLoaderFor = cachedSvgLoader;
-
   @override
   Widget build(BuildContext context) {
     return ExcludeSemantics(

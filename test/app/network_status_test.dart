@@ -64,5 +64,31 @@ void main() {
         expect(await answer, isFalse);
       });
     });
+
+    group('watchOffline', () {
+      test('reports each change, once', () {
+        when(() => connectivity.onConnectivityChanged).thenAnswer(
+          (_) => Stream.fromIterable([
+            [ConnectivityResult.wifi],
+            [ConnectivityResult.mobile],
+            [ConnectivityResult.none],
+            [ConnectivityResult.none],
+            [ConnectivityResult.wifi],
+          ]),
+        );
+
+        expect(
+          status.watchOffline(),
+          emitsInOrder([false, true, false, emitsDone]),
+        );
+      });
+
+      test('ignores a failure of the system stream', () {
+        when(() => connectivity.onConnectivityChanged)
+            .thenAnswer((_) => Stream.error(Exception('plugin missing')));
+
+        expect(status.watchOffline(), emitsDone);
+      });
+    });
   });
 }
