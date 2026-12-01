@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pokedex/pokedex/view/widgets/pokemon_card.dart';
+import 'package:pokedex/pokedex/view/widgets/pokemon_list_image.dart';
 import 'package:pokemon_repository/pokemon_repository.dart';
 
 import '../../../helpers/helpers.dart';
@@ -31,13 +32,13 @@ void main() {
       );
     }
 
-    Rect spriteArea(WidgetTester tester) =>
-        tester.getRect(find.byKey(const Key('pokemonCard_spriteArea')));
+    Rect imageArea(WidgetTester tester) =>
+        tester.getRect(find.byKey(const Key('pokemonCard_imageArea')));
 
     Rect labels(WidgetTester tester) =>
         tester.getRect(find.byKey(const Key('pokemonCard_labels')));
 
-    testWidgets('is 163 × 212 with a short name, sprite above the label', (
+    testWidgets('is 163 × 212 with a short name, image above the label', (
       tester,
     ) async {
       // The test font draws every glyph as a square, so a short name keeps
@@ -45,9 +46,9 @@ void main() {
       await pumpCard(tester, const PokemonListItem(id: 25, name: 'mew'));
 
       expect(tester.getSize(find.byType(PokemonCard)), const Size(163, 212));
-      expect(spriteArea(tester).bottom, lessThanOrEqualTo(labels(tester).top));
+      expect(imageArea(tester).bottom, lessThanOrEqualTo(labels(tester).top));
       expect(
-        spriteArea(tester).bottom,
+        imageArea(tester).bottom,
         lessThanOrEqualTo(tester.getRect(find.text('#025')).top),
       );
       expect(tester.takeException(), isNull);
@@ -65,12 +66,9 @@ void main() {
         final card = tester.getRect(find.byType(PokemonCard));
         final name = tester.getRect(find.text('Squawkabilly-Yellow-Plumage'));
         expect(card.height, greaterThan(PokemonCard.minHeight));
+        expect(imageArea(tester).bottom, lessThanOrEqualTo(labels(tester).top));
         expect(
-          spriteArea(tester).bottom,
-          lessThanOrEqualTo(labels(tester).top),
-        );
-        expect(
-          spriteArea(tester).bottom,
+          imageArea(tester).bottom,
           lessThanOrEqualTo(tester.getRect(find.text('#10215')).top),
         );
         expect(name.bottom, lessThanOrEqualTo(card.bottom));
@@ -78,17 +76,42 @@ void main() {
       });
     }
 
-    testWidgets('clips the 2× sprite to its area, so it never paints over '
-        'the label', (tester) async {
+    testWidgets('rests the image on the number, never over the label', (
+      tester,
+    ) async {
       await pumpCard(tester, const PokemonListItem(id: 6, name: 'charizard'));
 
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('pokemonCard_spriteArea')),
-          matching: find.byType(ClipRect),
+      final image = tester.getRect(find.byType(PokemonListImage));
+      final number = tester.getRect(find.text('#006'));
+      expect(imageArea(tester).contains(image.topLeft), isTrue);
+      expect(image.bottom, lessThanOrEqualTo(number.top));
+      // It rests on `#006`, leaving the top of the card to the watermark.
+      expect(number.top - image.bottom, lessThan(1));
+    });
+
+    testWidgets('in a taller grid row, keeps the image on the number', (
+      tester,
+    ) async {
+      await tester.pumpApp(
+        const Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 200,
+            height: 260,
+            child: PokemonCard(
+              pokemon: PokemonListItem(id: 6, name: 'charizard'),
+              onTap: _noop,
+            ),
+          ),
         ),
-        findsOneWidget,
       );
+
+      final image = tester.getRect(find.byType(PokemonListImage));
+      final number = tester.getRect(find.text('#006'));
+      expect(number.top - image.bottom, lessThan(1));
+      expect(image.bottom, lessThanOrEqualTo(number.top));
     });
   });
 }
+
+void _noop() {}

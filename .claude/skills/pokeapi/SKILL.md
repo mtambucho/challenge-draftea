@@ -44,12 +44,14 @@ The size and header values are observations from 2026-11-30 (see `docs/decisions
 
 ## Images
 
-- **List sprite** (96 px, pixel-art, a few hundred bytes):
-  `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/{id}.png`
-- **Detail artwork** (475 px, about 100 KB): the URL comes in the detail response.
-- The sprite URL is built in **a single function**. It is a convention of the sprites repository, not part of the API contract.
+- **List image** (SVG illustration, 15 to 60 KB; 1,012 of the 1,351 ids have one):
+  `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/dream-world/{id}.svg`
+- **List fallback** (official artwork, 475 px, about 120 KB; 1,347 of 1,351):
+  `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/{id}.png`
+- **Detail artwork** (the same official artwork): the URL comes in the detail response.
+- Each list URL is built in **a single function** (`listImageUrlFor`, `listFallbackImageUrlFor`). It is a convention of the sprites repository, not part of the API contract.
 - An image may not exist (mostly for ids above 10000): there is always a placeholder.
-- The artwork is requested only in the detail. Never in the list.
+- In the list, the artwork is requested only when the SVG fails (D40).
 
 ## Forbidden
 
