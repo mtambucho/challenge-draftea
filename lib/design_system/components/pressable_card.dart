@@ -13,16 +13,8 @@ typedef PressableCardBuilder = Widget Function(
 
 /// A card that can be tapped, hovered and focused.
 ///
-/// - It is an [InkWell], so it takes focus with Tab and activates with Enter
-///   or Space.
-/// - It draws no ripple: [builder] receives the states and decides the look.
-/// - With keyboard focus it draws the lime ring outside its bounds; a click
-///   or a tap never shows it.
-/// - Screen readers announce it as a single button with [semanticLabel]; the
-///   content built by [builder] is excluded.
-/// - It shrinks while pressed and rises while hovered (spec, F7 A3), with
-///   the ring. Only its paint moves: the area that takes the pointer stays
-///   put, so a hovered card never slides out from under the mouse.
+/// Keyboard focus is visible and screen readers announce [semanticLabel].
+/// Only the paint moves on hover and press, keeping the pointer target fixed.
 class PressableCard extends StatefulWidget {
   const new({
     required this.builder,

@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-/// Why loading data failed, as the user is told (spec, F3).
+/// Why loading data failed, as the user is told.
 ///
 /// Every screen that shows a failure (full-screen state, load-more footer,
 /// refresh notice, saved-data banner) switches over these three cases. A

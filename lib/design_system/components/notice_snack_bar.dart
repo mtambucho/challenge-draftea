@@ -4,8 +4,8 @@ import 'package:pokedex/design_system/tokens/app_radius.dart';
 import 'package:pokedex/design_system/tokens/app_spacing.dart';
 
 /// A floating, non-blocking notice: the icon of a case in a coloured disc
-/// and a line of body text, 24 dp above the bottom
-/// (`V2_S_List_RefreshFailed_*`). What is behind it stays usable.
+/// and a line of body text, 24 dp above the bottom. What is behind it
+/// stays usable.
 abstract final class NoticeSnackBar {
   static const double _disc = 32;
   static const double _iconSize = 18;

@@ -5,7 +5,7 @@ import 'package:pokedex/l10n/l10n.dart';
 
 /// The saved-data banner for a [notice]: "Offline — showing saved data"
 /// when the system reports no network, "Showing saved data — couldn't
-/// update" otherwise (spec, F3). Shared by the list and the detail.
+/// update" otherwise. Shared by the list and the detail.
 class SavedDataNoticeBanner extends StatelessWidget {
   const new({required this.notice, super.key});
 

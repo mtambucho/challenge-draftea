@@ -10,7 +10,7 @@ import 'package:pokemon_repository/src/models/pokemon_page.dart';
 import 'package:pokemon_repository/src/pokemon_repository_exception.dart';
 
 /// Source of Pokémon data for the app: cache-first with a 24 h TTL and
-/// stale-while-revalidate (spec, F3; decisions D3 and D39).
+/// stale-while-revalidate.
 ///
 /// It returns domain models as streams of [Fetched] results and fails only
 /// with [PokemonRepositoryException]s, delivered as stream errors.
@@ -53,7 +53,7 @@ class PokemonRepository {
 
   /// Items per page. It is fixed because it is the cache key: changing it is
   /// an incompatible schema change that requires raising
-  /// `PokemonCache.schemaVersion` (spec, F3).
+  /// `PokemonCache.schemaVersion`.
   static const pageSize = 40;
 
   /// How long a saved entry is used without asking the network.
@@ -226,7 +226,7 @@ class PokemonRepository {
   }
 
   /// Saved data is a fallback for every failure except a 404, which says
-  /// the resource no longer exists (spec, F3; decision D23).
+  /// the resource no longer exists.
   static bool _allowsSavedData(PokemonRepositoryException error) =>
       error is! PokemonNotFoundException;
 
@@ -239,7 +239,7 @@ class PokemonRepository {
   }
 
   /// Runs [write], ignoring storage failures: the valid remote data is
-  /// shown anyway (spec, F3).
+  /// shown anyway.
   static Future<void> _store(Future<void> Function() write) async {
     try {
       await write();

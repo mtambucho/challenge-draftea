@@ -31,7 +31,7 @@ class PokemonDetailLoadingHero extends StatelessWidget {
   }
 }
 
-/// Static skeleton of the sheet (`V2_S_Detail_Loading`), laid out like the
+/// Static skeleton of the sheet, laid out like the
 /// loaded content.
 ///
 /// The view lays it out with the same `PokemonDetailLayout` as the loaded
