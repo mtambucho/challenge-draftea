@@ -73,7 +73,7 @@ Each criterion is verified with an automated test or with a manual QA step from 
 
 **Pagination and concurrency**
 
-- When the user gets near the end, the next page is requested. There are never two page requests at the same time.
+- When the user gets near the end, the next page is requested. There are never two requests for new pages at the same time. Background updates of stale pages already on screen (F3, D39) are not counted: they run alongside and never block the next page.
 - The offset advances only after a successful load. Retrying uses the same offset.
 - No duplicate items appear.
 - The end of the list is determined only by the server response (`next == null`). A page not being saved is never interpreted as the end: with no network, that page ends in the retry at the bottom.
@@ -161,7 +161,7 @@ Rules:
 - **Stale data is shown at once and updated in the background (D39).** For a stale entry the repository delivers two results: the saved data, then the outcome of the network request (new data, the saved data flagged as stale, or the error). Fresh entries, missing entries and refresh deliver one result.
 - In the list, a stale page (the first or a later one) is shown at once, and the next page can be requested before its update arrives. A successful update replaces that page's items in place; ids already elsewhere in the list are dropped, so ids stay unique. It changes whether there are more pages only if that page is still the last one loaded. A failed update keeps the items and sets the saved-data notice.
 - If the background update of a stale detail gets a 404, the screen goes from the saved detail to "not found" and the saved entry is deleted.
-- A refresh cancels pending background updates: their results never change the list. Leaving a screen stops listening to its update, but the request still completes: a valid response is saved and a 404 deletes the entry.
+- A refresh cancels pending background updates: their results never change the list. If the refresh fails after cancelling them, the list keeps the saved-data notice, because those pages could not be updated. Leaving a screen stops listening to its update, but the request still completes: a valid response is saved and a 404 deletes the entry.
 
 ### F4 — Responsive, Web and landscape (R8, R9, R10)
 
@@ -302,8 +302,8 @@ One branch and one PR per delivery. Each delivery leaves a short note in `docs/f
 | # | What | Cases |
 |---|---|---|
 | 1 | Repository | Fresh data (does not use the network); stale with network (replaces); stale without network (returns the saved data and flags it); absent with and without network; invalid response (keeps the previous data); write failure (still returns the remote data); 404 with a saved detail (throws "not found" and deletes the entry); schema version change |
-| 2 | List Cubit | First load; next page; error and retry with the same offset; end of the list; no duplicates; refresh that invalidates a load in progress; "load more" ignored during a refresh; failed refresh that keeps the items; failure with no response with and without network according to the system |
-| 3 | Detail Cubit | Success, error, not found, saved data after a failure; failure with no response with and without network according to the system ("offline" or "could not connect" message) |
+| 2 | List Cubit | First load; next page; error and retry with the same offset; end of the list; no duplicates; refresh that invalidates a load in progress; "load more" ignored during a refresh; failed refresh that keeps the items; failure with no response with and without network according to the system; stale pages shown at once and updated in place, refresh cancelling their updates (D39) |
+| 3 | Detail Cubit | Success, error, not found, saved data after a failure; failure with no response with and without network according to the system ("offline" or "could not connect" message); stale detail shown at once, then replaced, with the notice or "not found" (D39) |
 | 4 | Parsers | Local fixtures taken from real responses: normal page, last page, detail with one and with two types, null optional fields (no artwork), response with invalid shape, id extracted from the `url` (including an id greater than 10000) |
 | 5 | Widgets | List in loading, error, empty and with data; the "Retry" button calls the Cubit; number of columns at each width |
 
