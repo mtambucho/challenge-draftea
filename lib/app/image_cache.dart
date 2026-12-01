@@ -16,8 +16,9 @@ abstract final class ImageCacheLimits {
 /// The cache for sprites and artwork: files in the app cache directory on
 /// iOS and Android, which the operating system may clear.
 ///
-/// Null on Web, where `cached_network_image` relies on the browser and
-/// images are not guaranteed offline (decision D6).
+/// Null on Web, where `cached_network_image` relies on the browser: there
+/// the service worker keeps the images already seen (`web/pokedex_sw.js`,
+/// decision D38).
 final CacheManager? pokemonImageCacheManager = kIsWeb
     ? null
     : CacheManager(
