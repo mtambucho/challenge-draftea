@@ -14,8 +14,8 @@ Salen de una revisión completa del código hecha el 1/12/2026, con el criterio 
 
 | Verificación | Resultado |
 |---|---|
-| `make check` | Pasa. App 266 (antes 262), cliente 69 (antes 71), caché 33, repositorio 51 (antes 53): 419 |
-| Tests nuevos | Error imprevisto en la primera carga, en la página siguiente y en el detalle (estado de error y `addError`); detalle sin habilidades en el parser y en la vista |
+| `make check` | Pasa. App 267 (antes 262), cliente 71, caché 33, repositorio 51 (antes 53): 422 |
+| Tests nuevos | Error imprevisto en la primera carga, en la página siguiente, en el refresh y en el detalle (estado de error y `addError`); detalle sin habilidades en el parser y en la vista; tipo repetido y URL de artwork sin validar en el parser |
 | Tests quitados | Tres rechazos del parser (habilidades vacías, slot repetido, URL inválida) y las dos carreras de escritura del repositorio |
 
 ## Qué no se verificó
