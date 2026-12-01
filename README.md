@@ -41,7 +41,7 @@ make test-web    # cache tests in Chrome
 make build-web   # release build
 ```
 
-The suite covers parsing, cache policy, Cubits, widgets and navigation. The critical path — list, detail, offline relaunch with visited and unvisited data, retry and navigation — was then verified by hand on the delivered build on a physical iPhone 13, a physical Xiaomi Poco X7 and the Chrome release, and passed on all three. That manual pass is what covers the service worker and a full offline restart, which the automated suite does not exercise. See [QA](docs/qa-mobile.md).
+The suite covers parsing, cache policy, Cubits, widgets and navigation. The critical path — list, detail, offline relaunch with visited and unvisited data, retry and navigation — was verified by hand on the delivered build on a physical iPhone 13, a physical Xiaomi Poco X7 and the Chrome release build, and passed on all three; OS and browser versions and per-step evidence were not recorded. That manual pass is the only coverage of the service worker and a full offline restart, which the automated suite does not exercise. See [QA](docs/qa-mobile.md).
 
 Priorities: add an end-to-end offline flow and service-worker tests; restore reduced-motion support; order concurrent cache writes; test additional browsers.
 

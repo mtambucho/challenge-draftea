@@ -2,7 +2,7 @@
 
 ## Final manual pass
 
-After the last code change (`7a55f8a`), the author repeated the manual checklist by hand on the delivered build, on physical hardware, on all three platforms. Every check passed.
+The author repeated the manual checklist by hand on a build of the delivered revision (`09bb9a1`): on a physical iPhone 13, a physical Xiaomi Poco X7 and the Chrome release build. Every check listed below passed; "—" means the check does not apply to that platform and was not run there.
 
 | Check | iPhone 13 | Xiaomi Poco X7 | Chrome (Web release) |
 |---|---|---|---|
@@ -15,6 +15,7 @@ After the last code change (`7a55f8a`), the author repeated the manual checklist
 | Enlarged text | Passes | Passes | — |
 | Screen reader | Passes (VoiceOver) | Passes (TalkBack) | — |
 | Browser back/forward and direct URLs | — | — | Passes |
+| Keyboard only: move between cards, open a detail and go back | — | — | Passes |
 
 On Chrome, the offline relaunch covers what the automated suite does not: the service worker serving the app shell, offline startup, navigation and image loading.
 
@@ -31,4 +32,4 @@ On Chrome, the offline relaunch covers what the automated suite does not: the se
 
 ## Earlier sessions
 
-An earlier Android emulator session verified a subset of these flows and found an overlap at 200% text that was fixed. Earlier physical-device and Web walkthroughs ran on builds that predate the current image implementation. All of them are superseded by the final pass above.
+An earlier Android emulator session verified a subset of these flows and found an overlap at 200% text that was fixed. An earlier physical-device walkthrough ran on an unrecorded revision, and an earlier Web walkthrough on a build that predates the current image implementation. All of them are superseded by the final pass above.
