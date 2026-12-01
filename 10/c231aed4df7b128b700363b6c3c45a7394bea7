@@ -1,0 +1,45 @@
+packages/pokemon_api_client/test/fixtures/README.md
+  18912311a017bfc5 10
+test/helpers/pokemon_detail_fixture.dart
+  18912311a017bfc5 5,26
+packages/pokemon_api_client/test/src/models/pokemon_detail_response_test.dart
+  18912311a017bfc5 60-113
+packages/pokemon_repository/lib/src/cache_mapping.dart
+  18912311a017bfc5 62,79-80,123
+packages/pokemon_repository/lib/src/pokemon_repository.dart
+  18912311a017bfc5 200
+packages/pokemon_repository/test/src/pokemon_detail_test.dart
+  18912311a017bfc5 50-52
+web/pokedex_sw.js
+  18912311a017bfc5 120-123
+packages/pokemon_repository/test/src/pokemon_repository_cache_test.dart
+  18912311a017bfc5 51,55-56,77,584-606
+packages/pokemon_api_client/test/fixtures/pokemon_detail_one_type.json
+  18912311a017bfc5 71-80
+packages/pokemon_api_client/lib/src/models/pokemon_detail_response.dart
+  18912311a017bfc5 25,92,96-113,137-139
+packages/pokemon_api_client/test/fixtures/pokemon_detail_no_artwork.json
+  18912311a017bfc5 71-80
+packages/pokemon_api_client/test/fixtures/pokemon_detail_two_types.json
+  18912311a017bfc5 77-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "10c231aed4df7b128b700363b6c3c45a7394bea7",
+  "prompts": {
+    "18912311a017bfc5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "488f009f-34b9-4dcb-840d-87d88a4d3a40",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 152,
+      "total_deletions": 2,
+      "accepted_lines": 153,
+      "overriden_lines": 0
+    }
+  }
+}
