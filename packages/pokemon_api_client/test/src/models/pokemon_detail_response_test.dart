@@ -41,6 +41,17 @@ void main() {
         expect(detail.types, ['fire', 'flying']);
         expect(detail.stats.keys, pokemonStatNames);
       });
+      test('keeps a type repeated in the response once', () {
+        final json = _fixture('one_type');
+        (json['types'] as List<Object?>).add(_at(json, ['types', 0]));
+        expect(PokemonDetailResponse.fromJson(json).types, ['electric']);
+      });
+      test('accepts an artwork URL as it comes, without checking it', () {
+        final json = _fixture('one_type');
+        _at(json, ['sprites', 'other', 'official-artwork'])['front_default'] =
+            'broken';
+        expect(PokemonDetailResponse.fromJson(json).artworkUrl, 'broken');
+      });
       test('accepts explicitly null artwork from real id 10264', () {
         final detail = PokemonDetailResponse.fromJson(_fixture('no_artwork'));
         expect(detail.id, 10264);

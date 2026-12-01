@@ -81,7 +81,8 @@ final class PokemonDetailResponse {
       name: _name(body['name']),
       height: _integer(body['height']),
       weight: _integer(body['weight']),
-      types: List.unmodifiable(types.map((t) => t.$2)),
+      // A set, so a type repeated in the response is shown once.
+      types: List.unmodifiable({for (final type in types) type.$2}),
       stats: Map.unmodifiable({
         for (final name in pokemonStatNames) name: stats[name],
       }),

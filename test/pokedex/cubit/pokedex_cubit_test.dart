@@ -414,6 +414,25 @@ void main() {
       );
 
       blocTest<PokedexCubit, PokedexState>(
+        'keeps the list and reports a server failure when the failure is '
+        'not a repository error',
+        setUp: () => answerPage(
+          0,
+          () => Future.error(StateError('bug')),
+          forceRefresh: true,
+        ),
+        build: build,
+        seed: () => _loaded(_page0.items),
+        act: (cubit) => cubit.refresh(),
+        expect: () => [
+          _loaded(_page0.items).copyWith(isRefreshing: true),
+          _loaded(_page0.items)
+              .copyWith(refreshFailure: () => const ServerFailure()),
+        ],
+        errors: () => [isA<StateError>()],
+      );
+
+      blocTest<PokedexCubit, PokedexState>(
         'clears the previous refresh failure when a new one starts',
         setUp: () => answerPage(0, () async => refreshed, forceRefresh: true),
         build: build,
