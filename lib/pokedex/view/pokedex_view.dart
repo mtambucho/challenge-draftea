@@ -13,6 +13,7 @@ import 'package:pokedex/pokedex/view/widgets/pokedex_footer.dart';
 import 'package:pokedex/pokedex/view/widgets/pokedex_header.dart';
 import 'package:pokedex/pokedex/view/widgets/pokemon_card.dart';
 import 'package:pokedex/pokedex/view/widgets/pokemon_card_skeleton.dart';
+import 'package:pokemon_repository/pokemon_repository.dart';
 
 /// The list screen: header, grid and the states of spec F1.
 class PokedexView extends StatelessWidget {
@@ -141,12 +142,26 @@ class _SavedDataBanner extends StatelessWidget {
   }
 }
 
+typedef _BodyState = ({
+  PokedexStatus status,
+  List<PokemonListItem> items,
+  LoadFailure? failure,
+});
+
 class _PokedexBody extends StatelessWidget {
   const new();
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<PokedexCubit>().state;
+    // Only what the grid draws: the next-page status changes twice per
+    // page, mid-scroll, and the footer already follows it on its own.
+    final state = context.select<PokedexCubit, _BodyState>(
+      (cubit) => (
+        status: cubit.state.status,
+        items: cubit.state.items,
+        failure: cubit.state.failure,
+      ),
+    );
     final l10n = context.l10n;
     final palette = context.palette;
 
