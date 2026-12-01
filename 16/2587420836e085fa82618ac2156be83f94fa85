@@ -1,0 +1,103 @@
+docs/decisiones.md
+  9890a1d006dd8383 49-51
+  80aedb6b110f2363 64-65
+lib/pokedex/view/pokedex_view.dart
+  80aedb6b110f2363 124,126,129,138
+packages/pokemon_repository/lib/src/pokemon_repository_exception.dart
+  9890a1d006dd8383 14-15
+test/pokedex/view/pokedex_view_test.dart
+  80aedb6b110f2363 197,199-201,204,210,213
+lib/l10n/arb/app_en.arb
+  80aedb6b110f2363 42-44,46-54,83-85,95-97,127
+  9890a1d006dd8383 45
+packages/pokemon_cache/lib/src/platform/database_factory_io.dart
+  9890a1d006dd8383 1-11
+packages/pokemon_repository/test/src/pokemon_repository_cache_test.dart
+  9890a1d006dd8383 148-547
+test/pokedex/cubit/pokedex_cubit_test.dart
+  80aedb6b110f2363 45,55,64,535-648,663-665,682-684,699-701,724-726,749-752,773-828
+  9890a1d006dd8383 662,666-681,685-695,705-723,727-748,753
+packages/pokemon_cache/test/pokemon_cache_web_test.dart
+  9890a1d006dd8383 13-47
+lib/app/failure/saved_data_failure_banner.dart
+  80aedb6b110f2363 2,6,9-10,12,17-18,22,24
+lib/app/failure/failure_classifier.dart
+  80aedb6b110f2363 6-7,10-11,17,24-26,31-41
+lib/main.dart
+  80aedb6b110f2363 13-18,24-26
+lib/design_system/tokens/app_text_style.dart
+  9890a1d006dd8383 98-107
+packages/pokemon_cache/lib/src/pokemon_cache.dart
+  9890a1d006dd8383 25-163
+test/pokemon_detail/cubit/pokemon_detail_cubit_test.dart
+  9890a1d006dd8383 149-161,163-164
+  80aedb6b110f2363 25,37,68-69,73,83,86,91,93
+lib/pokemon_detail/cubit/pokemon_detail_state.dart
+  80aedb6b110f2363 14,17-18,20
+.claude/skills/pr-review/SKILL.md
+  9890a1d006dd8383 35
+docs/features/03b-design-v2-states.md
+  80aedb6b110f2363 3,9,12,15-25,31,34,45
+lib/pokemon_detail/view/pokemon_detail_view.dart
+  80aedb6b110f2363 86,89
+packages/pokemon_repository/lib/src/pokemon_repository.dart
+  9890a1d006dd8383 21-29,31-40,42-44,47-52,54-67,71-75,79-109,111,114-157,159-195
+test/pokemon_detail/view/pokemon_detail_view_test.dart
+  80aedb6b110f2363 89,91-93,96,102,105
+test/app/network_status_test.dart
+  80aedb6b110f2363 20-23,25-26,28-41,44,46-54,57,60,62,64
+lib/pokedex/cubit/pokedex_cubit.dart
+  9890a1d006dd8383 96-105,110-111,131,135,140-141,143,163-164,168-169,172,199-213
+packages/pokemon_repository/lib/src/fetched.dart
+  9890a1d006dd8383 4-30
+lib/app/network_status.dart
+  80aedb6b110f2363 3-4,6-8,10,16-21,24-25,27,32
+lib/pokedex/cubit/pokedex_state.dart
+  80aedb6b110f2363 36,67-70,84,100,115
+packages/pokemon_cache/lib/src/platform/database_factory_web.dart
+  9890a1d006dd8383 5-11
+lib/design_system/components/saved_data_banner.dart
+  80aedb6b110f2363 56-57,62
+packages/pokemon_cache/test/pokemon_cache_io_test.dart
+  9890a1d006dd8383 24-71
+test/app/failure/failure_classifier_test.dart
+  80aedb6b110f2363 21,58,76,106-138
+docs/spec.md
+  80aedb6b110f2363 152,278
+  9890a1d006dd8383 52,145
+packages/pokemon_cache/test/helpers/entries.dart
+  9890a1d006dd8383 24-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "162587420836e085fa82618ac2156be83f94fa85",
+  "prompts": {
+    "80aedb6b110f2363": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8d3324ca-7745-4b7a-9d91-2472424866b1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 0,
+      "total_deletions": 0,
+      "accepted_lines": 1198,
+      "overriden_lines": 0
+    },
+    "9890a1d006dd8383": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a1c742a6-e843-4fc0-835e-683cd83ce373",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 0,
+      "total_deletions": 0,
+      "accepted_lines": 399,
+      "overriden_lines": 0
+    }
+  }
+}
