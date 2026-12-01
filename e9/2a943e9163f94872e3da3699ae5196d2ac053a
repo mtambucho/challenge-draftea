@@ -1,0 +1,27 @@
+packages/pokemon_repository/test/src/pokemon_repository_test.dart
+  18912311a017bfc5 131
+packages/pokemon_repository/lib/src/models/pokemon_list_item.dart
+  18912311a017bfc5 14-16,25-26,29-31
+packages/pokemon_repository/lib/src/models/pokemon_detail.dart
+  18912311a017bfc5 50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "e92a943e9163f94872e3da3699ae5196d2ac053a",
+  "prompts": {
+    "18912311a017bfc5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "488f009f-34b9-4dcb-840d-87d88a4d3a40",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 0,
+      "total_deletions": 0,
+      "accepted_lines": 67,
+      "overriden_lines": 0
+    }
+  }
+}
