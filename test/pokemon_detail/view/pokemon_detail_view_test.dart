@@ -677,6 +677,79 @@ void main() {
       expect(hp.bottom, lessThan(atk.top));
     });
 
+    testWidgets('keeps scrolling text clear of back at 200 percent', (
+      tester,
+    ) async {
+      _setSize(tester, const Size(390, 844));
+      await pump(tester, PokemonDetailLoaded(pokemonDetailFixture()), scale: 2);
+      final back = tester.getRect(find.byType(DetailBackButton));
+      // Put the name at the back button's height. Only the part inside the
+      // scroll viewport is painted and should remain clear of navigation.
+      tester
+          .state<ScrollableState>(find.byType(Scrollable))
+          .position
+          .jumpTo(tester.getRect(_name).top - back.top - 8);
+      await tester.pump();
+      final visibleName = tester
+          .getRect(_name)
+          .intersect(tester.getRect(find.byType(SingleChildScrollView)));
+      expect(visibleName.isEmpty, isFalse);
+      expect(visibleName.overlaps(back), isFalse);
+    });
+
+    testWidgets('keeps a wrapped saved-data notice clear of scrolling text '
+        'at 200 percent', (tester) async {
+      _setSize(tester, const Size(390, 844));
+      await pump(
+        tester,
+        PokemonDetailLoaded(
+          pokemonDetailFixture(),
+          savedData: SavedDataNotice.couldNotUpdate,
+        ),
+        scale: 2,
+      );
+      final viewport = tester.getRect(find.byType(SingleChildScrollView));
+      final banner = tester.getRect(find.byType(SavedDataBanner));
+      final back = tester.getRect(find.byType(DetailBackButton));
+      expect(banner.height, greaterThan(back.height));
+      expect(viewport.top, greaterThanOrEqualTo(banner.bottom));
+      expect(viewport.top, greaterThanOrEqualTo(back.bottom));
+    });
+
+    testWidgets('keeps the hero full bleed under the back button at the '
+        'default text size', (tester) async {
+      _setSize(tester, const Size(390, 844));
+      await pump(
+        tester,
+        PokemonDetailLoaded(
+          pokemonDetailFixture(),
+          savedData: SavedDataNotice.couldNotUpdate,
+        ),
+      );
+      final hero = tester.getRect(find.byType(PokemonDetailHero));
+      expect(hero.top, 0);
+      expect(tester.getRect(find.byType(SingleChildScrollView)).top, 0);
+      final back = tester.getRect(find.byType(DetailBackButton));
+      final banner = tester.getRect(find.byType(SavedDataBanner));
+      expect(hero.contains(back.topLeft), isTrue);
+      expect(hero.contains(banner.topLeft), isTrue);
+    });
+
+    testWidgets('keeps the scroll offset when the text size changes', (
+      tester,
+    ) async {
+      _setSize(tester, const Size(390, 844));
+      await pump(tester, PokemonDetailLoaded(pokemonDetailFixture()));
+      ScrollPosition position() =>
+          tester.state<ScrollableState>(find.byType(Scrollable)).position;
+      position().jumpTo(200);
+      await tester.pump();
+      await pump(tester, PokemonDetailLoaded(pokemonDetailFixture()), scale: 2);
+      expect(position().pixels, 200);
+      await pump(tester, PokemonDetailLoaded(pokemonDetailFixture()));
+      expect(position().pixels, 200);
+    });
+
     group('layout by width', () {
       testWidgets('under 600 dp stacks the hero above the content', (
         tester,
