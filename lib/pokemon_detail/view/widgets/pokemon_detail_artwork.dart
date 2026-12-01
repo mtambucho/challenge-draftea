@@ -4,10 +4,10 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pokedex/app/images/pokemon_images.dart';
+import 'package:pokedex/data/repository/repository.dart';
 import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/l10n/l10n.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_hero.dart';
-import 'package:pokemon_repository/pokemon_repository.dart';
 
 /// The artwork square of the detail, in the loading skeleton and in the
 /// loaded hero (spec, F2 and F7, A1; D32, D46).

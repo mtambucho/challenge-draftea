@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pokedex/data/repository/repository.dart';
 import 'package:pokedex/pokedex/cubit/page_requests.dart';
-import 'package:pokemon_repository/pokemon_repository.dart';
 
 void main() {
   group(PageRequests, () {

@@ -6,9 +6,9 @@ import 'package:pokedex/app/app_bloc_observer.dart';
 import 'package:pokedex/app/failure/failure.dart';
 import 'package:pokedex/app/images/pokemon_images.dart';
 import 'package:pokedex/app/network_status.dart';
-import 'package:pokemon_api_client/pokemon_api_client.dart';
-import 'package:pokemon_cache/pokemon_cache.dart';
-import 'package:pokemon_repository/pokemon_repository.dart';
+import 'package:pokedex/data/api/api.dart';
+import 'package:pokedex/data/cache/cache.dart';
+import 'package:pokedex/data/repository/repository.dart';
 
 /// The only place in `lib/` that creates the data clients.
 Future<void> main() async {

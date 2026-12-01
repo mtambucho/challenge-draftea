@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pokedex/app/app_router.dart';
 import 'package:pokedex/app/failure/failure.dart';
+import 'package:pokedex/data/repository/repository.dart';
 import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/l10n/l10n.dart';
 import 'package:pokedex/pokedex/cubit/pokedex_cubit.dart';
@@ -13,7 +14,6 @@ import 'package:pokedex/pokedex/view/widgets/pokedex_footer.dart';
 import 'package:pokedex/pokedex/view/widgets/pokedex_header.dart';
 import 'package:pokedex/pokedex/view/widgets/pokemon_card.dart';
 import 'package:pokedex/pokedex/view/widgets/pokemon_card_skeleton.dart';
-import 'package:pokemon_repository/pokemon_repository.dart';
 
 /// The list screen: header, grid and the states of spec F1.
 class PokedexView extends StatelessWidget {

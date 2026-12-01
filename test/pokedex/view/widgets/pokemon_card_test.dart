@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pokedex/data/repository/repository.dart';
 import 'package:pokedex/pokedex/view/widgets/pokemon_card.dart';
 import 'package:pokedex/pokedex/view/widgets/pokemon_list_image.dart';
-import 'package:pokemon_repository/pokemon_repository.dart';
 
 import '../../../helpers/helpers.dart';
 

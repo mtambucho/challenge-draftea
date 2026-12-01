@@ -1,4 +1,4 @@
-import 'package:pokemon_repository/pokemon_repository.dart';
+import 'package:pokedex/data/repository/repository.dart';
 
 PokemonDetail pokemonDetailFixture({
   String? artworkUrl,

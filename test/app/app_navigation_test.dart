@@ -11,11 +11,11 @@ import 'package:pokedex/app/app_router.dart';
 import 'package:pokedex/app/failure/failure.dart';
 import 'package:pokedex/app/images/pokemon_images.dart';
 import 'package:pokedex/app/network_status.dart';
+import 'package:pokedex/data/repository/repository.dart';
 import 'package:pokedex/pokedex/pokedex.dart';
 import 'package:pokedex/pokedex/view/widgets/pokemon_card.dart';
 import 'package:pokedex/pokemon_detail/pokemon_detail.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_artwork.dart';
-import 'package:pokemon_repository/pokemon_repository.dart';
 
 import '../helpers/pokemon_detail_fixture.dart';
 import '../helpers/test_pokemon_images.dart';

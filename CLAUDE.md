@@ -31,17 +31,17 @@ lib/
   l10n/             texts (ARB)
   pokedex/          cubit/ · view/     (list)
   pokemon_detail/   cubit/ · view/
-packages/
-  pokemon_api_client/   HTTP and response validation
-  pokemon_cache/        local storage
-  pokemon_repository/   domain models, cache against network, TTL
+  data/
+    api/            HTTP and response validation
+    cache/          local storage (mobile and Web)
+    repository/     domain models, cache against network, TTL
 ```
 
 Dependencies go one way: view → Cubit → repository → clients.
 
 - A view does not call the repository or the clients; a Cubit does not know `dio` or `sembast`.
 - `main` is the only place in `lib/` that creates the clients.
-- Packages do not depend on Flutter.
+- Code in `lib/data/` does not import Flutter.
 - The repository throws only its own errors; the Cubit turns them into states.
 - `design_system/` does not import any feature.
 
@@ -64,7 +64,9 @@ Dependencies go one way: view → Cubit → repository → clients.
 
 ## Commands
 
-- `make check` — format, analysis and tests of the app and of each package. It must pass before proposing a commit.
+- `make check` — format, analysis and all VM tests under `test/`. It must pass before proposing a commit.
+- `make test-web` — persistence tests against real IndexedDB in Chrome.
+- `make build-web` — compile the Web release, including the Web cache path.
 - `make run-web` / `make run` — the app in Chrome or on the connected device.
 - `make l10n` — regenerates the localizations from the ARB.
 
