@@ -12,7 +12,7 @@ Fetch `GET /pokemon/{id}/` and show name, id, types, dimensions, six base stats 
 
 ## Offline
 
-Store list pages and visited details in Sembast: a mobile file and IndexedDB on Web. Use a 24-hour TTL. Fresh entries avoid the network; stale entries are shown immediately and revalidated in the background. Failed updates keep saved data with a notice; a detail 404 removes it. Cache write failures do not hide valid remote data. A schema version clears incompatible entries. Concurrent writes to the same key are not ordered.
+Store list pages and visited details in Sembast: a mobile file and IndexedDB on Web. Use a 24-hour TTL. Fresh entries avoid the network; stale entries are shown immediately and revalidated in the background. Failed updates keep saved data with a notice; a detail 404 removes it. Saved details must have nonempty type names, six distinct known nonnegative integer stats, nonblank names and finite nonnegative measurements. Corrupt details are treated as missing: fetch the network and, if it fails, show the recoverable error without displaying corrupt saved data. Cache write failures do not hide valid remote data. A schema version clears incompatible entries. When requests for the same key overlap, the saved entry follows the one that started last: an older response that arrives afterwards neither replaces nor deletes it.
 
 Viewed images use a mobile disk cache and a Web service-worker cache. The service worker also stores app resources for subsequent offline startup. Web startup offline requires an earlier online visit, HTTPS or localhost, and storage that has not been cleared. Animated detail images are not stored on disk. System network state classifies failures, not whether to request data.
 

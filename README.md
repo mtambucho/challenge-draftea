@@ -186,7 +186,7 @@ The brief values a small scope done well over many unfinished features. The prio
 | Hand-written parsers | `json_serializable` | Typos are caught by fixture tests, not by the compiler |
 | An incompatible schema change deletes the cache | Migrations | Offline data is lost until visited again |
 | Refresh reloads only the first page | Refreshing every loaded page and the detail | Later pages may still come from a cache up to 24 hours old |
-| Cache writes between simultaneous requests for the same key are not ordered | A write queue per key | An older response can overwrite a newer one in a narrow race |
+| Number requests and guard cache mutations per page/detail key | Unconditional writes in response-completion order | An older response cannot overwrite or delete an entry already changed by a later-started request; ordering is limited to one repository instance |
 | One navigation structure for every width | A two-pane desktop layout | Less "desktop" on wide screens |
 | English only | Translations | The texts already live in an ARB file, so a language is one more file with no widget changes |
 | Dark theme only | A light theme | Additive: a second palette in the theme |
@@ -253,7 +253,7 @@ gesture → View → Cubit method → repository stream → Cubit emits a state 
 
 - **TTL of 24 hours per entry.** A fresh entry is served without touching the network.
 - **Schema version** ([`PokemonCache.schemaVersion`](lib/data/cache/pokemon_cache.dart)). An incompatible change raises it and the cache is cleared when the database opens; adding an optional field with a default is compatible.
-- A saved entry that does not decode reads as missing, never as an error.
+- A saved entry that does not decode reads as missing, never as an error. Saved details also validate required content: nonempty type names, all six distinct known stats with nonnegative integer values, nonblank names and finite nonnegative measurements. Corrupt details are fetched again and never used as offline fallback.
 - A detail that answers 404 is deleted.
 
 **Policy: cache-first, stale-while-revalidate**
@@ -267,16 +267,16 @@ gesture → View → Cubit method → repository stream → Cubit emits a state 
 
 **How saved data is resolved against remote data**
 
-- The remote wins whenever it answers well: only a **valid** response (HTTP 200 with the expected shape) replaces a saved entry. A network or validation failure keeps the last valid data.
+- Only a **valid** response (HTTP 200 with the expected shape) can replace a saved entry. For each page/detail key, requests are numbered when they start: an earlier request cannot overwrite or delete an entry already changed by a later-started request. If the later request fails without changing the entry, an earlier valid response can still populate the cache. Different keys are independent.
 - If writing to the cache fails, the valid response is shown anyway.
-- **A 404 wins over saved data:** the entry is deleted and "not found" is shown. Any other failure (transport, 5xx, other 4xx such as 429, invalid body) falls back to the saved data.
+- **A detail 404 wins over its saved fallback:** "not found" is shown and the entry is deleted unless a later-started request already changed it. Any other failure (transport, 5xx, other 4xx such as 429, invalid body) falls back to usable saved data.
 - **The app says "offline" only when the system says so.** A failure with no response does not prove the device is offline (server down, captive portal). With a network available the message is "Can't reach the server". The system network state never decides whether to make a request.
 - The end of the list is never inferred from a page missing in the cache: without a network that page ends in a retry at the bottom.
 - The animated model of the detail is never stored: without a network its download fails and the detail shows the official artwork, downloaded the first time the model was shown.
 
 **Limitations**
 
-- Write order between simultaneous requests for the same key is not guaranteed.
+- Cache mutation ordering is scoped to one repository instance; separate instances or browser tabs are not coordinated.
 - On mobile, images live in a cache directory the operating system may clear.
 - **Web:** opening the app without a network needs one earlier visit with a network, a secure context (HTTPS or `localhost`) and a browser with service workers. The browser may evict its storage, and persistent storage is not requested. The image target is not a strict cap.
 - The service worker does not touch `pokeapi.co`: data stays the repository's job, with its TTL and validation.
@@ -325,11 +325,11 @@ Also worth a look: dependencies created in one place and passed through construc
 
 > What did you test and why? If you did not get to everything, which tests would you add first, and what would they guarantee?
 
-`make check` runs formatting, static analysis and the 484 VM tests under `test/`. `make test-web` runs the IndexedDB suite in Chrome, and `make build-web` compiles the release app. CI runs all three on every pull request and on `main` ([`ci.yml`](.github/workflows/ci.yml)).
+`make check` runs formatting, static analysis and the 572 VM tests under `test/`. `make test-web` runs the IndexedDB suite in Chrome, and `make build-web` compiles the release app. CI runs all three on every pull request and on `main` ([`ci.yml`](.github/workflows/ci.yml)).
 
 | Priority | What | Why |
 |---|---|---|
-| 1 | **Repository** — fresh, stale and missing entries with and without network; an invalid response keeps the previous data; a write failure still returns the remote data; a 404 deletes the entry; streams with two results; late responses after the listener left | It holds the offline rules, the part of the brief with the most ways to be subtly wrong. Runs against `sembast`'s in-memory database, so the cache is real and only HTTP is mocked |
+| 1 | **Repository** — fresh, stale and missing entries with and without network; an invalid response keeps the previous data; a write failure still returns the remote data; a 404 deletes the entry; streams with two results; late responses after the listener left; out-of-order writes and 404 deletions; corrupt saved details | It holds the offline rules, the part of the brief with the most ways to be subtly wrong. Runs against `sembast`'s in-memory database, so the cache is real and only HTTP is mocked |
 | 2 | **List Cubit** — pagination, retry with the same offset, no duplicates, end of list, refresh invalidating loads in flight, stale pages updated in place | It holds the concurrency rules, which do not show up by using the app; every one is a `blocTest` |
 | 3 | **Detail Cubit** — success, error, not found, saved data, offline against "can't reach the server" | Each state the screen can show |
 | 4 | **Parsers** — fixtures taken from real responses: normal and last page, one and two types, missing artwork, invalid shape, ids above 10000 | The API is the least controlled input, and serialization is written by hand |
@@ -368,7 +368,6 @@ Conventions: a `group` per class and per method, mocks with `mocktail` private t
 | 2 | **Reduce-motion support.** It was removed because Flutter reads Android's "animation scale 0", a common developer setting, as reduce motion, and that left the detail without its artwork reveal | One policy in the design system that every animated component reads and that draws the final state directly (the artwork without the reveal, the bars at their value, no shimmer sweep), with a test per component |
 | 3 | **Refresh beyond the first page, and in the detail** | On a successful refresh, delete the saved pages after the first so they are requested again as the user scrolls; give `watchPokemon` the `forceRefresh` parameter `watchPage` already has, behind a refresh action in the detail |
 | 4 | **Service-worker tests, Web hardening and other browsers** | A Playwright suite against `build/web` (first visit, offline reload, a new worker version); `navigator.storage.persist()` on first visit; a "new version" notice driven by the worker's `updatefound`; the manual checklist on Safari, Firefox and Chrome on a phone |
-| 5 | **Ordered cache writes** | Write inside a `sembast` transaction that compares the fetch time and drops the older response |
 
 Next after those, each with how:
 

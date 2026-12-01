@@ -1,3 +1,5 @@
+import 'package:pokedex/data/api/models/pokemon_detail_response.dart'
+    show pokemonStatNames;
 import 'package:pokedex/data/cache/cache.dart';
 import 'package:pokedex/data/repository/models/pokemon_detail.dart';
 import 'package:pokedex/data/repository/models/pokemon_list_item.dart';
@@ -66,7 +68,9 @@ abstract final class CacheMapping {
   }
 
   /// The domain detail of a saved [detail], or null if its fields do not
-  /// have the expected shape.
+  /// satisfy the same required-data invariants as a network response.
+  /// A corrupt entry must never become either a fresh result or a stale
+  /// fallback: returning null makes the repository treat it as a cache miss.
   static PokemonDetail? fromCachedDetail(CachedDetail detail) {
     final fields = detail.fields;
     final name = fields['name'];
@@ -78,11 +82,18 @@ abstract final class CacheMapping {
     final artworkUrl = fields['artworkUrl'];
     // Optional: details saved before it existed do not have it.
     final animated = fields['animatedArtworkUrl'];
-    if (name is! String ||
+    if (detail.id <= 0 ||
+        name is! String ||
+        name.trim().isEmpty ||
         // Numbers are read as num: a whole double can come back as an int.
         height is! num ||
+        !height.isFinite ||
+        height < 0 ||
         weight is! num ||
+        !weight.isFinite ||
+        weight < 0 ||
         types is! List ||
+        types.isEmpty ||
         stats is! List ||
         abilities is! List ||
         (artworkUrl != null && artworkUrl is! String)) {
@@ -91,7 +102,7 @@ abstract final class CacheMapping {
 
     final typeNames = <String>[];
     for (final type in types) {
-      if (type is! String) return null;
+      if (type is! String || type.trim().isEmpty) return null;
       typeNames.add(type);
     }
     final statValues = <String, int>{};
@@ -99,15 +110,26 @@ abstract final class CacheMapping {
       if (stat is! Map) return null;
       final statName = stat['name'];
       final value = stat['value'];
-      if (statName is! String || value is! int) return null;
+      if (statName is! String ||
+          !pokemonStatNames.contains(statName) ||
+          statValues.containsKey(statName) ||
+          value is! int ||
+          value < 0) {
+        return null;
+      }
       statValues[statName] = value;
     }
+    if (statValues.length != pokemonStatNames.length) return null;
     final abilityList = <PokemonAbility>[];
     for (final ability in abilities) {
       if (ability is! Map) return null;
       final abilityName = ability['name'];
       final isHidden = ability['isHidden'];
-      if (abilityName is! String || isHidden is! bool) return null;
+      if (abilityName is! String ||
+          abilityName.trim().isEmpty ||
+          isHidden is! bool) {
+        return null;
+      }
       abilityList.add(PokemonAbility(name: abilityName, isHidden: isHidden));
     }
 
@@ -117,7 +139,7 @@ abstract final class CacheMapping {
       heightMetres: height.toDouble(),
       weightKilograms: weight.toDouble(),
       types: typeNames,
-      stats: statValues,
+      stats: {for (final name in pokemonStatNames) name: statValues[name]!},
       abilities: abilityList,
       artworkUrl: artworkUrl as String?,
       animatedArtworkUrl: animated is String ? animated : null,

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokedex/data/api/api.dart';
 import 'package:pokedex/data/cache/cache.dart';
+import 'package:pokedex/data/repository/cache_mapping.dart';
 import 'package:pokedex/data/repository/repository.dart';
 
 class _MockPokemonApiClient extends Mock implements PokemonApiClient;
@@ -586,17 +587,9 @@ void main() {
         await cache.writeDetail(
           CachedDetail(
             id: 25,
-            fields: const {
-              'name': 'pikachu',
-              'heightMetres': 0.4,
-              'weightKilograms': 6,
-              'types': ['electric'],
-              'stats': [
-                {'name': 'hp', 'value': 35},
-              ],
-              'abilities': <Object?>[],
-              'artworkUrl': null,
-            },
+            fields: Map.of(
+              CacheMapping.toCachedDetail(_detail(), fetchedAt: now).fields,
+            )..remove('animatedArtworkUrl'),
             fetchedAt: now,
           ),
         );
@@ -625,6 +618,119 @@ void main() {
         );
       });
 
+      group('corrupt saved details', () {
+        final validFields = CacheMapping.toCachedDetail(
+          _detail(),
+          fetchedAt: start,
+        ).fields;
+        final validStats = [
+          for (final name in pokemonStatNames) {'name': name, 'value': 35},
+        ];
+        final corruptFields = <String, Map<String, Object?>>{
+          'empty types': {'types': <String>[]},
+          'blank type': {
+            'types': ['  '],
+          },
+          'non-string type': {
+            'types': [25],
+          },
+          'empty stats': {'stats': <Object?>[]},
+          'incomplete stats': {'stats': validStats.take(5).toList()},
+          'unknown stat': {
+            'stats': [
+              ...validStats.take(5),
+              {'name': 'unknown', 'value': 35},
+            ],
+          },
+          'duplicate stat': {
+            'stats': [
+              ...validStats,
+              {'name': 'hp', 'value': 90},
+            ],
+          },
+          'duplicate replacing a required stat': {
+            'stats': [...validStats.take(5), validStats.first],
+          },
+          'negative stat': {
+            'stats': [
+              ...validStats.skip(1),
+              {'name': 'hp', 'value': -1},
+            ],
+          },
+          'fractional stat': {
+            'stats': [
+              ...validStats.skip(1),
+              {'name': 'hp', 'value': 35.5},
+            ],
+          },
+          'non-map stat': {
+            'stats': [35, ...validStats.skip(1)],
+          },
+          'blank name': {'name': '  '},
+          'negative height': {'heightMetres': -0.1},
+          'negative weight': {'weightKilograms': -1},
+          'non-numeric height': {'heightMetres': '0.4'},
+          'blank ability name': {
+            'abilities': [
+              {'name': ' ', 'isHidden': false},
+            ],
+          },
+          'invalid hidden flag': {
+            'abilities': [
+              {'name': 'static', 'isHidden': 'false'},
+            ],
+          },
+          'invalid artwork': {'artworkUrl': 25},
+        };
+
+        for (final MapEntry(key: name, value: overrides)
+            in corruptFields.entries) {
+          for (final age in [Duration.zero, expired]) {
+            Future<void> saveCorruptDetail() => cache.writeDetail(
+              CachedDetail(
+                id: 25,
+                fields: {...validFields, ...overrides},
+                fetchedAt: now.subtract(age),
+              ),
+            );
+
+            test('$name (age: $age) fetches and saves a valid replacement '
+                'without emitting corrupt data', () async {
+              await saveCorruptDetail();
+              answerDetail(() async => _detailResponse());
+
+              expect(await detail(), [Fetched(_detail())]);
+              expect(
+                CacheMapping.fromCachedDetail((await cache.readDetail(25))!),
+                _detail(),
+              );
+              verify(() => apiClient.getPokemon(25)).called(1);
+            });
+
+            test('$name (age: $age) fails offline without a stale fallback '
+                'and can be retried', () async {
+              await saveCorruptDetail();
+              answerDetail(
+                () => Future.error(
+                  const PokemonApiConnectionException('offline'),
+                ),
+              );
+
+              await expectLater(
+                repository.watchPokemon(25),
+                emitsInOrder(<Object>[
+                  emitsError(isA<PokemonNoResponseException>()),
+                  emitsDone,
+                ]),
+              );
+
+              answerDetail(() async => _detailResponse());
+              expect(await detail(), [Fetched(_detail())]);
+            });
+          }
+        }
+      });
+
       test('delivers the remote detail when saving it fails', () async {
         final failing = _MockPokemonCache();
         when(() => failing.readDetail(25)).thenAnswer((_) async => null);
@@ -637,6 +743,180 @@ void main() {
             .toList();
 
         expect(results, [Fetched(_detail())]);
+      });
+    });
+
+    group('requests in flight for the same entry', () {
+      /// Makes the client answer each list request, in the order they
+      /// start, with the completer at the same position.
+      List<Completer<PokemonListResponse>> pendingLists() {
+        final responses = [
+          Completer<PokemonListResponse>(),
+          Completer<PokemonListResponse>(),
+        ];
+        var started = 0;
+        answerList(() => responses[started++].future);
+        return responses;
+      }
+
+      List<Completer<PokemonDetailResponse>> pendingDetails() {
+        final responses = [
+          Completer<PokemonDetailResponse>(),
+          Completer<PokemonDetailResponse>(),
+        ];
+        var started = 0;
+        answerDetail(() => responses[started++].future);
+        return responses;
+      }
+
+      test('a page from an older request is delivered but does not replace '
+          'the one a later request saved', () async {
+        final older = Completer<PokemonListResponse>();
+        final later = Completer<PokemonListResponse>();
+        final olderStarted = Completer<void>();
+        final laterStarted = Completer<void>();
+        var requests = 0;
+        answerList(() {
+          if (requests++ == 0) {
+            olderStarted.complete();
+            return older.future;
+          }
+          laterStarted.complete();
+          return later.future;
+        });
+        final olderResults = page();
+        await olderStarted.future;
+        final laterResults = page(forceRefresh: true);
+        await laterStarted.future;
+
+        later.complete(_newResponse);
+        expect(await laterResults, const [Fetched(_newPage)]);
+        final refreshedAt = now;
+        now = now.add(const Duration(hours: 1));
+        older.complete(_oldResponse);
+
+        expect(await olderResults, const [Fetched(_oldPage)]);
+        final saved = (await cache.readPage(0))!;
+        expect(saved.items.single.name, 'ivysaur');
+        expect(saved.hasMore, isFalse);
+        expect(saved.fetchedAt, refreshedAt);
+
+        // A new repository must also see the refreshed page offline.
+        answerList(
+          () => Future.error(const PokemonApiConnectionException('offline')),
+        );
+        expect(await build().watchPage(offset: 0).toList(), const [
+          Fetched(_newPage, isFromCache: true),
+        ]);
+        verify(() => apiClient.getPokemonList(limit: 40, offset: 0)).called(2);
+      });
+
+      test('the page of the later request is the one saved when the '
+          'responses arrive in order', () async {
+        final [older, later] = pendingLists();
+        final olderResults = page();
+        await settle();
+        final laterResults = page(forceRefresh: true);
+        await settle();
+
+        older.complete(_oldResponse);
+        await olderResults;
+        later.complete(_newResponse);
+        await laterResults;
+
+        expect((await cache.readPage(0))!.items.single.name, 'ivysaur');
+      });
+
+      test('a page from an older request is saved when the later request '
+          'fails', () async {
+        final [older, later] = pendingLists();
+        final olderResults = page();
+        await settle();
+        final laterResults = page(forceRefresh: true);
+        await settle();
+
+        later.completeError(const PokemonApiConnectionException('offline'));
+        await expectLater(
+          laterResults,
+          throwsA(isA<PokemonNoResponseException>()),
+        );
+        older.complete(_oldResponse);
+        await olderResults;
+
+        expect((await cache.readPage(0))!.items.single.name, 'bulbasaur');
+      });
+
+      test('a later request for another page does not stop an older page '
+          'from being saved', () async {
+        final [older, later] = pendingLists();
+        final olderResults = page();
+        await settle();
+        final laterResults = page(offset: 40);
+        await settle();
+
+        later.complete(_newResponse);
+        await laterResults;
+        older.complete(_oldResponse);
+        await olderResults;
+
+        expect((await cache.readPage(0))!.items.single.name, 'bulbasaur');
+        expect((await cache.readPage(40))!.items.single.name, 'ivysaur');
+      });
+
+      test('a detail from an older request does not replace the one a '
+          'later request saved', () async {
+        final [older, later] = pendingDetails();
+        final olderResults = detail();
+        await settle();
+        final laterResults = detail();
+        await settle();
+
+        later.complete(_detailResponse(name: 'new-pikachu'));
+        await laterResults;
+        older.complete(_detailResponse(name: 'old-pikachu'));
+
+        expect(await olderResults, [Fetched(_detail(name: 'old-pikachu'))]);
+        await settle();
+        expect((await cache.readDetail(25))!.fields['name'], 'new-pikachu');
+      });
+
+      test('a 404 from an older request does not delete the detail a '
+          'later request saved', () async {
+        final [older, later] = pendingDetails();
+        final olderResults = detail();
+        await settle();
+        final laterResults = detail();
+        await settle();
+
+        later.complete(_detailResponse());
+        await laterResults;
+        older.completeError(PokemonApiHttpException(404));
+
+        await expectLater(
+          olderResults,
+          throwsA(isA<PokemonNotFoundException>()),
+        );
+        expect(await cache.readDetail(25), isNotNull);
+      });
+
+      test('a detail from an older request does not restore the one a '
+          'later 404 deleted', () async {
+        await saveOldDetail(expired);
+        final [older, later] = pendingDetails();
+        final olderResults = detail();
+        await settle();
+        final laterResults = detail();
+        await settle();
+
+        later.completeError(PokemonApiHttpException(404));
+        await expectLater(
+          laterResults,
+          throwsA(isA<PokemonNotFoundException>()),
+        );
+        older.complete(_detailResponse());
+        await olderResults;
+
+        expect(await cache.readDetail(25), isNull);
       });
     });
   });
