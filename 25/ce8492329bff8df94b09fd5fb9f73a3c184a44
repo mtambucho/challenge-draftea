@@ -1,0 +1,23 @@
+docs/features/05a-motion.md
+  1a079e65fe454397 1-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "25ce8492329bff8df94b09fd5fb9f73a3c184a44",
+  "prompts": {
+    "1a079e65fe454397": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1ec71556-d925-4ecb-880e-f0f29651723a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 70,
+      "total_deletions": 0,
+      "accepted_lines": 70,
+      "overriden_lines": 0
+    }
+  }
+}
