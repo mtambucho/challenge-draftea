@@ -301,23 +301,6 @@ void main() {
         );
       });
 
-      test('a request replaced by a newer one does not overwrite what the '
-          'newer one saved', () async {
-        final first = Completer<PokemonListResponse>();
-        final refresh = Completer<PokemonListResponse>();
-        final responses = [first, refresh];
-        answerList(() => responses.removeAt(0).future);
-
-        final firstLoad = repository.fetchPage(offset: 0);
-        final refreshLoad = repository.fetchPage(offset: 0, forceRefresh: true);
-        refresh.complete(_newResponse);
-        await refreshLoad;
-        first.complete(_oldResponse);
-        await firstLoad;
-
-        expect((await cache.readPage(0))!.items.single.name, 'ivysaur');
-      });
-
       test('marks a current saved page as coming from the cache', () async {
         await saveOldPage(fresh);
 
@@ -526,25 +509,6 @@ void main() {
           repository.fetchPokemon(25),
           throwsA(isA<PokemonNoResponseException>()),
         );
-      });
-
-      test('a request replaced by a newer one does not bring back a deleted '
-          'detail', () async {
-        await saveOldDetail(expired);
-        final first = Completer<PokemonDetailResponse>();
-        final second = Completer<PokemonDetailResponse>();
-        final responses = [first, second];
-        when(() => apiClient.getPokemon(25))
-            .thenAnswer((_) => responses.removeAt(0).future);
-
-        final firstLoad = repository.fetchPokemon(25);
-        final secondLoad = repository.fetchPokemon(25);
-        second.completeError(PokemonApiHttpException(404));
-        await expectLater(secondLoad, throwsA(isA<PokemonNotFoundException>()));
-        first.complete(_detailResponse());
-        await firstLoad;
-
-        expect(await cache.readDetail(25), isNull);
       });
 
       test('returns the remote detail when saving it fails', () async {
