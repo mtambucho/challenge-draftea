@@ -1,0 +1,27 @@
+docs/decisions.md
+  47c1a71606af840c 76
+docs/features/11-pokeball-min-wait.md
+  47c1a71606af840c 1-29
+docs/spec.md
+  47c1a71606af840c 248
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "84f52a29d821c4e76caafbda969b4fd93afcb0ea",
+  "prompts": {
+    "47c1a71606af840c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "df50b682-6998-4a37-801b-edce9e4a16cd",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 31,
+      "total_deletions": 2,
+      "accepted_lines": 31,
+      "overriden_lines": 0
+    }
+  }
+}
