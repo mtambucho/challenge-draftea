@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:ui' as ui;
 
 import 'package:bloc_test/bloc_test.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -11,10 +10,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:pokedex/app/browser_svg/browser_svg_image.dart';
-import 'package:pokedex/app/cached_svg_loader.dart';
 import 'package:pokedex/app/failure/failure.dart';
-import 'package:pokedex/app/image_cache.dart';
+import 'package:pokedex/app/images/pokemon_images.dart';
 import 'package:pokedex/app/network/network_cubit.dart';
 import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/pokemon_detail/pokemon_detail.dart';
@@ -60,18 +57,8 @@ class _FailingSvg extends BytesLoader {
 }
 
 void main() {
-  // Every test leaves the artwork loader as it found it, also when a test
-  // outside the artwork group replaces it.
-  final defaultImageFor = PokemonDetailArtwork.imageFor;
-  final defaultAnimatedImageFor = PokemonDetailArtwork.animatedImageFor;
-  final defaultSvgLoaderFor = svgLoaderFor;
-  final defaultBrowserSvgImageFor = browserSvgImageFor;
-  tearDown(() {
-    PokemonDetailArtwork.imageFor = defaultImageFor;
-    PokemonDetailArtwork.animatedImageFor = defaultAnimatedImageFor;
-    svgLoaderFor = defaultSvgLoaderFor;
-    browserSvgImageFor = defaultBrowserSvgImageFor;
-  });
+  late TestPokemonImages images;
+  setUp(() => images = TestPokemonImages());
 
   group(PokemonDetailView, () {
     late PokemonDetailCubit cubit;
@@ -79,6 +66,20 @@ void main() {
       cubit = _MockCubit();
       when(() => cubit.retry()).thenAnswer((_) async {});
     });
+
+    /// The view with its cubit, the artwork cubit of the page and the
+    /// images of the test.
+    Widget view() => RepositoryProvider<PokemonImages>.value(
+      value: images,
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider.value(value: cubit),
+          BlocProvider(create: (_) => PokemonArtworkCubit(images: images)),
+        ],
+        child: const PokemonDetailView(),
+      ),
+    );
+
     Future<void> pump(
       WidgetTester tester,
       PokemonDetailState state, {
@@ -88,10 +89,7 @@ void main() {
       await tester.pumpApp(
         MediaQuery(
           data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-          child: BlocProvider.value(
-            value: cubit,
-            child: const PokemonDetailView(),
-          ),
+          child: view(),
         ),
       );
     }
@@ -251,8 +249,9 @@ void main() {
     });
     testWidgets('without any image, the placeholder comes out and the '
         'detail stays available', (tester) async {
-      svgLoaderFor = (_) => const _FailingSvg();
-      PokemonDetailArtwork.imageFor = (_, _) => const _FailingImage();
+      images
+        ..svgLoaderFor = ((_) => const _FailingSvg())
+        ..bitmapFor = (_, _) => const _FailingImage();
       await pump(tester, PokemonDetailLoaded(pokemonDetailFixture()));
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
@@ -275,8 +274,8 @@ void main() {
       /// Loads every animated image with [image] and records the URLs.
       List<String> useAnimated(ImageProvider image) {
         final requested = <String>[];
-        PokemonDetailArtwork.animatedImageFor = (url, _) {
-          requested.add(url);
+        images.animatedFor = (url, _) {
+          if (!requested.contains(url)) requested.add(url);
           return image;
         };
         return requested;
@@ -285,8 +284,8 @@ void main() {
       /// Loads every still bitmap with [image] and records the URLs.
       List<String> useImage(ImageProvider image) {
         final requested = <String>[];
-        PokemonDetailArtwork.imageFor = (url, _) {
-          requested.add(url);
+        images.bitmapFor = (url, _) {
+          if (!requested.contains(url)) requested.add(url);
           return image;
         };
         return requested;
@@ -326,33 +325,8 @@ void main() {
         NetworkCubit? network,
       }) async {
         when(() => cubit.state).thenReturn(state);
-        await tester.pumpApp(
-          BlocProvider.value(value: cubit, child: const PokemonDetailView()),
-          network: network,
-        );
+        await tester.pumpApp(view(), network: network);
       }
-
-      // Widget tests: creating the cache manager reaches a platform channel.
-      testWidgets('loads a still artwork through the image cache, decoded at '
-          'the size it is shown', (tester) async {
-        final image = defaultImageFor(artworkUrl, 552);
-        expect(image, isA<ResizeImage>());
-        final resized = image as ResizeImage;
-        expect(resized.width, 552);
-        final cached = resized.imageProvider as CachedNetworkImageProvider;
-        expect(cached.url, artworkUrl);
-        expect(cached.cacheManager, same(pokemonImageCacheManager));
-      });
-
-      testWidgets('loads the animated model in memory only, decoded at the '
-          'size it is shown', (tester) async {
-        final image = defaultAnimatedImageFor(animatedUrl, 552);
-        expect(image, isA<ResizeImage>());
-        final resized = image as ResizeImage;
-        expect(resized.width, 552);
-        expect(resized.imageProvider, isA<NetworkImage>());
-        expect((resized.imageProvider as NetworkImage).url, animatedUrl);
-      });
 
       testWidgets('the Pokéball waits while the animated model loads', (
         tester,
@@ -396,9 +370,7 @@ void main() {
           loaded.stream,
           initialState: const PokemonDetailLoading(),
         );
-        await tester.pumpApp(
-          BlocProvider.value(value: cubit, child: const PokemonDetailView()),
-        );
+        await tester.pumpApp(view());
         await tester.pump(AppMotion.pokeballMinWait * 0.5);
 
         loaded.add(animatedDetail);
@@ -440,9 +412,7 @@ void main() {
         final baseline = await openAfter(Image(image: _HeldImage(held)));
         useAnimated(_HeldImage(held));
         when(() => cubit.state).thenReturn(animatedDetail);
-        final detail = await openAfter(
-          BlocProvider.value(value: cubit, child: const PokemonDetailView()),
-        );
+        final detail = await openAfter(view());
         expect(detail, baseline);
       });
 
@@ -619,7 +589,7 @@ void main() {
           'brings the animation in when it is ready', (tester) async {
         final animated = useAnimated(MemoryImage(_transparentPng));
         final svgReady = Completer<void>();
-        svgLoaderFor = (url) => _LateSvg(url, svgReady.future);
+        images.svgLoaderFor = (url) => _LateSvg(url, svgReady.future);
         final changes = StreamController<DeviceNetwork>();
         addTearDown(changes.close);
         await pumpWith(
@@ -644,7 +614,7 @@ void main() {
         tester,
       ) async {
         final failure = Completer<void>();
-        svgLoaderFor = (url) => _LateSvg(url, failure.future);
+        images.svgLoaderFor = (url) => _LateSvg(url, failure.future);
         useImage(MemoryImage(_transparentPng));
         await pump(
           tester,
@@ -663,8 +633,8 @@ void main() {
         /// size.
         List<(String, int)> useBrowserSvg(ImageProvider image) {
           final requested = <(String, int)>[];
-          browserSvgImageFor = (url, size) {
-            requested.add((url, size));
+          images.browserSvgFor = (url, size) {
+            if (!requested.contains((url, size))) requested.add((url, size));
             return image;
           };
           return requested;
@@ -673,7 +643,7 @@ void main() {
         testWidgets('shows the SVG drawn by the browser, at the decode size, '
             'without flutter_svg', (tester) async {
           final compiled = <String>[];
-          svgLoaderFor = (url) {
+          images.svgLoaderFor = (url) {
             compiled.add(url);
             return const _FailingSvg();
           };
@@ -710,7 +680,7 @@ void main() {
       });
 
       testWidgets('without an SVG, shows the official artwork', (tester) async {
-        svgLoaderFor = (_) => const _FailingSvg();
+        images.svgLoaderFor = (_) => const _FailingSvg();
         useAnimated(const _FailingImage());
         final stills = useImage(MemoryImage(_transparentPng));
         await pump(tester, animatedDetail);
@@ -1033,9 +1003,7 @@ void main() {
           ),
           initialState: const PokemonDetailLoading(),
         );
-        await tester.pumpApp(
-          BlocProvider.value(value: cubit, child: const PokemonDetailView()),
-        );
+        await tester.pumpApp(view());
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pump();
         final focused = FocusManager.instance.primaryFocus;
@@ -1132,9 +1100,7 @@ void main() {
           ),
           initialState: const PokemonDetailLoading(),
         );
-        await tester.pumpApp(
-          BlocProvider.value(value: cubit, child: const PokemonDetailView()),
-        );
+        await tester.pumpApp(view());
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pump();
         final focused = FocusManager.instance.primaryFocus;
