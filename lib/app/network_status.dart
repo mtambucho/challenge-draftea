@@ -1,38 +1,34 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
 
-/// Asks the system whether the device has any network interface (spec, F3;
-/// decision D19).
+/// Whether the system reports that the device has no network at all (spec,
+/// F3; decision D19).
 ///
-/// It wraps `connectivity_plus`, a Flutter plugin, so it lives in `lib/app/`
-/// and not in the packages. On Web the plugin reads `navigator.onLine`.
-///
-/// It is only consulted after a request failed without a response, to tell
-/// "offline" from "can't reach the server". It never decides whether a
-/// request is attempted.
+/// It is asked only after a request failed with no response, to choose the
+/// message. It never decides whether to try a request. "Has a network" does
+/// not mean "reaches the Internet", so only its absence is reported.
 class NetworkStatus {
+  /// Creates the service. A [connectivity] can be passed in tests.
   new({Connectivity? connectivity})
     : _connectivity = connectivity ?? Connectivity();
 
   final Connectivity _connectivity;
 
-  /// Whether the system reports at least one network interface.
-  ///
-  /// A network does not guarantee Internet access, so `true` never means the
-  /// server is reachable. Only an explicit "none" from the system gives
-  /// `false`: if the system fails, takes longer than [_timeout] or reports
-  /// nothing, it returns `true`, because the app must not claim to be offline
-  /// without the system saying so.
-  Future<bool> hasNetworkInterface() async {
+  /// True only when the system reports no network of any kind (airplane
+  /// mode, Wi-Fi and mobile data off). On Web it reflects
+  /// `navigator.onLine`. If the system cannot be asked, or takes longer than
+  /// [_timeout], it is false: the app never claims to be offline without the
+  /// system saying so.
+  Future<bool> isOffline() async {
     try {
       final results = await _connectivity.checkConnectivity().timeout(_timeout);
-      if (results.isEmpty) return true;
-      return results.any((result) => result != ConnectivityResult.none);
+      return results.isNotEmpty &&
+          results.every((result) => result == ConnectivityResult.none);
     } on Object {
-      return true;
+      return false;
     }
   }
 
   /// The check runs after a failed request, before the user sees the error,
-  /// so it must not hang the screen on its loading state.
+  /// so it must not keep the screen on its loading state.
   static const _timeout = Duration(seconds: 2);
 }

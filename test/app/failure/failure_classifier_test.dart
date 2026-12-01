@@ -18,7 +18,7 @@ void main() {
     });
 
     void hasNetwork(bool value) {
-      when(networkStatus.hasNetworkInterface).thenAnswer((_) async => value);
+      when(() => networkStatus.isOffline()).thenAnswer((_) async => !value);
     }
 
     group('classify', () {
@@ -55,7 +55,7 @@ void main() {
           ),
           const ServerFailure(),
         );
-        verifyNever(networkStatus.hasNetworkInterface);
+        verifyNever(() => networkStatus.isOffline());
       });
 
       test('returns server for a 404, which screens without a not found '
@@ -73,7 +73,7 @@ void main() {
           await classifier.classify(const PokemonBadResponseException()),
           const ServerFailure(),
         );
-        verifyNever(networkStatus.hasNetworkInterface);
+        verifyNever(() => networkStatus.isOffline());
       });
 
       const timeout = PokemonNoResponseException(
@@ -103,7 +103,39 @@ void main() {
           ),
           const NoResponseFailure(),
         );
-        verify(networkStatus.hasNetworkInterface).called(1);
+        verify(() => networkStatus.isOffline()).called(1);
+      });
+    });
+
+    group('savedDataNotice', () {
+      test(
+        'is offline for no response when the system has no network',
+        () async {
+          hasNetwork(false);
+          expect(
+            await classifier.savedDataNotice(
+              const PokemonNoResponseException(),
+            ),
+            SavedDataNotice.offline,
+          );
+        },
+      );
+
+      test('is could not update for no response with a network', () async {
+        hasNetwork(true);
+        expect(
+          await classifier.savedDataNotice(const PokemonNoResponseException()),
+          SavedDataNotice.couldNotUpdate,
+        );
+      });
+
+      test('is could not update for a server error, without asking for the '
+          'network', () async {
+        expect(
+          await classifier.savedDataNotice(const PokemonBadResponseException()),
+          SavedDataNotice.couldNotUpdate,
+        );
+        verifyNever(() => networkStatus.isOffline());
       });
     });
   });

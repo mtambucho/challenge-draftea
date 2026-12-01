@@ -28,14 +28,6 @@
   "@errorNoResponseMessage": {
     "description": "Copy under errorNoResponseTitle."
   },
-  "pokedexOfflineTitle": "No signal in the tall grass",
-  "@pokedexOfflineTitle": {
-    "description": "Title of the list error when no response arrived and the system reports no network, with nothing saved to show."
-  },
-  "pokedexOfflineMessage": "You're offline and nothing is saved yet. Connect and we'll fetch your Pokédex.",
-  "@pokedexOfflineMessage": {
-    "description": "Copy under pokedexOfflineTitle."
-  },
   "pokedexErrorTitle": "Our Pokédex took a tumble",
   "@pokedexErrorTitle": {
     "description": "Title of the list error when the server answered with an error or invalid data."
@@ -43,6 +35,22 @@
   "pokedexErrorMessage": "Something broke on our side. Give it another go.",
   "@pokedexErrorMessage": {
     "description": "Copy under pokedexErrorTitle."
+  },
+  "pokedexOfflineTitle": "No signal in the tall grass",
+  "@pokedexOfflineTitle": {
+    "description": "Title of the list error when no response arrived and the system reports no network. Nothing saved to show."
+  },
+  "pokedexOfflineMessage": "You're offline and nothing is saved yet. Connect and we'll fetch your Pokédex.",
+  "@pokedexOfflineMessage": {
+    "description": "Copy under pokedexOfflineTitle, as in design/source/V2_List.dc.html."
+  },
+  "savedDataOffline": "Offline — showing saved data",
+  "@savedDataOffline": {
+    "description": "Banner when saved data is shown because the update got no response and the system reports no network."
+  },
+  "savedDataCouldNotUpdate": "Showing saved data — couldn't update",
+  "@savedDataCouldNotUpdate": {
+    "description": "Banner when saved data is shown because the update failed for any other reason."
   },
   "pokedexEmptyTitle": "No Pokémon found",
   "@pokedexEmptyTitle": {
@@ -64,10 +72,6 @@
   "@pokedexLoadMoreErrorTitle": {
     "description": "Title of the notice at the bottom of the list when the next page failed."
   },
-  "pokedexLoadMoreOfflineMessage": "You're offline.",
-  "@pokedexLoadMoreOfflineMessage": {
-    "description": "Copy of the load-more notice when no response arrived and the system reports no network."
-  },
   "pokedexLoadMoreNoResponseMessage": "Can't reach the server.",
   "@pokedexLoadMoreNoResponseMessage": {
     "description": "Copy of the load-more notice when no response arrived."
@@ -76,9 +80,9 @@
   "@pokedexLoadMoreErrorMessage": {
     "description": "Copy of the load-more notice when the server answered with an error or invalid data."
   },
-  "pokedexRefreshOffline": "Couldn't refresh: you're offline.",
-  "@pokedexRefreshOffline": {
-    "description": "Non-blocking notice when a refresh got no response and the system reports no network. The list stays."
+  "pokedexLoadMoreOfflineMessage": "You're offline.",
+  "@pokedexLoadMoreOfflineMessage": {
+    "description": "Copy of the load-more notice when no response arrived and the system reports no network."
   },
   "pokedexRefreshNoResponse": "Couldn't refresh: can't reach the server.",
   "@pokedexRefreshNoResponse": {
@@ -88,13 +92,9 @@
   "@pokedexRefreshError": {
     "description": "Non-blocking notice when a refresh got an error or invalid data. The list stays."
   },
-  "savedDataOffline": "Offline — showing saved data",
-  "@savedDataOffline": {
-    "description": "Banner over saved data when updating it failed and the system reports no network."
-  },
-  "savedDataStale": "Showing saved data — couldn't update",
-  "@savedDataStale": {
-    "description": "Banner over saved data when updating it failed for any other reason."
+  "pokedexRefreshOffline": "Couldn't refresh: you're offline.",
+  "@pokedexRefreshOffline": {
+    "description": "Non-blocking notice when a refresh got no response and the system reports no network. The list stays."
   },
   "pokemonCardLabel": "{name}, number {number}",
   "@pokemonCardLabel": {
@@ -124,7 +124,7 @@
   },
   "detailOfflineMessage": "You're offline and this Pokémon isn't saved on this device. Connect to see it.",
   "@detailOfflineMessage": {
-    "description": "Copy under detailOfflineTitle."
+    "description": "Copy under detailOfflineTitle, as in design/source/V2_Detail.dc.html."
   },
   "notFoundTitle": "Pokémon not found",
   "@notFoundTitle": {

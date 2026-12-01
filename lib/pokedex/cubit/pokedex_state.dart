@@ -33,7 +33,7 @@ final class PokedexState extends Equatable {
     this.nextPageFailure,
     this.isRefreshing = false,
     this.refreshFailure,
-    this.savedDataFailure,
+    this.savedData,
   });
 
   final PokedexStatus status;
@@ -64,11 +64,10 @@ final class PokedexState extends Equatable {
   /// cleared when the next one starts; the view shows it as a notice.
   final LoadFailure? refreshFailure;
 
-  /// Set when the items on screen are saved data shown because updating
-  /// them failed; the view shows the saved-data banner for it. Only the
-  /// repository with the cache (delivery 3, stage 2) reports saved data, so
-  /// for now nothing sets it.
-  final LoadFailure? savedDataFailure;
+  /// Set when some loaded page is saved data that could not be updated; the
+  /// view shows a banner. Cleared by a successful refresh. "Offline" turns
+  /// into "couldn't update" once a page arrives from the network.
+  final SavedDataNotice? savedData;
 
   bool get isEmpty => status == PokedexStatus.success && items.isEmpty;
 
@@ -82,7 +81,7 @@ final class PokedexState extends Equatable {
     LoadFailure? Function()? nextPageFailure,
     bool? isRefreshing,
     LoadFailure? Function()? refreshFailure,
-    LoadFailure? Function()? savedDataFailure,
+    SavedDataNotice? Function()? savedData,
   }) {
     return PokedexState(
       status: status ?? this.status,
@@ -98,9 +97,7 @@ final class PokedexState extends Equatable {
       refreshFailure: refreshFailure != null
           ? refreshFailure()
           : this.refreshFailure,
-      savedDataFailure: savedDataFailure != null
-          ? savedDataFailure()
-          : this.savedDataFailure,
+      savedData: savedData != null ? savedData() : this.savedData,
     );
   }
 
@@ -115,6 +112,6 @@ final class PokedexState extends Equatable {
     nextPageFailure,
     isRefreshing,
     refreshFailure,
-    savedDataFailure,
+    savedData,
   ];
 }

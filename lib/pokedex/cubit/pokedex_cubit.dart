@@ -13,6 +13,9 @@ part 'pokedex_state.dart';
 ///   dropped. Each request remembers the [_generation] it started in and only
 ///   applies its result if no refresh happened since;
 /// - "load more" while refreshing is ignored, not queued.
+///
+/// Every failure goes through [FailureClassifier], which tells "offline"
+/// from "can't reach the server" (spec, F3).
 class PokedexCubit extends Cubit<PokedexState> {
   new({required this._repository, required this._classifier})
     : super(const PokedexState());
@@ -89,18 +92,27 @@ class PokedexCubit extends Cubit<PokedexState> {
       ),
     );
     try {
-      final page = await _repository.fetchPage(offset: 0, forceRefresh: true);
+      final result = await _repository.fetchPage(offset: 0, forceRefresh: true);
+      if (result.staleBecause case final error?) {
+        // The saved first page is not newer than the list on screen: the
+        // refresh failed and the list stays.
+        final failure = await _classifier.classify(error);
+        if (generation != _generation) return;
+        emit(
+          state.copyWith(isRefreshing: false, refreshFailure: () => failure),
+        );
+        return;
+      }
       if (generation != _generation) return;
       emit(
         PokedexState(
           status: PokedexStatus.success,
-          items: _withoutRepeatedIds(const [], page.items),
-          hasMore: page.hasMore,
+          items: _withoutRepeatedIds(const [], result.value.items),
+          hasMore: result.value.hasMore,
           nextOffset: PokemonRepository.pageSize,
         ),
       );
     } on PokemonRepositoryException catch (error) {
-      if (generation != _generation) return;
       final failure = await _classifier.classify(error);
       if (generation != _generation) return;
       emit(state.copyWith(isRefreshing: false, refreshFailure: () => failure));
@@ -116,21 +128,22 @@ class PokedexCubit extends Cubit<PokedexState> {
       PokedexState(status: PokedexStatus.loading, isRefreshing: isRefreshing),
     );
     try {
-      final page = await _repository.fetchPage(
+      final result = await _repository.fetchPage(
         offset: 0,
         forceRefresh: forceRefresh,
       );
+      final savedData = await _savedDataOf(result);
       if (generation != _generation) return;
       emit(
         PokedexState(
           status: PokedexStatus.success,
-          items: _withoutRepeatedIds(const [], page.items),
-          hasMore: page.hasMore,
+          items: _withoutRepeatedIds(const [], result.value.items),
+          hasMore: result.value.hasMore,
           nextOffset: PokemonRepository.pageSize,
+          savedData: savedData,
         ),
       );
     } on PokemonRepositoryException catch (error) {
-      if (generation != _generation) return;
       final failure = await _classifier.classify(error);
       if (generation != _generation) return;
       emit(PokedexState(status: PokedexStatus.failure, failure: failure));
@@ -147,18 +160,19 @@ class PokedexCubit extends Cubit<PokedexState> {
       ),
     );
     try {
-      final page = await _repository.fetchPage(offset: offset);
+      final result = await _repository.fetchPage(offset: offset);
+      final savedData = await _savedDataOf(result);
       if (generation != _generation) return;
       emit(
         state.copyWith(
-          items: _withoutRepeatedIds(state.items, page.items),
-          hasMore: page.hasMore,
+          items: _withoutRepeatedIds(state.items, result.value.items),
+          hasMore: result.value.hasMore,
           nextOffset: offset + PokemonRepository.pageSize,
           nextPageStatus: PokedexNextPageStatus.idle,
+          savedData: () => _noticeAfterNextPage(result, savedData),
         ),
       );
     } on PokemonRepositoryException catch (error) {
-      if (generation != _generation) return;
       final failure = await _classifier.classify(error);
       if (generation != _generation) return;
       emit(
@@ -181,5 +195,27 @@ class PokedexCubit extends Cubit<PokedexState> {
       for (final item in page)
         if (seen.add(item.id)) item,
     ];
+  }
+
+  /// The notice after a next page [result] whose own notice is
+  /// [pageNotice]. The pages already on screen keep theirs, but a page that
+  /// came from the network shows the device is no longer offline. A current
+  /// page from the cache says nothing about the network.
+  SavedDataNotice? _noticeAfterNextPage(
+    Fetched<PokemonPage> result,
+    SavedDataNotice? pageNotice,
+  ) {
+    if (pageNotice != null) return pageNotice;
+    if (result.isFromCache) return state.savedData;
+    return switch (state.savedData) {
+      SavedDataNotice.offline => SavedDataNotice.couldNotUpdate,
+      final current => current,
+    };
+  }
+
+  /// The notice for [result], or null if its data is current.
+  Future<SavedDataNotice?> _savedDataOf(Fetched<PokemonPage> result) async {
+    final error = result.staleBecause;
+    return error == null ? null : await _classifier.savedDataNotice(error);
   }
 }

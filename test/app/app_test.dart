@@ -25,9 +25,11 @@ void main() {
           forceRefresh: any(named: 'forceRefresh'),
         ),
       ).thenAnswer(
-        (_) async => const PokemonPage(
-          items: [PokemonListItem(id: 25, name: 'pikachu')],
-          hasMore: false,
+        (_) async => const Fetched(
+          PokemonPage(
+            items: [PokemonListItem(id: 25, name: 'pikachu')],
+            hasMore: false,
+          ),
         ),
       );
     });

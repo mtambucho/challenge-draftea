@@ -47,9 +47,9 @@ Cuatro capas. Cada una depende solo de la que tiene debajo.
 
 - No hay capas que solo deleguen: no hay casos de uso ni interfaces con una única implementación.
 - **Estado (R7):** el estado de las features (datos, carga, errores, paginación) se maneja con Cubit. El estado efímero de la interfaz (posición de scroll, foco, hover, animaciones) queda local en los widgets.
-- **Inyección:** `main` abre la base local, crea los dos clientes y el repositorio, y lo expone con `RepositoryProvider`. Los Cubits reciben el repositorio por constructor.
+- **Inyección:** `main` abre la caché local (`PokemonCache.open`), crea el cliente HTTP y el repositorio, y lo expone con `RepositoryProvider`. Los Cubits reciben el repositorio por constructor.
 - **Estado de la red:** saber si el dispositivo tiene alguna red usa un plugin de Flutter (`connectivity_plus`), así que no vive en los paquetes. Un servicio chico de `lib/app/` lo envuelve; `main` lo crea y los Cubits lo reciben por constructor. Solo se consulta después de una falla sin respuesta, para elegir el mensaje (F3).
-- **Persistencia por plataforma:** abrir la base es lo único que cambia entre plataformas (archivo en mobile, IndexedDB en Web) y se hace en `main`. Los paquetes reciben la base ya abierta.
+- **Persistencia por plataforma:** lo único que cambia entre plataformas es dónde se guarda la base: un archivo en mobile e IndexedDB en Web. `main` pasa cómo obtener el directorio (`path_provider`), sin distinguir plataformas; `pokemon_cache` elige el almacenamiento de cada plataforma, abre la base y aplica la versión de esquema (D25).
 - Los paquetes de datos y repositorio no dependen de Flutter. Eso no garantiza que funcionen en Web: se verifica corriendo la app en Chrome (sección 7).
 
 ## 4. Alcance obligatorio
@@ -142,14 +142,14 @@ Reglas:
 
 - Solo una respuesta remota **válida** (HTTP 200 con la forma esperada) reemplaza la entrada guardada. Una falla de red o de validación conserva el último dato válido.
 - Si falla la escritura en la caché, la respuesta remota válida se muestra igual.
-- **Un 404 tiene precedencia sobre el dato guardado.** Si al actualizar un detalle vencido el servidor responde 404, se muestra "not found" y la entrada guardada se elimina. El dato guardado se usa como respaldo solo ante fallas de transporte, errores del servidor (5xx) y respuestas inválidas.
+- **Un 404 tiene precedencia sobre el dato guardado.** Si al actualizar un detalle vencido el servidor responde 404, se muestra "not found" y la entrada guardada se elimina. Ante cualquier otra falla, el dato guardado se usa como respaldo: fallas de transporte, errores HTTP (5xx y también otros 4xx, como un 429 por exceso de pedidos) y respuestas inválidas.
 - **La app dice "offline" solo cuando el sistema lo informa.** Si un pedido falla sin respuesta, se consulta el estado de la red del dispositivo (`connectivity_plus`; en Web, `navigator.onLine`). Una falla sin respuesta con red disponible no prueba falta de conexión: puede estar caído el servidor o haber un portal cautivo. Cuatro casos:
   - sin respuesta y el sistema informa que no hay ninguna red (modo avión, WiFi y datos apagados): los estados "offline" del diseño ("No signal in the tall grass" en el listado, "Not in your saved Pokédex" en el detalle);
   - sin respuesta con red disponible (error de conexión o timeout): "Can't reach the server", con "Check your connection and try again.";
   - el servidor respondió con error o con datos inválidos: los títulos del diseño ("Our Pokédex took a tumble" en el listado, "This one got away" en el detalle);
   - 404 en el detalle: "not found".
 - El aviso sobre datos guardados dice "Offline — showing saved data" si el sistema informa que no hay red, y "Showing saved data — couldn't update" en cualquier otro caso.
-- El estado de la red no se usa para decidir si se intenta un pedido: solo para elegir el mensaje después de una falla. El servicio de red, la clasificación de las fallas y los avisos se adelantaron a la rama `feat/design-v2-states` (D26); la señal de "dato guardado" que activa el aviso llega con la caché, en la etapa 2 de la entrega 3.
+- El estado de la red no se usa para decidir si se intenta un pedido: solo para elegir el mensaje después de una falla. Se implementó en la entrega 3; la rama `feat/design-v2-states` concentró la regla en un único clasificador compartido por el listado y el detalle (D27).
 - Un cambio **incompatible** de esquema (por ejemplo, cambiar el tamaño de página) sube la versión y borra la caché al iniciar. Eso elimina todo lo disponible sin conexión hasta volver a visitarlo. Agregar un campo opcional con valor por defecto es compatible y no borra nada.
 - El refresh actualiza la primera página; las siguientes siguen la política normal y pueden venir de la caché si están vigentes.
 
@@ -275,7 +275,7 @@ Una rama y un PR por entrega. Cada entrega deja una nota breve en `docs/features
 | 6 | `docs/readme-and-qa` | README y QA manual de la sección 7 | 1,25 h |
 | | | **Obligatorio** (entregas 0 a 6, sin el pulido opcional) | **9,75 h** |
 
-**Entrega intermedia `feat/design-v2-states`** (pedida por Martín el 30/11/2026, antes de la etapa 2 de la entrega 3): incorpora la actualización v2 del diseño (`design/CHANGELOG.md`): clasificación de fallas con el estado de la red, estados, pie, aviso de datos guardados y aviso de refresh fallido por caso, botón de refresh en Web, card con alto mínimo y transiciones de página sin animación con "reducir movimiento". No cambia el alcance: adelanta parte de la entrega 3 (servicio de red y mensajes) y prepara la 5 (duraciones centralizadas). Las ubicaciones del aviso en landscape y escritorio llegan con los layouts de la entrega 4.
+**Entrega intermedia `feat/design-v2-states`** (pedida por Martín el 30/11/2026, entre las entregas 3 y 4): incorpora la actualización v2 del diseño (`design/CHANGELOG.md`): un único clasificador de fallas, estados, pie, aviso de datos guardados y aviso de refresh fallido con el ícono y el color de cada caso, botón de refresh en Web, card con alto mínimo y transiciones de página sin animación con "reducir movimiento". No cambia el alcance: ajusta lo hecho en la entrega 3 al diseño nuevo y prepara la 5 (duraciones centralizadas). Las ubicaciones del aviso en landscape y escritorio llegan con los layouts de la entrega 4.
 
 **Timebox:** se respeta el máximo de un día de desarrollo efectivo indicado por el challenge. Las estimaciones son orientativas y no establecen un límite adicional de horas. Se registra el tiempo real dedicado. Se priorizan los requisitos funcionales, las pruebas y la documentación; el pulido visual se realiza con el tiempo disponible.
 

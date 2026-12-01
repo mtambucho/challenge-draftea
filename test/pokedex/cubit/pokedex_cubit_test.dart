@@ -42,7 +42,7 @@ void main() {
     setUp(() {
       repository = _MockPokemonRepository();
       networkStatus = _MockNetworkStatus();
-      when(networkStatus.hasNetworkInterface).thenAnswer((_) async => true);
+      when(() => networkStatus.isOffline()).thenAnswer((_) async => false);
     });
 
     void answerPage(
@@ -52,7 +52,7 @@ void main() {
     }) {
       when(
         () => repository.fetchPage(offset: offset, forceRefresh: forceRefresh),
-      ).thenAnswer((_) => answer());
+      ).thenAnswer((_) async => Fetched(await answer()));
     }
 
     void answerAnyPage(Future<PokemonPage> Function() answer) {
@@ -61,7 +61,7 @@ void main() {
           offset: any(named: 'offset'),
           forceRefresh: any(named: 'forceRefresh'),
         ),
-      ).thenAnswer((_) => answer());
+      ).thenAnswer((_) async => Fetched(await answer()));
     }
 
     PokedexCubit build() => PokedexCubit(
@@ -99,65 +99,6 @@ void main() {
           _loaded(const [], hasMore: false),
         ],
         verify: (cubit) => expect(cubit.state.isEmpty, isTrue),
-      );
-
-      blocTest<PokedexCubit, PokedexState>(
-        'emits an offline failure when nothing answered and the system '
-        'reports no network',
-        setUp: () {
-          answerPage(0, () => Future.error(const PokemonNoResponseException()));
-          when(networkStatus.hasNetworkInterface)
-              .thenAnswer((_) async => false);
-        },
-        build: build,
-        act: (cubit) => cubit.load(),
-        expect: () => [
-          const PokedexState(status: PokedexStatus.loading),
-          const PokedexState(
-            status: PokedexStatus.failure,
-            failure: OfflineFailure(),
-          ),
-        ],
-      );
-
-      blocTest<PokedexCubit, PokedexState>(
-        'does not ask for the network when the server answered with an error',
-        setUp: () => answerPage(
-          0,
-          () => Future.error(const PokemonBadResponseException()),
-        ),
-        build: build,
-        act: (cubit) => cubit.load(),
-        skip: 1,
-        expect: () => [
-          const PokedexState(
-            status: PokedexStatus.failure,
-            failure: ServerFailure(),
-          ),
-        ],
-        verify: (_) => verifyNever(networkStatus.hasNetworkInterface),
-      );
-
-      late Completer<bool> firstPageNetwork;
-      blocTest<PokedexCubit, PokedexState>(
-        'drops a first-page failure still being classified when a refresh '
-        'replaces the load',
-        setUp: () {
-          firstPageNetwork = Completer();
-          answerPage(0, () => Future.error(const PokemonNoResponseException()));
-          answerPage(0, () async => _page0, forceRefresh: true);
-          when(networkStatus.hasNetworkInterface)
-              .thenAnswer((_) => firstPageNetwork.future);
-        },
-        build: build,
-        act: (cubit) async {
-          final load = cubit.load();
-          await Future<void>.delayed(Duration.zero);
-          await cubit.refresh();
-          firstPageNetwork.complete(true);
-          await load;
-        },
-        verify: (cubit) => expect(cubit.state, _loaded(_page0.items)),
       );
 
       blocTest<PokedexCubit, PokedexState>(
@@ -321,54 +262,6 @@ void main() {
       );
 
       blocTest<PokedexCubit, PokedexState>(
-        'reports an offline next-page failure when the system has no network',
-        setUp: () {
-          answerPage(
-            40,
-            () => Future.error(const PokemonNoResponseException()),
-          );
-          when(networkStatus.hasNetworkInterface)
-              .thenAnswer((_) async => false);
-        },
-        build: build,
-        seed: () => _loaded(_page0.items),
-        act: (cubit) => cubit.loadMore(),
-        skip: 1,
-        expect: () => [
-          _loaded(_page0.items).copyWith(
-            nextPageStatus: PokedexNextPageStatus.failure,
-            nextPageFailure: () => const OfflineFailure(),
-          ),
-        ],
-      );
-
-      late Completer<bool> networkAnswer;
-      blocTest<PokedexCubit, PokedexState>(
-        'drops a next-page failure still being classified when a refresh '
-        'replaces the list',
-        setUp: () {
-          networkAnswer = Completer();
-          answerPage(
-            40,
-            () => Future.error(const PokemonNoResponseException()),
-          );
-          answerPage(0, () async => _page0, forceRefresh: true);
-          when(networkStatus.hasNetworkInterface)
-              .thenAnswer((_) => networkAnswer.future);
-        },
-        build: build,
-        seed: () => _loaded(_page0.items),
-        act: (cubit) async {
-          final loadMore = cubit.loadMore();
-          await Future<void>.delayed(Duration.zero);
-          await cubit.refresh();
-          networkAnswer.complete(true);
-          await loadMore;
-        },
-        verify: (cubit) => expect(cubit.state, _loaded(_page0.items)),
-      );
-
-      blocTest<PokedexCubit, PokedexState>(
         'waits for retry after a next-page failure',
         build: build,
         seed: () => _loaded(_page0.items).copyWith(
@@ -483,27 +376,6 @@ void main() {
             _items(1, 80),
             nextOffset: 80,
           ).copyWith(refreshFailure: () => const NoResponseFailure()),
-        ],
-      );
-
-      blocTest<PokedexCubit, PokedexState>(
-        'reports an offline refresh failure when the system has no network',
-        setUp: () {
-          answerPage(
-            0,
-            () => Future.error(const PokemonNoResponseException()),
-            forceRefresh: true,
-          );
-          when(networkStatus.hasNetworkInterface)
-              .thenAnswer((_) async => false);
-        },
-        build: build,
-        seed: () => _loaded(_page0.items),
-        act: (cubit) => cubit.refresh(),
-        skip: 1,
-        expect: () => [
-          _loaded(_page0.items)
-              .copyWith(refreshFailure: () => const OfflineFailure()),
         ],
       );
 
@@ -658,6 +530,311 @@ void main() {
         verify: (_) =>
             verify(() => repository.fetchPage(offset: 0, forceRefresh: true))
                 .called(1),
+      );
+    });
+
+    group('network state and saved data', () {
+      void answerStale(
+        int offset,
+        PokemonPage page,
+        PokemonRepositoryException reason,
+      ) {
+        when(() => repository.fetchPage(offset: offset))
+            .thenAnswer((_) async => Fetched(page, staleBecause: reason));
+      }
+
+      void systemOffline() =>
+          when(() => networkStatus.isOffline()).thenAnswer((_) async => true);
+
+      blocTest<PokedexCubit, PokedexState>(
+        'reports offline when no response came and the system reports no '
+        'network',
+        setUp: () {
+          systemOffline();
+          answerPage(0, () => Future.error(const PokemonNoResponseException()));
+        },
+        build: build,
+        act: (cubit) => cubit.load(),
+        expect: () => [
+          const PokedexState(status: PokedexStatus.loading),
+          const PokedexState(
+            status: PokedexStatus.failure,
+            failure: OfflineFailure(),
+          ),
+        ],
+      );
+
+      blocTest<PokedexCubit, PokedexState>(
+        'does not ask the network state after a server error',
+        setUp: () {
+          systemOffline();
+          answerPage(
+            0,
+            () => Future.error(const PokemonBadResponseException()),
+          );
+        },
+        build: build,
+        act: (cubit) => cubit.load(),
+        skip: 1,
+        expect: () => [
+          const PokedexState(
+            status: PokedexStatus.failure,
+            failure: ServerFailure(),
+          ),
+        ],
+        verify: (_) => verifyNever(() => networkStatus.isOffline()),
+      );
+
+      for (final (reason, offline, expected)
+          in <(PokemonRepositoryException, bool, SavedDataNotice)>[
+            (const PokemonNoResponseException(), true, SavedDataNotice.offline),
+            (
+              const PokemonNoResponseException(),
+              false,
+              SavedDataNotice.couldNotUpdate,
+            ),
+            (
+              const PokemonBadResponseException(),
+              true,
+              SavedDataNotice.couldNotUpdate,
+            ),
+          ]) {
+        blocTest<PokedexCubit, PokedexState>(
+          'marks a saved first page as ${expected.name} after '
+          '${reason.runtimeType} (system offline: $offline)',
+          setUp: () {
+            when(() => networkStatus.isOffline())
+                .thenAnswer((_) async => offline);
+            answerStale(0, _page0, reason);
+          },
+          build: build,
+          act: (cubit) => cubit.load(),
+          skip: 1,
+          expect: () => [
+            _loaded(_page0.items).copyWith(savedData: () => expected),
+          ],
+        );
+      }
+
+      blocTest<PokedexCubit, PokedexState>(
+        'reports offline at the bottom when the next page gets no response',
+        setUp: () {
+          systemOffline();
+          answerPage(
+            40,
+            () => Future.error(const PokemonNoResponseException()),
+          );
+        },
+        build: build,
+        seed: () => _loaded(_page0.items),
+        act: (cubit) => cubit.loadMore(),
+        skip: 1,
+        expect: () => [
+          _loaded(_page0.items).copyWith(
+            nextPageStatus: PokedexNextPageStatus.failure,
+            nextPageFailure: () => const OfflineFailure(),
+          ),
+        ],
+      );
+
+      blocTest<PokedexCubit, PokedexState>(
+        'a saved next page sets the notice',
+        setUp: () =>
+            answerStale(40, _page1, const PokemonBadResponseException()),
+        build: build,
+        seed: () => _loaded(_page0.items),
+        act: (cubit) => cubit.loadMore(),
+        skip: 1,
+        expect: () => [
+          _loaded(
+            [..._page0.items, ..._page1.items],
+            nextOffset: 80,
+          ).copyWith(savedData: () => SavedDataNotice.couldNotUpdate),
+        ],
+      );
+
+      blocTest<PokedexCubit, PokedexState>(
+        'a current next page keeps the notice of the pages above',
+        setUp: () => answerPage(40, () async => _page1),
+        build: build,
+        seed: () =>
+            _loaded(_page0.items)
+                .copyWith(savedData: () => SavedDataNotice.couldNotUpdate),
+        act: (cubit) => cubit.loadMore(),
+        skip: 1,
+        expect: () => [
+          _loaded(
+            [..._page0.items, ..._page1.items],
+            nextOffset: 80,
+          ).copyWith(savedData: () => SavedDataNotice.couldNotUpdate),
+        ],
+      );
+
+      blocTest<PokedexCubit, PokedexState>(
+        'a current page from the cache keeps the offline notice',
+        setUp: () =>
+            when(() => repository.fetchPage(offset: 40))
+                .thenAnswer((_) async => Fetched(_page1, isFromCache: true)),
+        build: build,
+        seed: () =>
+            _loaded(_page0.items)
+                .copyWith(savedData: () => SavedDataNotice.offline),
+        act: (cubit) => cubit.loadMore(),
+        skip: 1,
+        expect: () => [
+          _loaded([
+            ..._page0.items,
+            ..._page1.items,
+          ], nextOffset: 80).copyWith(savedData: () => SavedDataNotice.offline),
+        ],
+      );
+
+      blocTest<PokedexCubit, PokedexState>(
+        'a page from the network turns offline into could not update',
+        setUp: () => answerPage(40, () async => _page1),
+        build: build,
+        seed: () =>
+            _loaded(_page0.items)
+                .copyWith(savedData: () => SavedDataNotice.offline),
+        act: (cubit) => cubit.loadMore(),
+        skip: 1,
+        expect: () => [
+          _loaded(
+            [..._page0.items, ..._page1.items],
+            nextOffset: 80,
+          ).copyWith(savedData: () => SavedDataNotice.couldNotUpdate),
+        ],
+      );
+
+      blocTest<PokedexCubit, PokedexState>(
+        'a refresh that gets saved data keeps the list and reports the '
+        'failure',
+        setUp: () {
+          systemOffline();
+          when(() => repository.fetchPage(offset: 0, forceRefresh: true))
+              .thenAnswer(
+                (_) async => Fetched(
+                  _page0,
+                  staleBecause: const PokemonNoResponseException(),
+                ),
+              );
+        },
+        build: build,
+        seed: () => _loaded([..._page0.items, ..._page1.items], nextOffset: 80),
+        act: (cubit) => cubit.refresh(),
+        skip: 1,
+        expect: () => [
+          _loaded(
+            [..._page0.items, ..._page1.items],
+            nextOffset: 80,
+          ).copyWith(refreshFailure: () => const OfflineFailure()),
+        ],
+      );
+
+      blocTest<PokedexCubit, PokedexState>(
+        'a refresh without a list shows the saved first page with its notice',
+        setUp: () =>
+            when(() => repository.fetchPage(offset: 0, forceRefresh: true))
+                .thenAnswer(
+                  (_) async => Fetched(
+                    _page0,
+                    staleBecause: const PokemonNoResponseException(),
+                  ),
+                ),
+        build: build,
+        seed: () => const PokedexState(
+          status: PokedexStatus.failure,
+          failure: NoResponseFailure(),
+        ),
+        act: (cubit) => cubit.refresh(),
+        skip: 1,
+        expect: () => [
+          _loaded(_page0.items)
+              .copyWith(savedData: () => SavedDataNotice.couldNotUpdate),
+        ],
+      );
+
+      blocTest<PokedexCubit, PokedexState>(
+        'a successful refresh clears the notice',
+        setUp: () => answerPage(0, () async => _page0, forceRefresh: true),
+        build: build,
+        seed: () =>
+            _loaded(_page0.items)
+                .copyWith(savedData: () => SavedDataNotice.offline),
+        act: (cubit) => cubit.refresh(),
+        skip: 1,
+        expect: () => [_loaded(_page0.items)],
+      );
+
+      blocTest<PokedexCubit, PokedexState>(
+        'a refresh with no response while offline reports offline',
+        setUp: () {
+          systemOffline();
+          answerPage(
+            0,
+            () => Future.error(const PokemonNoResponseException()),
+            forceRefresh: true,
+          );
+        },
+        build: build,
+        seed: () => _loaded(_page0.items),
+        act: (cubit) => cubit.refresh(),
+        skip: 1,
+        expect: () => [
+          _loaded(_page0.items)
+              .copyWith(refreshFailure: () => const OfflineFailure()),
+        ],
+      );
+
+      late Completer<bool> nextPageOfflineAnswer;
+      blocTest<PokedexCubit, PokedexState>(
+        'a refresh while a next-page failure is classified drops that failure',
+        setUp: () {
+          nextPageOfflineAnswer = Completer<bool>();
+          when(() => networkStatus.isOffline())
+              .thenAnswer((_) => nextPageOfflineAnswer.future);
+          answerPage(
+            40,
+            () => Future.error(const PokemonNoResponseException()),
+          );
+          answerPage(0, () async => _page0, forceRefresh: true);
+        },
+        build: build,
+        seed: () => _loaded(_page0.items),
+        act: (cubit) async {
+          final loadMore = cubit.loadMore();
+          await Future<void>.delayed(Duration.zero);
+          await cubit.refresh();
+          nextPageOfflineAnswer.complete(false);
+          await loadMore;
+        },
+        verify: (cubit) => expect(cubit.state, _loaded(_page0.items)),
+      );
+
+      late Completer<bool> offlineAnswer;
+      blocTest<PokedexCubit, PokedexState>(
+        'a refresh while the network state is asked drops the old failure',
+        setUp: () {
+          offlineAnswer = Completer<bool>();
+          when(() => networkStatus.isOffline())
+              .thenAnswer((_) => offlineAnswer.future);
+          answerPage(0, () => Future.error(const PokemonNoResponseException()));
+          answerPage(0, () async => _page0, forceRefresh: true);
+        },
+        build: build,
+        act: (cubit) async {
+          final load = cubit.load();
+          await Future<void>.delayed(Duration.zero);
+          await cubit.refresh();
+          // The first load resumes after the refresh replaced its result.
+          offlineAnswer.complete(true);
+          await load;
+        },
+        expect: () => [
+          const PokedexState(status: PokedexStatus.loading),
+          const PokedexState(status: PokedexStatus.loading, isRefreshing: true),
+          _loaded(_page0.items),
+        ],
       );
     });
   });

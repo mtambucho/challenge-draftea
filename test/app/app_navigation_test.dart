@@ -25,13 +25,15 @@ void main() {
     setUp(() {
       repository = _MockRepository();
       when(() => repository.fetchPage(offset: any(named: 'offset'))).thenAnswer(
-        (_) async => const PokemonPage(
-          items: [PokemonListItem(id: 25, name: 'pikachu')],
-          hasMore: false,
+        (_) async => const Fetched(
+          PokemonPage(
+            items: [PokemonListItem(id: 25, name: 'pikachu')],
+            hasMore: false,
+          ),
         ),
       );
       when(() => repository.fetchPokemon(any()))
-          .thenAnswer((_) async => pokemonDetailFixture());
+          .thenAnswer((_) async => Fetched(pokemonDetailFixture()));
     });
     Future<void> pump(WidgetTester tester, String location) async {
       router = createAppRouter(initialLocation: location);
@@ -96,13 +98,15 @@ void main() {
       tester,
     ) async {
       when(() => repository.fetchPage(offset: 0)).thenAnswer(
-        (_) async => PokemonPage(
-          items: List.generate(
-            40,
-            (index) =>
-                PokemonListItem(id: index + 1, name: 'pokemon-${index + 1}'),
+        (_) async => Fetched(
+          PokemonPage(
+            items: List.generate(
+              40,
+              (index) =>
+                  PokemonListItem(id: index + 1, name: 'pokemon-${index + 1}'),
+            ),
+            hasMore: false,
           ),
-          hasMore: false,
         ),
       );
       await pump(tester, '/');

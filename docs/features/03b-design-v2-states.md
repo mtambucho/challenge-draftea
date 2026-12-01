@@ -1,28 +1,37 @@
 # Entrega intermedia — Diseño v2: estados por caso de red
 
-**Rama:** `feat/design-v2-states` · **Origen:** actualización del diseño del 30/11/2026 (`design/CHANGELOG.md`), pedida por Martín antes de la etapa 2 de la entrega 3 · **Spec:** F1, F2, F3 (mensajes), F4 (texto grande), F6 (reducir movimiento).
+**Rama:** `feat/design-v2-states` · **Origen:** actualización del diseño del 30/11/2026 (`design/CHANGELOG.md`), pedida por Martín entre las entregas 3 y 4 · **Spec:** F1, F2, F3 (mensajes), F4 (texto grande), F6 (reducir movimiento).
 
 El diseño v2 estaba sin commitear en `main` y viaja en esta rama.
 
 ## Qué se hizo
 
-- **Fallas:** tipo sellado `LoadFailure` con tres casos (offline, sin respuesta, servidor) y un único `FailureClassifier`. Solo una falla sin respuesta consulta `NetworkStatus` (`connectivity_plus`), y solo sin ninguna interfaz de red es "offline". Si el plugin falla, se asume que hay red. Ícono y color de cada caso en una sola extensión (D26).
+- **Fallas:** tipo sellado `LoadFailure` con tres casos (offline, sin respuesta, servidor) y un único `FailureClassifier`. El clasificador también decide el aviso de datos guardados (`SavedDataNotice`). Solo una falla sin respuesta consulta `NetworkStatus.isOffline()` (`connectivity_plus`), y solo un sistema sin ninguna red da "offline". Si el plugin falla o tarda más de 2 s, se asume que hay red. Ícono y color de cada caso en una sola extensión (D27).
 - **Cubits:** reciben el clasificador por constructor. El listado vuelve a comprobar la generación después de clasificar, así un refresh sigue invalidando las fallas en curso. El detalle trata el 404 antes de clasificar.
 - **Estados a pantalla completa** (listado y detalle), **pie de "cargar más"** (Retry de 48 dp) y **aviso de refresh fallido** (snackbar flotante, surface3, disco de 32 dp, radio 20, a 24 dp del borde): textos e ícono/color por caso, copiados del diseño.
-- **Aviso de datos guardados:** componente `SavedDataBanner` con las dos variantes. Va bajo el header del listado y como pill a la derecha del botón de volver en el detalle. Los Cubits tienen el campo `savedDataFailure`, pero hoy nada lo activa: la señal de "dato guardado" llega con la caché (etapa 2 de la entrega 3).
+- **Aviso de datos guardados:** componente `SavedDataBanner` con las dos variantes. Va bajo el header del listado y como pill a la derecha del botón de volver en el detalle. Reemplaza al `NoticeBanner` de la entrega 3, que tenía una sola variante ámbar y en el detalle iba entre el hero y el contenido.
 - **Refresh:** en Web, a cualquier ancho, botón circular de 48 dp a la derecha del título. Mientras refresca queda deshabilitado, se anuncia "Refreshing" y muestra un spinner lima de 20 dp. En iOS y Android, solo pull-to-refresh.
 - **Reducir movimiento:** `AppMotion.resolve` (duraciones), `AppMotion.animationStyle` (snackbar) y un `ReducedMotionPageTransitionsBuilder` en el tema. Este último congela la transición de página en su valor final y conserva el gesto de volver de iOS.
-- **Card:** alto mínimo de 212, nunca fijo. Sprite arriba, en un área recortada, y etiqueta abajo en una `Column` (D27). La grilla arma filas con `IntrinsicHeight`: un nombre largo o el texto escalado agranda toda la fila.
-- **Corrección de paso:** `StateView` medía el alto del texto al ancho completo y desbordaba con textos largos en pantallas bajas. Ahora mide al ancho real del mensaje.
+- **Card:** alto mínimo de 212, nunca fijo. Sprite arriba, en un área recortada, y etiqueta abajo en una `Column` (D28). La grilla arma filas con `IntrinsicHeight`: un nombre largo o el texto escalado agranda toda la fila.
+- **Corrección de paso:** `StateView` medía el alto del texto al ancho completo y desbordaba con textos largos en pantallas bajas. La entrega 3 trajo el mismo arreglo; quedó el suyo.
+
+## Reconciliación con la entrega 3
+
+La entrega 3 (PR #5) se mergeó mientras este PR estaba abierto y resolvía en paralelo los casos de red, con enums por feature y `NetworkStatus.isOffline()`. Se hizo merge de `main` en esta rama:
+
+- **De la entrega 3 queda:** la caché y su política, `Fetched` con la señal de dato guardado, las reglas del aviso (lo pone cualquier página guardada, lo quita un refresh exitoso, y "offline" pasa a "couldn't update" cuando llega una página de la red), `NetworkStatus.isOffline()`, la caché de imágenes, la base en memoria si no abre y el arreglo de `StateView`.
+- **De este PR queda:** un solo tipo de falla y un solo clasificador para las dos features (D27), con un solo enum de aviso. Quedan también la vista con ícono y color por caso, el banner de dos variantes, el snackbar, el botón de Web, la card y "reducir movimiento".
+- **Tests:** los de los Cubits y la app son los de la entrega 3, convertidos al clasificador. Se sumó el caso de "cargar más" descartado por un refresh mientras se clasifica; la entrega 3 ya cubría el de la primera página. `NetworkStatus` suma el timeout.
+- **Numeración:** la entrega 3 usó D26 (caché en memoria). Las de este PR pasan a D27 y D28.
 
 ## Cómo se verificó
 
 | Verificación | Resultado |
 |---|---|
-| `make check` | Pasa: formato, análisis sin observaciones; app 183 tests tras la revisión (antes 117), cliente 71, repositorio 17 |
+| `make check` | Pasa: formato, análisis sin observaciones; después del merge con la entrega 3: app 197, cliente 71, caché 33, repositorio 53 |
 | `fvm flutter build web --release` | Compila, incluido el dry run de Wasm |
 | `fvm flutter build apk --release` | Compila: APK de 51,1 MB (antes 50,9), con `connectivity_plus`; la misma advertencia de fuente Cupertino, sin error |
-| Mutación: sin el chequeo de generación después de clasificar | Falla el test "drops a next-page failure still being classified…"; código restaurado |
+| Mutación: sin el chequeo de generación después de clasificar la página siguiente | Falla el test de "cargar más" descartado por un refresh (antes y después del merge); código restaurado |
 | Chrome headless, release, API real, iframe de 390 y 720 px | Listado con el botón de refresh a la derecha del título; 4 columnas a 720 con sprites sobre la etiqueta |
 | Chrome con `MAP pokeapi.co 127.0.0.1:9` | "Can't reach the server" con ícono dns ámbar (hay red, no hay respuesta) |
 
@@ -33,7 +42,7 @@ Capturas en `build/qa/design-v2/` (ignorado por git).
 ## Qué no se verificó
 
 - Offline real (modo avión) en un dispositivo: se cubre con tests del clasificador y de los Cubits.
-- Que el banner aparezca de verdad: depende de la caché (etapa 2 de la entrega 3).
+- Que el banner aparezca en la app real con datos vencidos (24 h) o sin red: se cubre con los tests de los Cubits y de las vistas.
 - iOS, lector de pantalla y teclado reales.
 
 ## Fuera de esta entrega
@@ -58,5 +67,6 @@ Se dejó como está: el alto mínimo de la celda con texto grande a una columna 
 | Tipo | Tiempo |
 |---|---|
 | Ejecución automática del agente | Inicio: 2026-11-30 19:11:50 -03 (`date`, al agregar la dependencia; la lectura previa no se midió). Fin, con la build de Android: 19:33:22 -03 |
+| Merge con la entrega 3 (agente) | Hasta 2026-11-30 21:52:23 -03 (`date`, tras `make check` y la build de Web); el inicio no se midió |
 | Trabajo humano (dirección y revisión) | A completar por Martín |
 | Esperas | Builds de Web y Android incluidos en el tiempo anterior |

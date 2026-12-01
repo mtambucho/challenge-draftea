@@ -194,24 +194,23 @@ void main() {
       });
     }
 
-    for (final (failure, label, icon) in [
-      (const OfflineFailure(), 'Offline — showing saved data', Icons.cloud_off),
+    for (final (notice, label, icon) in [
       (
-        const NoResponseFailure(),
-        "Showing saved data — couldn't update",
-        Icons.sync_problem,
+        SavedDataNotice.offline,
+        'Offline — showing saved data',
+        Icons.cloud_off,
       ),
       (
-        const ServerFailure(),
+        SavedDataNotice.couldNotUpdate,
         "Showing saved data — couldn't update",
         Icons.sync_problem,
       ),
     ]) {
       testWidgets('shows the saved-data banner under the header for '
-          '${failure.runtimeType}', (tester) async {
+          '${notice.name}', (tester) async {
         await pumpView(
           tester,
-          _loaded(_items(2)).copyWith(savedDataFailure: () => failure),
+          _loaded(_items(2)).copyWith(savedData: () => notice),
         );
 
         expect(find.text(label), findsOneWidget);

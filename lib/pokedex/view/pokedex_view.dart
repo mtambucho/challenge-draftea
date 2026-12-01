@@ -121,12 +121,12 @@ class _SavedDataBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final failure = context.select<PokedexCubit, LoadFailure?>(
+    final notice = context.select<PokedexCubit, SavedDataNotice?>(
       (cubit) => cubit.state.status == PokedexStatus.success
-          ? cubit.state.savedDataFailure
+          ? cubit.state.savedData
           : null,
     );
-    if (failure == null) return const SliverToBoxAdapter();
+    if (notice == null) return const SliverToBoxAdapter();
     return SliverLayoutBuilder(
       builder: (context, constraints) {
         final inset = ResponsiveSliverGrid.horizontalInset(
@@ -135,7 +135,7 @@ class _SavedDataBanner extends StatelessWidget {
         return SliverPadding(
           padding: EdgeInsets.fromLTRB(inset, 0, inset, AppSpacing.md),
           sliver: SliverToBoxAdapter(
-            child: SavedDataFailureBanner(failure: failure),
+            child: SavedDataNoticeBanner(notice: notice),
           ),
         );
       },

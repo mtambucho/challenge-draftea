@@ -86,27 +86,23 @@ void main() {
         verify(() => cubit.retry()).called(1);
       });
     }
-    for (final (failure, label, icon) in [
-      (const OfflineFailure(), 'Offline — showing saved data', Icons.cloud_off),
+    for (final (notice, label, icon) in [
       (
-        const NoResponseFailure(),
-        "Showing saved data — couldn't update",
-        Icons.sync_problem,
+        SavedDataNotice.offline,
+        'Offline — showing saved data',
+        Icons.cloud_off,
       ),
       (
-        const ServerFailure(),
+        SavedDataNotice.couldNotUpdate,
         "Showing saved data — couldn't update",
         Icons.sync_problem,
       ),
     ]) {
       testWidgets('shows the saved-data pill right of the back button for '
-          '${failure.runtimeType}', (tester) async {
+          '${notice.name}', (tester) async {
         await pump(
           tester,
-          PokemonDetailLoaded(
-            pokemonDetailFixture(),
-            savedDataFailure: failure,
-          ),
+          PokemonDetailLoaded(pokemonDetailFixture(), savedData: notice),
         );
         expect(find.text(label), findsOneWidget);
         expect(find.byIcon(icon), findsOneWidget);

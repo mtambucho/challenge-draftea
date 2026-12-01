@@ -1,24 +1,45 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:pokedex/app/app.dart';
 import 'package:pokedex/app/failure/failure.dart';
 import 'package:pokedex/app/network_status.dart';
 import 'package:pokemon_api_client/pokemon_api_client.dart';
+import 'package:pokemon_cache/pokemon_cache.dart';
 import 'package:pokemon_repository/pokemon_repository.dart';
 
 /// The only place in `lib/` that creates the data clients.
-void main() {
-  final apiClient = PokemonApiClient();
-  final repository = PokemonRepository(apiClient: apiClient);
-  final classifier = FailureClassifier(networkStatus: NetworkStatus());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  final repository = PokemonRepository(
+    apiClient: PokemonApiClient(),
+    cache: await _openCache(),
+  );
 
   runApp(
     MultiRepositoryProvider(
       providers: [
         RepositoryProvider.value(value: repository),
-        RepositoryProvider.value(value: classifier),
+        RepositoryProvider(
+          create: (_) => FailureClassifier(networkStatus: NetworkStatus()),
+        ),
       ],
       child: const App(),
     ),
   );
+}
+
+/// Opens the local cache: a file on iOS and Android, IndexedDB on Web.
+///
+/// If the storage cannot be opened, the app still starts with a cache in
+/// memory: it works online, but nothing survives a restart (decision D26).
+Future<PokemonCache> _openCache() async {
+  try {
+    return await PokemonCache.open(
+      directory: () async => (await getApplicationSupportDirectory()).path,
+    );
+  } on PokemonCacheException {
+    return await PokemonCache.openInMemory();
+  }
 }

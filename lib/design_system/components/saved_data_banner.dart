@@ -52,15 +52,14 @@ class SavedDataBanner extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(icon, size: _iconSize, color: palette.warning),
+            ExcludeSemantics(
+              child: Icon(icon, size: _iconSize, color: palette.warning),
+            ),
             const SizedBox(width: AppSpacing.sm),
             Flexible(
               child: Text(
                 label,
-                style: AppTextStyle.caption.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: foreground,
-                ),
+                style: AppTextStyle.notice.copyWith(color: foreground),
               ),
             ),
           ],

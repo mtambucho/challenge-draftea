@@ -83,10 +83,10 @@ class PokemonDetailView extends StatelessWidget {
                     icon: const Icon(Icons.arrow_back_rounded),
                   ),
                   if (state case PokemonDetailLoaded(
-                    savedDataFailure: final failure?,
+                    savedData: final notice?,
                   )) ...[
                     const SizedBox(width: AppSpacing.md),
-                    Expanded(child: SavedDataFailureBanner(failure: failure)),
+                    Expanded(child: SavedDataNoticeBanner(notice: notice)),
                   ],
                 ],
               ),

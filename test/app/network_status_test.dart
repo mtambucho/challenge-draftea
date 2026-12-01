@@ -17,49 +17,51 @@ void main() {
       status = NetworkStatus(connectivity: connectivity);
     });
 
-    group('hasNetworkInterface', () {
-      void reports(List<ConnectivityResult> results) {
-        when(connectivity.checkConnectivity).thenAnswer((_) async => results);
-      }
+    void reports(List<ConnectivityResult> results) {
+      when(() => connectivity.checkConnectivity())
+          .thenAnswer((_) async => results);
+    }
 
-      test('is false when the system reports only none', () async {
+    group('isOffline', () {
+      test('is true when the system reports no network', () async {
         reports([ConnectivityResult.none]);
-        expect(await status.hasNetworkInterface(), isFalse);
+
+        expect(await status.isOffline(), isTrue);
       });
 
-      test('is true when the system reports nothing, since it did not say '
-          'there is no network', () async {
+      test('is false with Wi-Fi, even without Internet access', () async {
+        reports([ConnectivityResult.wifi]);
+
+        expect(await status.isOffline(), isFalse);
+      });
+
+      test('is false when any network is available', () async {
+        reports([ConnectivityResult.none, ConnectivityResult.mobile]);
+
+        expect(await status.isOffline(), isFalse);
+      });
+
+      test('is false when the system reports nothing', () async {
         reports([]);
-        expect(await status.hasNetworkInterface(), isTrue);
+
+        expect(await status.isOffline(), isFalse);
       });
 
-      testWidgets('is true when the system does not answer in time', (
+      test('is false when the system cannot be asked', () async {
+        when(() => connectivity.checkConnectivity())
+            .thenThrow(Exception('plugin missing'));
+
+        expect(await status.isOffline(), isFalse);
+      });
+
+      testWidgets('is false when the system does not answer in time', (
         tester,
       ) async {
-        when(connectivity.checkConnectivity)
+        when(() => connectivity.checkConnectivity())
             .thenAnswer((_) => Completer<List<ConnectivityResult>>().future);
-        final answer = status.hasNetworkInterface();
+        final answer = status.isOffline();
         await tester.pump(const Duration(seconds: 3));
-        expect(await answer, isTrue);
-      });
-
-      for (final result in [
-        ConnectivityResult.wifi,
-        ConnectivityResult.mobile,
-        ConnectivityResult.ethernet,
-        ConnectivityResult.vpn,
-        ConnectivityResult.other,
-      ]) {
-        test('is true with ${result.name}', () async {
-          reports([result]);
-          expect(await status.hasNetworkInterface(), isTrue);
-        });
-      }
-
-      test('is true when the system cannot answer, so the app never claims '
-          'to be offline without it', () async {
-        when(connectivity.checkConnectivity).thenThrow(Exception('plugin'));
-        expect(await status.hasNetworkInterface(), isTrue);
+        expect(await answer, isFalse);
       });
     });
   });

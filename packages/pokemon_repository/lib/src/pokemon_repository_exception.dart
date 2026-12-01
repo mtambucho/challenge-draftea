@@ -11,7 +11,8 @@ sealed class PokemonRepositoryException implements Exception {
 
 /// No response arrived: connection error or timeout.
 ///
-/// It does not mean the device is offline, and the app never says so.
+/// It does not mean the device is offline: the app says so only when the
+/// system also reports no network (decision D19).
 final class PokemonNoResponseException extends PokemonRepositoryException {
   /// Creates the error, keeping the lower-level [cause].
   const new([super.cause]);

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pokedex/design_system/components/primary_button.dart';
@@ -81,7 +83,7 @@ class StateView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-            _MaxWidth(
+            _MaxWidthBox(
               maxWidth: _messageMaxWidth,
               child: Text(
                 message,
@@ -125,46 +127,43 @@ class _Disc extends StatelessWidget {
   }
 }
 
-/// Limits its child to [maxWidth], also when asked for its intrinsic height.
+/// Limits its child to [maxWidth], also when its intrinsic height is
+/// measured.
 ///
-/// A `ConstrainedBox(maxWidth:)` measures its child's intrinsic height at
-/// the full incoming width, so a `SliverFillRemaining` sized from it is too
-/// short for a message that wraps more in [maxWidth], and the state
-/// overflows instead of scrolling.
-class _MaxWidth extends SingleChildRenderObjectWidget {
-  const new({required this.maxWidth, required super.child});
+/// A [ConstrainedBox] measures the child at the full incoming width, so a
+/// message that wraps at [maxWidth] reports fewer lines than it shows. A
+/// `SliverFillRemaining(hasScrollBody: false)` then makes the state too
+/// short and it overflows when the space left is small.
+class _MaxWidthBox extends SingleChildRenderObjectWidget {
+  const new({required this.maxWidth, super.child});
 
   final double maxWidth;
 
   @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _RenderMaxWidth(maxWidth);
+  RenderConstrainedBox createRenderObject(BuildContext context) =>
+      _RenderMaxWidthBox(maxWidth);
 
   @override
-  void updateRenderObject(BuildContext context, _RenderMaxWidth renderObject) {
-    renderObject.maxWidth = maxWidth;
+  void updateRenderObject(
+    BuildContext context,
+    _RenderMaxWidthBox renderObject,
+  ) {
+    renderObject.additionalConstraints = BoxConstraints(maxWidth: maxWidth);
   }
 }
 
-class _RenderMaxWidth extends RenderConstrainedBox {
+class _RenderMaxWidthBox extends RenderConstrainedBox {
   new(double maxWidth)
     : super(additionalConstraints: BoxConstraints(maxWidth: maxWidth));
 
-  double get maxWidth => additionalConstraints.maxWidth;
-
-  set maxWidth(double value) {
-    additionalConstraints = BoxConstraints(maxWidth: value);
-  }
-
-  double _clamp(double width) => width.isFinite
-      ? additionalConstraints.constrainWidth(width)
-      : additionalConstraints.maxWidth;
+  double _limit(double width) =>
+      math.min(width, additionalConstraints.maxWidth);
 
   @override
   double computeMinIntrinsicHeight(double width) =>
-      super.computeMinIntrinsicHeight(_clamp(width));
+      super.computeMinIntrinsicHeight(_limit(width));
 
   @override
   double computeMaxIntrinsicHeight(double width) =>
-      super.computeMaxIntrinsicHeight(_clamp(width));
+      super.computeMaxIntrinsicHeight(_limit(width));
 }

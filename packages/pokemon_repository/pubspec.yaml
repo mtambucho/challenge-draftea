@@ -10,6 +10,8 @@ dependencies:
   equatable: ^3.0.0
   pokemon_api_client:
     path: ../pokemon_api_client
+  pokemon_cache:
+    path: ../pokemon_cache
 
 dev_dependencies:
   mocktail: ^1.0.5
