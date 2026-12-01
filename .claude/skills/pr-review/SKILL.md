@@ -1,69 +1,69 @@
 ---
 name: pr-review
-description: Checklist para revisar un PR de la Pokédex contra el spec, la arquitectura y las convenciones del proyecto.
-when_to_use: Usar al revisar un PR o una rama antes del merge. La revisión es de solo lectura: reporta hallazgos, no modifica archivos.
+description: Checklist for reviewing a Pokédex PR against the spec, the architecture and the project conventions.
+when_to_use: Use when reviewing a PR or a branch before the merge. The review is read-only: it reports findings, it does not modify files.
 ---
 
-# Revisión de un PR
+# PR review
 
-Quien revisa no escribió el código y no asume que funciona. Cada hallazgo cita archivo y línea, y dice qué entrada concreta produce qué resultado incorrecto.
+The reviewer did not write the code and does not assume it works. Each finding cites file and line, and says which concrete input produces which incorrect result.
 
-## 1. Alcance
+## 1. Scope
 
-- [ ] El PR corresponde a una entrega de la sección 6 del spec y no trae cambios de otra.
-- [ ] Cada criterio de aceptación de la feature está cubierto por un test o por un paso manual informado.
-- [ ] No agrega funcionalidad que el spec no pide.
-- [ ] Si cambió el alcance, el spec y `decisiones.md` están actualizados en el mismo PR.
+- [ ] The PR matches a delivery in section 6 of the spec and does not bring changes from another.
+- [ ] Each acceptance criterion of the feature is covered by a test or by a reported manual step.
+- [ ] It does not add functionality the spec does not ask for.
+- [ ] If the scope changed, the spec and `decisions.md` are updated in the same PR.
 
-## 2. Capas
+## 2. Layers
 
-- [ ] Ninguna vista importa el repositorio, `dio`, `sembast` ni los paquetes de clientes.
-- [ ] Ningún Cubit importa `dio`, `sembast` ni los paquetes de clientes.
-- [ ] Solo `main` (o el arranque de la app) crea los clientes.
-- [ ] Los paquetes no importan Flutter.
-- [ ] El repositorio lanza únicamente sus propios errores.
-- [ ] `design_system/` no importa ninguna feature.
+- [ ] No view imports the repository, `dio`, `sembast` or the client packages.
+- [ ] No Cubit imports `dio`, `sembast` or the client packages.
+- [ ] Only `main` (or the app startup) creates the clients.
+- [ ] Packages do not import Flutter.
+- [ ] The repository throws only its own errors.
+- [ ] `design_system/` does not import any feature.
 
-Este límite no lo impone el compilador (D1): se revisa acá.
+The compiler does not enforce this boundary (D1): it is reviewed here.
 
-## 3. Comportamiento que suele fallar
+## 3. Behavior that tends to fail
 
-- [ ] Paginación: el offset avanza solo tras un éxito; el reintento usa el mismo offset; no hay duplicados.
-- [ ] Refresh: invalida las cargas en curso; si falla, conserva lo visible.
-- [ ] Caché: una respuesta inválida no pisa un dato válido; una falla de escritura no impide mostrar el dato remoto; un 404 gana sobre el dato guardado.
-- [ ] El final del listado sale de `next == null`, nunca de una página que falta en la caché.
-- [ ] "Offline" aparece solo cuando, después de una falla sin respuesta, el sistema informa que no hay ninguna red; con red, "Can't reach the server" (D19).
-- [ ] Hay una sola instancia del Cubit del listado, creada por encima del router; su Page no crea otra.
-- [ ] "Not found" no ofrece reintento; los errores recuperables sí.
-- [ ] El id sale de la `url` del ítem, no de su posición.
-- [ ] No hay un request de detalle por ítem del listado.
+- [ ] Pagination: the offset advances only after a success; retry uses the same offset; there are no duplicates.
+- [ ] Refresh: it invalidates in-flight loads; if it fails, it keeps what is visible.
+- [ ] Cache: an invalid response does not overwrite valid data; a write failure does not prevent showing the remote data; a 404 wins over saved data.
+- [ ] The end of the list comes from `next == null`, never from a page missing in the cache.
+- [ ] "Offline" appears only when, after a no-response failure, the system reports that there is no network at all; with network, "Can't reach the server" (D19).
+- [ ] There is a single instance of the list Cubit, created above the router; its Page does not create another.
+- [ ] "Not found" offers no retry; recoverable errors do.
+- [ ] The id comes from the item's `url`, not from its position.
+- [ ] There is no detail request per list item.
 
-## 4. Interfaz
+## 4. Interface
 
-- [ ] Sin colores, tamaños de texto, espaciados ni duraciones escritos en las pantallas.
-- [ ] Sin textos fijos fuera del ARB.
-- [ ] Layout por ancho, no por orientación.
-- [ ] Lo que se toca recibe foco y se activa con teclado; imágenes con etiqueta o marcadas como decorativas.
-- [ ] Listas perezosas; sin blur.
+- [ ] No colors, text sizes, spacing or durations written in the screens.
+- [ ] No fixed texts outside the ARB.
+- [ ] Layout by width, not by orientation.
+- [ ] What is tapped receives focus and activates with the keyboard; images with a label or marked as decorative.
+- [ ] Lazy lists; no blur.
 
 ## 5. Tests
 
-- [ ] Los tests fallarían si el comportamiento se rompiera (no solo "renderiza").
-- [ ] Mocks privados al archivo; sin estado compartido entre tests.
-- [ ] Parsers probados con fixtures, incluidos campos opcionales nulos y una respuesta inválida.
+- [ ] The tests would fail if the behavior broke (not just "it renders").
+- [ ] Mocks private to the file; no shared state between tests.
+- [ ] Parsers tested with fixtures, including null optional fields and an invalid response.
 
-## 6. Documentación y commits
+## 6. Documentation and commits
 
-- [ ] Existe la nota de la entrega en `docs/features/`, con el esfuerzo real.
-- [ ] Commits atómicos, en inglés, en Conventional Commits y sin línea de co-autoría.
-- [ ] No hay secretos, archivos generados innecesarios ni cambios ajenos a la entrega.
+- [ ] The delivery note exists in `docs/features/`, with the real effort.
+- [ ] Atomic commits, in English, in Conventional Commits and without a co-author line.
+- [ ] No secrets, unnecessary generated files or changes unrelated to the delivery.
 
-## Informe
+## Report
 
-Una lista ordenada de más a menos grave. Para cada hallazgo:
+A list ordered from most to least severe. For each finding:
 
-- **Dónde:** archivo y línea.
-- **Qué pasa:** entrada o situación concreta y resultado incorrecto.
-- **Gravedad:** bloquea el merge, conviene corregir, o detalle.
+- **Where:** file and line.
+- **What happens:** concrete input or situation and incorrect result.
+- **Severity:** blocks the merge, should be fixed, or minor.
 
-Si no hay hallazgos, decirlo, e indicar qué se revisó y qué no se pudo comprobar.
+If there are no findings, say so, and state what was reviewed and what could not be checked.

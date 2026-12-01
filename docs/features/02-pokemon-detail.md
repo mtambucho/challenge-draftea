@@ -1,58 +1,58 @@
-# Entrega 2 — Detalle y navegación
+# Delivery 2 — Detail and navigation
 
-**Rama:** `feat/pokemon-detail` · **Spec:** F2; F3 (errores y textos); F5 (componentes nuevos).
+**Branch:** `feat/pokemon-detail` · **Spec:** F2; F3 (errors and texts); F5 (new components).
 
-## Qué se hizo
+## What was done
 
-- **Cliente:** `getPokemon(id)`, con `GET /pokemon/{id}/`. El parser extrae solo id, nombre, altura, peso, tipos por slot, los seis stats, habilidades con su flag de oculta y artwork. Valida campos obligatorios, slots únicos y el conjunto de stats; distingue artwork `null` de clave ausente. Ignora los demás campos. **El 1/12/2026 se quitaron tres de esas validaciones (D35).**
-- **Repositorio:** `PokemonDetail` y `PokemonAbility` inmutables, conversión de unidades a m/kg y total de stats; `fetchPokemon(id)` reutiliza la traducción de errores del listado, incluido 404. Solo red; la política de caché entrará acá sin cambiar la firma que usa el Cubit.
-- **Presentación:** Cubit con estados sellados; Page con `BlocProvider(create:)` y View separada. Carga con skeleton estático, errores recuperables con Retry, not found con enlace al listado sin Retry y placeholder para artwork nulo o fallido. Las cargas y reintentos repetidos no duplican pedidos; una respuesta posterior al cierre no emite estados.
-- **Navegación:** `MaterialApp.router`, rutas con nombre y hash; detalle hijo del listado. El Cubit del listado sigue por encima del router. La card navega con `goNamed`; volver desde el detalle siempre va al listado. Id inválido y ruta desconocida muestran not found. La clave por id recrea el Cubit al cambiar de Pokémon.
-- **Diseño:** hero y contenido separados, apilados en un scroll; pill de tipo, barra estática y placeholder con aro punteado reutilizables. Se agregaron tokens de alto de pill, barra y tipografía del número del hero.
+- **Client:** `getPokemon(id)`, with `GET /pokemon/{id}/`. The parser extracts only id, name, height, weight, types by slot, the six stats, abilities with their hidden flag and artwork. It validates required fields, unique slots and the set of stats; it tells `null` artwork from a missing key. It ignores the other fields. **On 2026-12-01 three of those validations were removed (D35).**
+- **Repository:** immutable `PokemonDetail` and `PokemonAbility`, unit conversion to m/kg and stats total; `fetchPokemon(id)` reuses the error translation of the list, including 404. Network only; the cache policy will go in here without changing the signature the Cubit uses.
+- **Presentation:** Cubit with sealed states; Page with `BlocProvider(create:)` and a separate View. Loading with a static skeleton, recoverable errors with Retry, not found with a link to the list and no Retry, and a placeholder for null or failed artwork. Repeated loads and retries do not duplicate requests; a response that arrives after closing does not emit states.
+- **Navigation:** `MaterialApp.router`, named routes and hash; detail is a child of the list. The list Cubit stays above the router. The card navigates with `goNamed`; going back from the detail always goes to the list. An invalid id and an unknown route show not found. The key by id recreates the Cubit when the Pokémon changes.
+- **Design:** hero and content separated, stacked in one scroll; reusable type pill, static bar and placeholder with a dotted ring. Tokens were added for pill height, bar and the hero number typography.
 
-## Cómo se verificó
+## How it was verified
 
-| Verificación | Resultado |
+| Check | Result |
 |---|---|
-| `make check` | Pasa: formato sin cambios, análisis sin observaciones; 117 tests de app, 71 de cliente, 17 de repositorio |
-| `fvm flutter build web --release` | Compila, incluido el dry run de Wasm |
-| `fvm flutter build apk --release` | Compila: APK de 50,9 MB; advertencia de fuente Cupertino del stack Material, sin error |
-| Mutación de ruta (`id <= 0` → `id < 0`) | El test de `/pokemon/0` falla; validación restaurada y suite verde |
-| Mutaciones del artwork (tras la revisión del PR) | Mostrar siempre el placeholder hace fallar los dos tests nuevos con URL; un `errorWidget` vacío hace fallar el de descarga fallida. Código restaurado |
-| Historial en Chrome headless, release, 390 × 844 (tras la revisión) | Listado scrolleado → card → atrás del navegador: listado con el mismo scroll; adelante: el mismo detalle. Botón de la app: listado con el mismo scroll. Carga directa de `/#/pokemon/25` y botón de la app: listado |
-| Chrome headless, release y API real | Capturas revisadas de `/#/pokemon/25`, `/6`, `/10264`, `/abc` y `/99999`; artworks reales de Pikachu y Charizard, placeholder en 10264 y not found sin Retry en las dos últimas |
-| API bloqueada en Chrome | Con `--host-resolver-rules="MAP pokeapi.co 127.0.0.1:9"`, muestra “Can't reach the server” y Retry |
+| `make check` | Passes: format with no changes, analysis with no issues; 117 app tests, 71 client tests, 17 repository tests |
+| `fvm flutter build web --release` | Builds, including the Wasm dry run |
+| `fvm flutter build apk --release` | Builds: 50.9 MB APK; Cupertino font warning from the Material stack, no error |
+| Route mutation (`id <= 0` → `id < 0`) | The `/pokemon/0` test fails; validation restored and suite green |
+| Artwork mutations (after the PR review) | Always showing the placeholder makes the two new tests with a URL fail; an empty `errorWidget` makes the failed-download test fail. Code restored |
+| History in headless Chrome, release, 390 × 844 (after the review) | Scrolled list → card → browser back: list with the same scroll; forward: the same detail. App button: list with the same scroll. Direct load of `/#/pokemon/25` and app button: list |
+| Headless Chrome, release and real API | Reviewed screenshots of `/#/pokemon/25`, `/6`, `/10264`, `/abc` and `/99999`; real artworks of Pikachu and Charizard, placeholder on 10264 and not found with no Retry on the last two |
+| API blocked in Chrome | With `--host-resolver-rules="MAP pokeapi.co 127.0.0.1:9"`, it shows “Can't reach the server” and Retry |
 
-Los fixtures se bajaron con curl y se recortaron: ids 25, 6 y 10264 (artwork realmente nulo); el inválido es el 25 sin `stats`. Los tests cubren parser, mapeo y cada error, Cubit/reintentos, cada estado visible, navegación, conservación de instancia/ítems/página/scroll y cambio de id. El test a 390 × 844 y texto al 200 % detectó un desborde del placeholder: el aro ahora cede espacio al texto; pasa sin overflow.
+The fixtures were downloaded with curl and trimmed: ids 25, 6 and 10264 (really null artwork); the invalid one is 25 without `stats`. The tests cover parser, mapping and each error, Cubit/retries, each visible state, navigation, keeping instance/items/page/scroll, and id change. The test at 390 × 844 and text at 200 % detected a placeholder overflow: the ring now yields space to the text; it passes with no overflow.
 
-QA servido con `python3 -I -m http.server` en 8765 y un iframe de **390 px** desde 8766. Se intentaron presupuestos virtuales de 30.000 a 120.000 ms; hubo capturas en blanco y otras con artwork aún cargando. Se repitieron y se completaron con DevTools de Chrome headless y espera real de 12 s. Las capturas finales usan viewport de 500 × 1400 e iframe de 390 × 1400. Sin solapamientos observados; el nombre largo y el peso de 10264 envuelven sin recortarse. Logs completos, capturas y helper local en `build/qa/pokemon-detail/` (ignorado por git).
+QA served with `python3 -I -m http.server` on 8765 and an iframe of **390 px** from 8766. Virtual budgets of 30,000 to 120,000 ms were tried; there were blank screenshots and others with artwork still loading. They were repeated and completed with Chrome headless DevTools and a real wait of 12 s. The final screenshots use a viewport of 500 × 1400 and an iframe of 390 × 1400. No overlaps observed; the long name and the weight of 10264 wrap without being cut off. Full logs, screenshots and local helper in `build/qa/pokemon-detail/` (ignored by git).
 
-## Qué no se verificó
+## What was not verified
 
-- Teclado en Web: el historial se probó con eventos de mouse y `history.back()`/`history.forward()` por DevTools.
-- Ejecución en dispositivos/simuladores, iOS, landscape, lector de pantalla y teclado real. Android solo se compiló.
-- Error HTTP 5xx real en Chrome y artwork que falla en la red: el error del servidor tiene test de widget, y el placeholder nulo y el de descarga fallida tienen test.
+- Keyboard on Web: history was tested with mouse events and `history.back()`/`history.forward()` through DevTools.
+- Running on devices/simulators, iOS, landscape, screen reader and real keyboard. Android was only built.
+- A real HTTP 5xx error in Chrome and artwork that fails on the network: the server error has a widget test, and the null placeholder and the failed-download one have a test.
 
-## Decisiones tomadas en esta entrega
+## Decisions made in this delivery
 
-Ninguna cambia el spec. `docs/decisiones.md` solo suma a D22 el estado not found.
+None changes the spec. `docs/decisions.md` only adds the not found state to D22.
 
-- **Parser estricto en lo consumido:** seis stats únicos, tipos ordenados por slot, unidades enteras no negativas y artwork obligatorio pero nullable. Evita aceptar datos incompletos como un detalle válido.
-- **Cubit con estados sellados y una carga en curso:** los estados llevan datos distintos; Retry solo actúa sobre errores recuperables. Router de vida estable en `App` y clave por id para evitar reutilizar un detalle anterior.
-- **Presentación:** medidas con un decimal; barras sobre 255, según el diseño; hero y comienzo redondeado de la sheet comparten el área de solapamiento para pintar el artwork por encima, sin animarlo. Con texto grande se apilan medidas y barras para evitar desbordes.
-- **Textos nuevos sin referencia de diseño:** “Pokémon not found”, “We couldn't find that Pokémon. Head back to the Pokédex to choose another.” y “Back to Pokédex”. Unifican 404, id inválido y ruta desconocida, con salida clara al listado. Quedan registrados como sexta diferencia en **D22**.
-- **Botón de volver con `goNamed`:** cumple “siempre lleva al listado” y conserva el scroll, pero suma una entrada al historial. Después de usarlo, atrás del navegador vuelve al detalle, igual que un enlace en cualquier web. Un `pop()` no lo evita: `go_router` 18.1.5 también lo informa como entrada nueva. Evitarlo pediría llamar a `history.back()` con código solo para Web y saber si la entrada anterior es el listado; no se hace.
-- **Resto de textos:** error del detalle, Artwork unavailable, HEIGHT, WEIGHT, Base stats, Total, abreviaturas de stats, Abilities y Hidden salen del diseño y se centralizan en el ARB; las unidades se incluyen en formatos localizados. El error sin respuesta reutiliza el texto del spec. Tipos y habilidades remotos usan `DisplayFormat.name`.
+- **Strict parser on what is consumed:** six unique stats, types ordered by slot, non-negative integer units and artwork required but nullable. It avoids accepting incomplete data as a valid detail.
+- **Cubit with sealed states and one load in progress:** the states carry different data; Retry only acts on recoverable errors. Router with a stable lifetime in `App` and a key by id to avoid reusing a previous detail.
+- **Presentation:** measurements with one decimal; bars over 255, as in the design; hero and the rounded start of the sheet share the overlap area so the artwork is painted on top, without animating it. With large text, measurements and bars are stacked to avoid overflows.
+- **New texts with no design reference:** “Pokémon not found”, “We couldn't find that Pokémon. Head back to the Pokédex to choose another.” and “Back to Pokédex”. They unify 404, invalid id and unknown route, with a clear way out to the list. They are recorded as the sixth difference in **D22**.
+- **Back button with `goNamed`:** it meets “always goes to the list” and keeps the scroll, but adds an entry to the history. After using it, the browser back returns to the detail, like a link on any website. A `pop()` does not avoid it: `go_router` 18.1.5 also reports it as a new entry. Avoiding it would require calling `history.back()` with Web-only code and knowing whether the previous entry is the list; this is not done.
+- **Rest of the texts:** detail error, Artwork unavailable, HEIGHT, WEIGHT, Base stats, Total, stat abbreviations, Abilities and Hidden come from the design and are centralized in the ARB; units are included in localized formats. The no-response error reuses the spec text. Remote types and abilities use `DisplayFormat.name`.
 
-## Fuera de esta entrega
+## Out of this delivery
 
-Caché/persistencia y diagnóstico de red (entrega 3), layout lado a lado (4) y animaciones propias (5). Sin nuevos endpoints ni precarga de detalles.
+Cache/persistence and network diagnosis (delivery 3), side-by-side layout (4) and own animations (5). No new endpoints or detail preloading.
 
-## Esfuerzo real
+## Actual effort
 
-| Tipo | Tiempo |
+| Type | Time |
 |---|---|
-| Ejecución automática del agente | Inicio: 30/11/2026 17:21:58 -03 (`date`). Fin: 2026-11-30 17:39:43 -03 (`date`); unos 18 minutos de reloj, incluye lecturas, implementación, tests, builds y QA |
-| Correcciones tras la revisión del PR (agente) | Inicio: 2026-11-30 18:41:23 -03; fin: 18:45:34 -03 (`date`). Incluye la prueba de historial en Chrome, los tests del artwork, D22 y el ARB. La revisión independiente previa no se midió |
-| Trabajo humano (dirección y revisión) | A completar por Martín; no medido por el agente |
-| Esperas | Dependencias, compilaciones y capturas incluidas en el tiempo de reloj anterior; sin medición separada ni suma doble |
+| Automatic agent execution | Start: 2026-11-30 17:21:58 -03 (`date`). End: 2026-11-30 17:39:43 -03 (`date`); about 18 minutes of wall-clock time, including reading, implementation, tests, builds and QA |
+| Fixes after the PR review (agent) | Start: 2026-11-30 18:41:23 -03; end: 18:45:34 -03 (`date`). Includes the history test in Chrome, the artwork tests, D22 and the ARB. The earlier independent review was not measured |
+| Human work (direction and review) | To be filled in by Martín; not measured by the agent |
+| Waiting | Dependencies, builds and screenshots are included in the wall-clock time above; no separate measurement and no double counting |

@@ -1,68 +1,68 @@
-# Entrega 0 — Proyecto y sistema de diseño
+# Delivery 0 — Project and design system
 
-**Rama:** `chore/project-setup` · **Spec:** sección 6, entrega 0; F5.
+**Branch:** `chore/project-setup` · **Spec:** section 6, delivery 0; F5.
 
-## Qué se hizo
+## What was done
 
-- Proyecto Flutter para Android, iOS y Web, con Flutter 3.50.1 fijado en `.fvmrc`. Id de la app: `com.mtambucho.pokedex`.
-- Tres paquetes Dart en `packages/` (`pokemon_api_client`, `pokemon_cache`, `pokemon_repository`), por ahora vacíos: solo `pubspec`, lints y la librería. Cada dependencia se agrega en la entrega que la usa.
-- Sistema de diseño en `lib/design_system/`:
-  - tokens de `design/tokens.json`: colores (con los 6 tintes del listado y los 18 de tipo), escala de texto, espaciados, radios, duraciones y breakpoints;
-  - `AppPalette` como extensión del tema (`context.palette`) y un único `ThemeData` oscuro;
-  - la regla de columnas por ancho y por escalado de texto (spec, F4), en `AppBreakpoints.listColumns`;
-  - "reducir movimiento" resuelto en un solo lugar, `AppMotion.resolve`.
-- Fuentes Space Grotesk e Inter incluidas como assets (subconjunto latino, licencia OFL junto a los archivos). No se bajan en tiempo de ejecución, así funcionan sin red.
-- Textos en `lib/l10n/arb/app_en.arb`. El código generado no se commitea: lo crea `flutter pub get`.
-- Íconos de la app (de `design/icons/`) instalados en Android, iOS y Web, y el nombre visible "Pokédex" en las tres plataformas. En el manifiesto de Web se quitó el bloqueo de orientación vertical que trae la plantilla: el spec pide no bloquear la orientación.
-- `Makefile` con `make check`: formato, análisis y tests de la app y de cada paquete.
-- Una pantalla provisoria que muestra el título con el tema aplicado. La reemplaza la entrega 1.
+- Flutter project for Android, iOS and Web, with Flutter 3.50.1 pinned in `.fvmrc`. App id: `com.mtambucho.pokedex`.
+- Three Dart packages in `packages/` (`pokemon_api_client`, `pokemon_cache`, `pokemon_repository`), empty for now: only `pubspec`, lints and the library. Each dependency is added in the delivery that uses it.
+- Design system in `lib/design_system/`:
+  - tokens from `design/tokens.json`: colors (with the 6 list tints and the 18 type colors), text scale, spacing, radii, durations and breakpoints;
+  - `AppPalette` as a theme extension (`context.palette`) and a single dark `ThemeData`;
+  - the column rule by width and by text scale (spec, F4), in `AppBreakpoints.listColumns`;
+  - "reduce motion" resolved in a single place, `AppMotion.resolve`.
+- Space Grotesk and Inter fonts bundled as assets (Latin subset, OFL license next to the files). They are not downloaded at runtime, so they work without a network.
+- Texts in `lib/l10n/arb/app_en.arb`. The generated code is not committed: `flutter pub get` creates it.
+- App icons (from `design/icons/`) installed on Android, iOS and Web, and the visible name "Pokédex" on all three platforms. In the Web manifest, the portrait orientation lock that the template includes was removed: the spec asks not to lock orientation.
+- `Makefile` with `make check`: format, analysis and tests of the app and of each package.
+- A temporary screen that shows the title with the theme applied. Delivery 1 replaces it.
 
-## Cómo se verificó
+## How it was verified
 
-| Verificación | Resultado |
+| Check | Result |
 |---|---|
-| `make check` | Pasa: formato sin cambios, análisis sin observaciones, 31 tests |
-| `flutter build web --release` | Compila |
-| `flutter build apk --debug` | Compila |
-| `flutter build ios --simulator --debug` | Compila |
-| Persistencia de `sembast_web` en Chrome | Un contador guardado en IndexedDB dio 1, 2 y 3 en tres sesiones seguidas de Chrome con el mismo perfil |
-| Service worker del build de Web | El archivo generado solo se da de baja a sí mismo: no guarda la aplicación |
+| `make check` | Passes: format with no changes, analysis with no issues, 31 tests |
+| `flutter build web --release` | Builds |
+| `flutter build apk --debug` | Builds |
+| `flutter build ios --simulator --debug` | Builds |
+| `sembast_web` persistence in Chrome | A counter saved in IndexedDB gave 1, 2 and 3 in three consecutive Chrome sessions with the same profile |
+| Service worker of the Web build | The generated file only unregisters itself: it does not cache the application |
 
-Los tests cubren la regla de columnas en cada ancho (con y sin texto grande), el layout del detalle por ancho, el ciclo de tintes (incluidos los ids altos), los 18 tipos con su color de texto y el respaldo para un tipo desconocido, y que la app arranca con el tema y los textos.
+The tests cover the column rule at each width (with and without large text), the detail layout by width, the tint cycle (including high ids), the 18 types with their text color and the fallback for an unknown type, and that the app starts with the theme and the texts.
 
-La prueba de persistencia fue una verificación temprana de riesgo con código descartable, que no queda en el repo. `sembast` se agrega como dependencia en la entrega 3.
+The persistence test was an early risk check with throwaway code, which is not left in the repo. `sembast` is added as a dependency in delivery 3.
 
-## Revisión del PR
+## PR review
 
-Un agente independiente, de solo lectura, revisó la rama con el skill `pr-review`. No encontró bloqueos. Se corrigió:
+An independent, read-only agent reviewed the branch with the `pr-review` skill. It found no blockers. Fixed:
 
-- `make check` fallaba en un clon limpio, porque el código de localización se genera con `flutter pub get`. Ahora `check` empieza por `get`.
-- El texto de cuerpo heredaba el espaciado entre letras por defecto de Material. Ahora es cero, como en el diseño.
-- El id personal del equipo de Apple (`DEVELOPMENT_TEAM`) quedaba en el proyecto de iOS. Se quitó: quien compile para un dispositivo pone el suyo.
-- Los tests de la paleta eran débiles. Ahora un test compara todos los colores, los tintes y los 18 tipos contra `design/tokens.json`.
+- `make check` failed on a clean clone, because the localization code is generated by `flutter pub get`. Now `check` starts with `get`.
+- Body text inherited the default Material letter spacing. Now it is zero, as in the design.
+- The personal Apple team id (`DEVELOPMENT_TEAM`) was left in the iOS project. It was removed: whoever builds for a device sets their own.
+- The palette tests were weak. Now one test compares all the colors, the tints and the 18 types against `design/tokens.json`.
 
-Se dejó como está, a conciencia: los tokens que todavía no usa ninguna pantalla (anillo de foco, velo del hero, medidas de animación) se agregan en la entrega que los estrena.
+Left as is, on purpose: the tokens that no screen uses yet (focus ring, hero scrim, animation measurements) are added in the delivery that first uses them.
 
-## Qué no se verificó
+## What was not verified
 
-- La app no se ejecutó en un dispositivo ni en un simulador: solo se compiló para Android e iOS.
-- Las fuentes no se revisaron a ojo en pantalla.
-- La conservación del listado y del scroll al navegar se verifica en la entrega 2, cuando exista el router.
+- The app was not run on a device or a simulator: it was only built for Android and iOS.
+- The fonts were not checked by eye on screen.
+- Keeping the list and the scroll position when navigating is verified in delivery 2, when the router exists.
 
-## Decisiones tomadas en esta entrega
+## Decisions made in this delivery
 
-- **`public_member_api_docs` desactivada en la app y activa en los paquetes.** `very_good_analysis` exige comentario de documentación en cada miembro público. En los paquetes ese API es el contrato entre capas; en la app generaba comentarios que repiten el nombre.
-- **Paquetes vacíos.** Se crean ahora para fijar la estructura y que `make check` ya los recorra, sin adelantar código de otras entregas.
-- **`design_system/theme` y `design_system/tokens` separados.** Los tokens son valores; el tema es cómo llegan a los widgets.
+- **`public_member_api_docs` turned off in the app and on in the packages.** `very_good_analysis` requires a documentation comment on every public member. In the packages that API is the contract between layers; in the app it produced comments that repeat the name.
+- **Empty packages.** They are created now to fix the structure and so that `make check` already covers them, without anticipating code from other deliveries.
+- **`design_system/theme` and `design_system/tokens` separated.** Tokens are values; the theme is how they reach the widgets.
 
-## Fuera de esta entrega
+## Out of this delivery
 
-CI (opcional P3), componentes reutilizables (se crean en la entrega que los estrena), router, Cubits y dependencias de red y almacenamiento.
+CI (optional P3), reusable components (created in the delivery that first uses them), router, Cubits and network and storage dependencies.
 
-## Esfuerzo real
+## Actual effort
 
-| Tipo | Tiempo |
+| Type | Time |
 |---|---|
-| Ejecución automática del agente | Unos 10 minutos de reloj (15:38 a 15:48 del 30/11/2026), incluidas las compilaciones |
-| Trabajo humano (revisión de esta entrega) | A completar por Martín |
-| Esperas | A completar |
+| Automatic agent execution | About 10 minutes of wall-clock time (15:38 to 15:48 on 2026-11-30), including the builds |
+| Human work (review of this delivery) | To be filled in by Martín |
+| Waiting | To be filled in |
