@@ -3,18 +3,16 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:pokedex/app/cached_svg_loader.dart';
 
-/// Runs before every test file: list cards and the detail draw a local SVG
-/// instead of going to the image cache and the network. Tests of the loader
-/// itself replace it again.
+/// Runs before every test file: compiles the local SVG that list cards and
+/// the detail draw in tests instead of going to the image cache and the
+/// network (see `TestPokemonImages`).
 ///
 /// The SVG is compiled here, once, because compiling runs in an isolate,
 /// which the fake clock of widget tests does not wait for. Tests then get
 /// it at once.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   TestSvg.bytes = await const SvgStringLoader(TestSvg.source).loadBytes(null);
-  svgLoaderFor = TestSvg.new;
   await testMain();
 }
 
