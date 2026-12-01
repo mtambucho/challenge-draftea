@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # The Flutter version is pinned in .fvmrc; CI installs that same one.
       - name: Read the pinned Flutter version
