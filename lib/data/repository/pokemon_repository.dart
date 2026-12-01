@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:pokedex/data/api/api.dart';
 import 'package:pokedex/data/cache/cache.dart';
 import 'package:pokedex/data/repository/cache_mapping.dart';
+import 'package:pokedex/data/repository/cache_write_coordinator.dart';
 import 'package:pokedex/data/repository/fetched.dart';
 import 'package:pokedex/data/repository/models/pokemon_detail.dart';
 import 'package:pokedex/data/repository/models/pokemon_list_item.dart';
@@ -71,13 +72,7 @@ class PokemonRepository {
   final PokemonCache _cache;
   final DateTime Function() _now;
 
-  /// How many network requests have started: the number of the latest one.
-  int _requests = 0;
-
-  /// For each entry, the number of the latest-started request that updated
-  /// or deleted what is saved. It grows up to one item per page and detail
-  /// visited while the app runs.
-  final _lastChangedBy = <Object, int>{};
+  final _writes = CacheWriteCoordinator();
 
   /// The longest a network request may take before it counts as no
   /// response.
@@ -161,7 +156,7 @@ class PokemonRepository {
     int offset, {
     required PokemonPage? saved,
   }) async {
-    final request = ++_requests;
+    final request = _writes.startRequest();
     final PokemonPage page;
     try {
       final response = await _guard(
@@ -181,7 +176,7 @@ class PokemonRepository {
       rethrow;
     }
 
-    await _store(
+    await _writes.change(
       (PokemonPage, offset),
       request,
       () => _cache.writePage(
@@ -199,7 +194,7 @@ class PokemonRepository {
     required PokemonDetail? saved,
   }) async {
     final entry = (PokemonDetail, id);
-    final request = ++_requests;
+    final request = _writes.startRequest();
     final PokemonDetail detail;
     try {
       final response = await _guard(() => _apiClient.getPokemon(id));
@@ -219,7 +214,7 @@ class PokemonRepository {
       );
     } on PokemonNotFoundException {
       // The 404 wins over the saved entry, which no longer exists remotely.
-      await _store(entry, request, () => _cache.deleteDetail(id));
+      await _writes.change(entry, request, () => _cache.deleteDetail(id));
       rethrow;
     } on PokemonRepositoryException catch (error) {
       if (saved != null && _allowsSavedData(error)) {
@@ -228,7 +223,7 @@ class PokemonRepository {
       rethrow;
     }
 
-    await _store(
+    await _writes.change(
       entry,
       request,
       () => _cache.writeDetail(
@@ -255,27 +250,6 @@ class PokemonRepository {
       return await read();
     } on PokemonCacheException {
       return null;
-    }
-  }
-
-  /// Runs [write], the change the network request numbered [request] makes
-  /// to the saved [entry], unless a request that started later already
-  /// changed it: this one carries older data. Changes are handed to the
-  /// cache in the order they are accepted here, and it applies them in that
-  /// order.
-  ///
-  /// Storage failures are ignored: the valid remote data is shown anyway.
-  Future<void> _store(
-    Object entry,
-    int request,
-    Future<void> Function() write,
-  ) async {
-    if ((_lastChangedBy[entry] ?? 0) > request) return;
-    _lastChangedBy[entry] = request;
-    try {
-      await write();
-    } on PokemonCacheException {
-      // Nothing to do.
     }
   }
 
