@@ -42,6 +42,9 @@ class PokemonHero extends StatelessWidget {
     child: Hero(
       tag: tagFor(id),
       curve: AppMotion.standard,
+      // The sprite also follows a back swipe (iOS, macOS) or a predictive
+      // back (Android).
+      transitionOnUserGestures: true,
       // Flutter takes the shuttle from the destination, or else from the
       // source: the landing end is one of the two in both directions.
       flightShuttleBuilder: landing ? _cardSprite : null,

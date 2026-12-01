@@ -25,7 +25,9 @@ class PokemonDetailLoadingHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final background = ColoredBox(color: context.palette.surface3);
-    const artwork = SkeletonBox(radius: AppRadius.line);
+    // The same placeholder as the loaded artwork while its image loads, so
+    // nothing changes in the slot when the data arrives first.
+    const artwork = SkeletonBox(radius: AppRadius.spriteSkeleton);
     return ExcludeSemantics(
       child: sideBySide
           ? PokemonDetailSideHeroFrame(
