@@ -45,6 +45,9 @@ class PokedexCubit extends Cubit<PokedexState> {
   /// The page streams being listened to, cancelled by a refresh or [close].
   final _pending = <StreamIterator<Fetched<PokemonPage>>>{};
 
+  /// Expired pages on screen whose update has not arrived yet.
+  int _revalidating = 0;
+
   /// Loads the first page, showing skeletons. Does nothing if it is already
   /// loading or if items are already loaded.
   Future<void> load() async {
@@ -91,6 +94,9 @@ class PokedexCubit extends Cubit<PokedexState> {
   Future<void> refresh() async {
     if (state.isRefreshing) return;
     final generation = ++_generation;
+    // Cancelling them leaves expired pages on screen with no outcome: if the
+    // refresh fails too, they get the saved-data notice (spec, F3).
+    final cancelsUpdates = _revalidating > 0;
     _cancelPending();
 
     if (state.status != PokedexStatus.success) {
@@ -121,9 +127,7 @@ class PokedexCubit extends Cubit<PokedexState> {
         // refresh failed and the list stays.
         final failure = await _classifier.classify(error);
         if (generation != _generation) return;
-        emit(
-          state.copyWith(isRefreshing: false, refreshFailure: () => failure),
-        );
+        emit(_refreshFailed(failure, cancelsUpdates: cancelsUpdates));
         return;
       }
       if (generation != _generation) return;
@@ -142,8 +146,27 @@ class PokedexCubit extends Cubit<PokedexState> {
     } on Object catch (error, stackTrace) {
       final failure = await _failureOf(error, stackTrace);
       if (generation != _generation) return;
-      emit(state.copyWith(isRefreshing: false, refreshFailure: () => failure));
+      emit(_refreshFailed(failure, cancelsUpdates: cancelsUpdates));
     }
+  }
+
+  /// The state after a refresh that failed with [failure]: the list stays.
+  /// If the refresh cancelled the updates of expired pages on screen, those
+  /// pages are saved data that could not be updated, so they get the notice
+  /// unless one is already shown.
+  PokedexState _refreshFailed(
+    LoadFailure failure, {
+    required bool cancelsUpdates,
+  }) {
+    return state.copyWith(
+      isRefreshing: false,
+      refreshFailure: () => failure,
+      savedData: cancelsUpdates && state.savedData == null
+          ? () => failure is OfflineFailure
+                ? SavedDataNotice.offline
+                : SavedDataNotice.couldNotUpdate
+          : null,
+    );
   }
 
   /// Stops listening to the pages in flight and to their updates.
@@ -255,7 +278,12 @@ class PokedexCubit extends Cubit<PokedexState> {
         return;
       }
       if (result.isRevalidating) {
-        await _applyUpdate(results, generation: generation, offset: offset);
+        _revalidating++;
+        try {
+          await _applyUpdate(results, generation: generation, offset: offset);
+        } finally {
+          _revalidating--;
+        }
       }
     } finally {
       if (results != null) {
@@ -318,9 +346,14 @@ class PokedexCubit extends Cubit<PokedexState> {
     ];
     _pageLengths[offset] = segment.length;
     final isLastPage = offset + PokemonRepository.pageSize == state.nextOffset;
+    // An update that ends the list also ends a failed request for the page
+    // after it: there is nothing left to retry.
+    final endsList = isLastPage && !result.value.hasMore;
     return state.copyWith(
       items: [...before, ...segment, ...after],
       hasMore: isLastPage ? result.value.hasMore : null,
+      nextPageStatus: endsList ? PokedexNextPageStatus.idle : null,
+      nextPageFailure: endsList ? () => null : null,
       savedData: () => _noticeAfterPage(result, null),
     );
   }

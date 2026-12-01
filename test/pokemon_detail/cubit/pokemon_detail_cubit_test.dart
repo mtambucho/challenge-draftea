@@ -177,10 +177,14 @@ void main() {
         final completer = Completer<Fetched<PokemonDetail>>();
         answer(() => Stream.fromFuture(completer.future));
         final cubit = build();
+        final states = <PokemonDetailState>[];
+        final subscription = cubit.stream.listen(states.add);
         final load = cubit.load();
         await cubit.close();
         completer.complete(Fetched(detail));
         await load;
+        await subscription.cancel();
+        expect(states, [const PokemonDetailLoading()]);
       });
       test('does not emit after closing while it asks the network '
           'state', () async {

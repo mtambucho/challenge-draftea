@@ -876,6 +876,76 @@ void main() {
         ],
       );
 
+      late StreamController<Fetched<PokemonPage>> cancelledByRefresh;
+      blocTest<PokedexCubit, PokedexState>(
+        'a failed refresh that cancelled a pending update shows the notice',
+        setUp: () {
+          cancelledByRefresh = answerRevalidating(40, _page1);
+          answerPage(
+            0,
+            () => Future.error(const PokemonNoResponseException()),
+            forceRefresh: true,
+          );
+        },
+        build: build,
+        seed: () => _loaded(_page0.items),
+        act: (cubit) async {
+          unawaited(cubit.loadMore());
+          await settle();
+          await cubit.refresh();
+          expect(cancelledByRefresh.hasListener, isFalse);
+        },
+        verify: (cubit) {
+          expect(cubit.state.items, [..._page0.items, ..._page1.items]);
+          expect(cubit.state.refreshFailure, const NoResponseFailure());
+          expect(cubit.state.savedData, SavedDataNotice.couldNotUpdate);
+        },
+      );
+
+      blocTest<PokedexCubit, PokedexState>(
+        'a failed refresh with no pending update adds no notice',
+        setUp: () => answerPage(
+          0,
+          () => Future.error(const PokemonNoResponseException()),
+          forceRefresh: true,
+        ),
+        build: build,
+        seed: () => _loaded(_page0.items),
+        act: (cubit) => cubit.refresh(),
+        verify: (cubit) {
+          expect(cubit.state.refreshFailure, const NoResponseFailure());
+          expect(cubit.state.savedData, isNull);
+        },
+      );
+
+      late StreamController<Fetched<PokemonPage>> endsTheList;
+      blocTest<PokedexCubit, PokedexState>(
+        'an update that ends the list clears a failed next page',
+        setUp: () {
+          endsTheList = answerRevalidating(0, _page0);
+          answerPage(
+            40,
+            () => Future.error(const PokemonNoResponseException()),
+          );
+        },
+        build: build,
+        act: (cubit) async {
+          unawaited(cubit.load());
+          await settle();
+          await cubit.loadMore();
+          expect(cubit.state.nextPageStatus, PokedexNextPageStatus.failure);
+          endsTheList.add(
+            Fetched(PokemonPage(items: _page0.items, hasMore: false)),
+          );
+          await settle();
+        },
+        verify: (cubit) {
+          expect(cubit.state.hasMore, isFalse);
+          expect(cubit.state.nextPageStatus, PokedexNextPageStatus.idle);
+          expect(cubit.state.nextPageFailure, isNull);
+        },
+      );
+
       late StreamController<Fetched<PokemonPage>> classifying;
       late Completer<bool> offlineAnswer;
       blocTest<PokedexCubit, PokedexState>(

@@ -541,17 +541,24 @@ void main() {
 
       test('a 404 fails the stream even if deleting the saved detail '
           'fails', () async {
+        await saveOldDetail(expired);
+        final saved = await cache.readDetail(25);
         final failing = _MockPokemonCache();
-        when(() => failing.readDetail(25)).thenAnswer(
-          (_) async => CachedDetail(id: 25, fields: const {}, fetchedAt: start),
-        );
+        when(() => failing.readDetail(25)).thenAnswer((_) async => saved);
         when(() => failing.deleteDetail(25))
             .thenThrow(const PokemonCacheException('locked'));
         answerDetail(() => Future.error(PokemonApiHttpException(404)));
 
         await expectLater(
-          build(withCache: failing).watchPokemon(25).first,
-          throwsA(isA<PokemonNotFoundException>()),
+          build(withCache: failing).watchPokemon(25),
+          emitsInOrder([
+            isA<Fetched<PokemonDetail>>().having(
+              (result) => result.isRevalidating,
+              'isRevalidating',
+              isTrue,
+            ),
+            emitsError(isA<PokemonNotFoundException>()),
+          ]),
         );
         verify(() => failing.deleteDetail(25)).called(1);
       });
