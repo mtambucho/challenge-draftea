@@ -46,7 +46,7 @@ Si falta un token, se agrega al sistema de diseño tomándolo de `design/tokens.
 - Los textos fijos van en `lib/l10n/arb/app_en.arb` y se leen con `context.l10n`.
 - Los datos remotos (nombres, tipos, habilidades) se muestran con formato y no van al ARB.
 - Un Cubit no devuelve textos: emite un estado o un tipo de error y la vista lo traduce.
-- La app nunca afirma "Offline" (spec, F3).
+- La app dice "offline" solo cuando, después de una falla sin respuesta, el sistema informa que no hay ninguna red; si no, "Can't reach the server" (spec, F3; D19).
 
 ## 4. Estados
 

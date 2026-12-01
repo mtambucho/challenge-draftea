@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokedex/app/app.dart';
 import 'package:pokedex/app/app_router.dart';
+import 'package:pokedex/app/network_status.dart';
 import 'package:pokedex/pokedex/pokedex.dart';
 import 'package:pokedex/pokedex/view/widgets/pokemon_card.dart';
 import 'package:pokedex/pokemon_detail/pokemon_detail.dart';
@@ -14,6 +15,8 @@ import '../helpers/pokemon_detail_fixture.dart';
 
 class _MockRepository extends Mock implements PokemonRepository;
 
+class _MockNetworkStatus extends Mock implements NetworkStatus;
+
 void main() {
   group('Navigation', () {
     late PokemonRepository repository;
@@ -21,20 +24,27 @@ void main() {
     setUp(() {
       repository = _MockRepository();
       when(() => repository.fetchPage(offset: any(named: 'offset'))).thenAnswer(
-        (_) async => const PokemonPage(
-          items: [PokemonListItem(id: 25, name: 'pikachu')],
-          hasMore: false,
+        (_) async => const Fetched(
+          PokemonPage(
+            items: [PokemonListItem(id: 25, name: 'pikachu')],
+            hasMore: false,
+          ),
         ),
       );
       when(() => repository.fetchPokemon(any()))
-          .thenAnswer((_) async => pokemonDetailFixture());
+          .thenAnswer((_) async => Fetched(pokemonDetailFixture()));
     });
     Future<void> pump(WidgetTester tester, String location) async {
       router = createAppRouter(initialLocation: location);
       addTearDown(router.dispose);
       await tester.pumpWidget(
-        RepositoryProvider.value(
-          value: repository,
+        MultiRepositoryProvider(
+          providers: [
+            RepositoryProvider.value(value: repository),
+            RepositoryProvider<NetworkStatus>.value(
+              value: _MockNetworkStatus(),
+            ),
+          ],
           child: App(router: router),
         ),
       );
@@ -87,13 +97,15 @@ void main() {
       tester,
     ) async {
       when(() => repository.fetchPage(offset: 0)).thenAnswer(
-        (_) async => PokemonPage(
-          items: List.generate(
-            40,
-            (index) =>
-                PokemonListItem(id: index + 1, name: 'pokemon-${index + 1}'),
+        (_) async => Fetched(
+          PokemonPage(
+            items: List.generate(
+              40,
+              (index) =>
+                  PokemonListItem(id: index + 1, name: 'pokemon-${index + 1}'),
+            ),
+            hasMore: false,
           ),
-          hasMore: false,
         ),
       );
       await pump(tester, '/');

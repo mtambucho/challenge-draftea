@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
+import 'package:pokedex/app/image_cache.dart';
 import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/l10n/l10n.dart';
 import 'package:pokemon_repository/pokemon_repository.dart';
@@ -91,6 +92,7 @@ class PokemonDetailHero extends StatelessWidget {
                     ? ImageUnavailable(label: context.l10n.artworkUnavailable)
                     : CachedNetworkImage(
                         imageUrl: artworkUrl,
+                        cacheManager: pokemonImageCacheManager,
                         imageBuilder: (context, provider) =>
                             ExcludeSemantics(child: Image(image: provider)),
                         fadeInDuration: Duration.zero,

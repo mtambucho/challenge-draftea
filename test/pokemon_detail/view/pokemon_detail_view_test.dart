@@ -44,23 +44,42 @@ void main() {
       expect(find.byType(SkeletonBox), findsWidgets);
       expect(find.text('Retry'), findsNothing);
     });
-    for (final noResponse in [true, false]) {
-      testWidgets(
-        'shows the ${noResponse ? 'connection' : 'server'} error and retries',
-        (tester) async {
-          await pump(tester, PokemonDetailError(noResponse: noResponse));
-          expect(
-            find.text(
-              noResponse ? "Can't reach the server" : 'This one got away',
-            ),
-            findsOneWidget,
-          );
-          expect(find.textContaining('Offline'), findsNothing);
-          await tester.tap(find.text('Retry'));
-          verify(() => cubit.retry()).called(1);
-        },
-      );
+    for (final (failure, title) in [
+      (PokemonDetailFailure.offline, 'Not in your saved Pokédex'),
+      (PokemonDetailFailure.noResponse, "Can't reach the server"),
+      (PokemonDetailFailure.badResponse, 'This one got away'),
+    ]) {
+      testWidgets('shows the ${failure.name} error and retries', (
+        tester,
+      ) async {
+        await pump(tester, PokemonDetailError(failure));
+        expect(find.text(title), findsOneWidget);
+        await tester.tap(find.text('Retry'));
+        verify(() => cubit.retry()).called(1);
+      });
     }
+    for (final (savedData, message) in [
+      (PokemonDetailSavedData.offline, 'Offline — showing saved data'),
+      (
+        PokemonDetailSavedData.couldNotUpdate,
+        "Showing saved data — couldn't update",
+      ),
+    ]) {
+      testWidgets('shows the ${savedData.name} banner over saved data', (
+        tester,
+      ) async {
+        await pump(
+          tester,
+          PokemonDetailLoaded(pokemonDetailFixture(), savedData: savedData),
+        );
+        expect(find.text(message), findsOneWidget);
+        expect(find.byType(NoticeBanner), findsOneWidget);
+      });
+    }
+    testWidgets('shows no banner for current data', (tester) async {
+      await pump(tester, PokemonDetailLoaded(pokemonDetailFixture()));
+      expect(find.byType(NoticeBanner), findsNothing);
+    });
     testWidgets('not found offers the list link without Retry', (tester) async {
       await pump(tester, const PokemonDetailNotFound());
       expect(find.text('Pokémon not found'), findsOneWidget);

@@ -95,6 +95,16 @@ abstract final class AppTextStyle {
     letterSpacing: 0,
   );
 
+  /// Text of a banner notice, such as "Offline — showing saved data". Taken
+  /// from the offline banner of `design/source/V2_List.dc.html`.
+  static const notice = TextStyle(
+    fontFamily: bodyFamily,
+    fontWeight: FontWeight.w600,
+    fontSize: 13,
+    height: 18 / 13,
+    letterSpacing: 0,
+  );
+
   /// Uppercase labels and badges. The widget applies the uppercase.
   static const label = TextStyle(
     fontFamily: bodyFamily,

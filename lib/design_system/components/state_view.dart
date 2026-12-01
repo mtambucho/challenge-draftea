@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pokedex/design_system/components/primary_button.dart';
 import 'package:pokedex/design_system/theme/app_palette.dart';
@@ -80,8 +83,8 @@ class StateView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: _messageMaxWidth),
+            _MaxWidthBox(
+              maxWidth: _messageMaxWidth,
               child: Text(
                 message,
                 textAlign: TextAlign.center,
@@ -122,4 +125,45 @@ class _Disc extends StatelessWidget {
       child: child,
     );
   }
+}
+
+/// Limits its child to [maxWidth], also when its intrinsic height is
+/// measured.
+///
+/// A [ConstrainedBox] measures the child at the full incoming width, so a
+/// message that wraps at [maxWidth] reports fewer lines than it shows. A
+/// `SliverFillRemaining(hasScrollBody: false)` then makes the state too
+/// short and it overflows when the space left is small.
+class _MaxWidthBox extends SingleChildRenderObjectWidget {
+  const new({required this.maxWidth, super.child});
+
+  final double maxWidth;
+
+  @override
+  RenderConstrainedBox createRenderObject(BuildContext context) =>
+      _RenderMaxWidthBox(maxWidth);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderMaxWidthBox renderObject,
+  ) {
+    renderObject.additionalConstraints = BoxConstraints(maxWidth: maxWidth);
+  }
+}
+
+class _RenderMaxWidthBox extends RenderConstrainedBox {
+  new(double maxWidth)
+    : super(additionalConstraints: BoxConstraints(maxWidth: maxWidth));
+
+  double _limit(double width) =>
+      math.min(width, additionalConstraints.maxWidth);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      super.computeMinIntrinsicHeight(_limit(width));
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      super.computeMaxIntrinsicHeight(_limit(width));
 }

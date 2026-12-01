@@ -91,9 +91,14 @@ class PokedexFooter extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      state.nextPageFailure == PokedexFailure.noResponse
-                          ? l10n.pokedexLoadMoreNoResponseMessage
-                          : l10n.pokedexLoadMoreErrorMessage,
+                      switch (state.nextPageFailure) {
+                        PokedexFailure.offline =>
+                          l10n.pokedexLoadMoreOfflineMessage,
+                        PokedexFailure.noResponse =>
+                          l10n.pokedexLoadMoreNoResponseMessage,
+                        PokedexFailure.badResponse ||
+                        null => l10n.pokedexLoadMoreErrorMessage,
+                      },
                       style: textTheme.bodySmall?.copyWith(
                         color: palette.textSecondary,
                       ),
