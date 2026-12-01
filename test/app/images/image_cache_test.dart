@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokedex/app/image_cache.dart';
+import 'package:pokedex/app/images/image_cache.dart';
 
 void main() {
   group(ImageCacheLimits, () {

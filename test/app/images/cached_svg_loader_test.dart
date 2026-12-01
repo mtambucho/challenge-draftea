@@ -5,29 +5,12 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:pokedex/app/cached_svg_loader.dart';
-import 'package:pokedex/app/image_cache.dart';
+import 'package:pokedex/app/images/cached_svg_loader.dart';
 
 class _MockCacheManager extends Mock implements BaseCacheManager;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-
-  group('cachedSvgLoader', () {
-    // A widget test, like the app: creating the cache asks the platform for
-    // its directories.
-    testWidgets('goes through the image cache on iOS and Android', (
-      tester,
-    ) async {
-      final loader = cachedSvgLoader('https://example.com/25.svg');
-
-      expect(loader, isA<CachedSvgLoader>());
-      expect(
-        (loader as CachedSvgLoader).cacheManager,
-        same(pokemonImageCacheManager),
-      );
-    });
-  });
 
   group(CachedSvgLoader, () {
     const url = 'https://example.com/25.svg';

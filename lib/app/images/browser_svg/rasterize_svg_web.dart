@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'dart:ui_web' as ui_web;
 
-import 'package:pokedex/app/frame_paced_queue.dart';
+import 'package:pokedex/app/images/frame_paced_queue.dart';
 import 'package:web/web.dart' as web;
 
 /// Drawing an SVG runs on the browser's main thread, which is also the UI

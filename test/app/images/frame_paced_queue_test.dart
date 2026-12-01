@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokedex/app/frame_paced_queue.dart';
+import 'package:pokedex/app/images/frame_paced_queue.dart';
 
 const _timeout = Duration(seconds: 2);
 

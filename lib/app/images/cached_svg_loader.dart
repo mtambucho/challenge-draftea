@@ -2,11 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:pokedex/app/image_cache.dart';
 
 /// How many compiled SVGs stay in memory (`svg.cache`), set in `main`.
 ///
@@ -15,23 +13,6 @@ import 'package:pokedex/app/image_cache.dart';
 /// default byte limit (32 MB), which bounds the memory either way (D43).
 abstract final class SvgCacheLimits {
   static const maxEntries = 500;
-}
-
-/// The loader of each remote SVG the app draws (list cards and the detail).
-/// Tests replace it to load without a cache or a network.
-BytesLoader Function(String url) svgLoaderFor = cachedSvgLoader;
-
-/// The loader of a remote SVG: through the image cache on iOS and Android,
-/// so an SVG already seen shows without a network (spec, F3; decision D18).
-///
-/// `cached_network_image` only draws bitmaps, so the SVG goes through the
-/// same [CacheManager] by hand. On Web the browser fetches it and the
-/// service worker keeps it (decision D38).
-BytesLoader cachedSvgLoader(String url) {
-  final cacheManager = pokemonImageCacheManager;
-  return kIsWeb || cacheManager == null
-      ? SvgNetworkLoader(url)
-      : CachedSvgLoader(url, cacheManager: cacheManager);
 }
 
 /// An [SvgLoader] that reads the file from a [CacheManager].

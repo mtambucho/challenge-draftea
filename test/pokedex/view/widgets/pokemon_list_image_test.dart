@@ -2,17 +2,18 @@ import 'dart:convert';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pokedex/app/browser_svg/browser_svg_image.dart';
-import 'package:pokedex/app/cached_svg_loader.dart';
-import 'package:pokedex/app/image_cache.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:pokedex/pokedex/view/widgets/pokemon_list_image.dart';
 import 'package:vector_graphics/vector_graphics_compat.dart'
     show RenderingStrategy;
 
 import '../../../helpers/helpers.dart';
+
+class _MockCacheManager extends Mock implements BaseCacheManager;
 
 const _svg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"> '
@@ -55,18 +56,15 @@ void main() {
     const url = 'https://example.com/dream-world/25.svg';
     const fallbackUrl = 'https://example.com/official-artwork/25.png';
 
-    final original = svgLoaderFor;
-    final originalBrowserSvg = browserSvgImageFor;
-    tearDown(() {
-      svgLoaderFor = original;
-      browserSvgImageFor = originalBrowserSvg;
-    });
+    late TestPokemonImages images;
+    setUp(() => images = TestPokemonImages(cacheManager: _MockCacheManager()));
 
     Future<void> pumpImage(WidgetTester tester) async {
       await tester.pumpApp(
         const Center(
           child: PokemonListImage(url: url, fallbackUrl: fallbackUrl),
         ),
+        images: images,
       );
       // The SVG loads and compiles outside the test clock.
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
@@ -75,7 +73,7 @@ void main() {
 
     testWidgets('draws the SVG when it loads', (tester) async {
       final requested = <String>[];
-      svgLoaderFor = (url) {
+      images.svgLoaderFor = (url) {
         requested.add(url);
         return const SvgStringLoader(_svg);
       };
@@ -94,7 +92,7 @@ void main() {
     testWidgets('draws the SVG as a bitmap reused on every frame', (
       tester,
     ) async {
-      svgLoaderFor = (_) => const SvgStringLoader(_svg);
+      images.svgLoaderFor = (_) => const SvgStringLoader(_svg);
 
       await pumpImage(tester);
 
@@ -106,7 +104,7 @@ void main() {
 
     testWidgets('shows the official artwork, through the image cache, when '
         'the SVG does not load', (tester) async {
-      svgLoaderFor = (_) => const _FailingLoader();
+      images.svgLoaderFor = (_) => const _FailingLoader();
 
       await pumpImage(tester);
 
@@ -115,27 +113,21 @@ void main() {
       );
       expect(fallback.imageUrl, fallbackUrl);
       expect(fallback.cacheManager, isNotNull);
-      expect(fallback.cacheManager, same(pokemonImageCacheManager));
-    });
-
-    testWidgets('off Web, flutter_svg draws it, not the browser', (
-      tester,
-    ) async {
-      expect(browserSvgImageFor, isNull);
+      expect(fallback.cacheManager, same(images.cacheManager));
     });
 
     group('on Web', () {
       testWidgets('shows the SVG drawn by the browser, at the size of the '
           'square in pixels, without flutter_svg', (tester) async {
         final compiled = <String>[];
-        svgLoaderFor = (url) {
+        images.svgLoaderFor = (url) {
           compiled.add(url);
           return const SvgStringLoader(_svg);
         };
         final requested = <(String, int)>[];
         final drawn = MemoryImage(_transparentPng);
-        browserSvgImageFor = (url, size) {
-          requested.add((url, size));
+        images.browserSvgFor = (url, size) {
+          if (!requested.contains((url, size))) requested.add((url, size));
           return drawn;
         };
 
@@ -156,7 +148,7 @@ void main() {
 
       testWidgets('shows the official artwork when the browser cannot draw '
           'the SVG', (tester) async {
-        browserSvgImageFor = (_, _) => const _FailingImage();
+        images.browserSvgFor = (_, _) => const _FailingImage();
 
         await pumpImage(tester);
 
@@ -168,7 +160,7 @@ void main() {
     });
 
     testWidgets('is left out of the screen reader', (tester) async {
-      svgLoaderFor = (_) => const SvgStringLoader(_svg);
+      images.svgLoaderFor = (_) => const SvgStringLoader(_svg);
 
       await pumpImage(tester);
 

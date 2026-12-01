@@ -4,8 +4,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pokedex/app/app.dart';
 import 'package:pokedex/app/app_bloc_observer.dart';
-import 'package:pokedex/app/cached_svg_loader.dart';
 import 'package:pokedex/app/failure/failure.dart';
+import 'package:pokedex/app/images/cached_svg_loader.dart';
+import 'package:pokedex/app/images/pokemon_images.dart';
 import 'package:pokedex/app/network_status.dart';
 import 'package:pokemon_api_client/pokemon_api_client.dart';
 import 'package:pokemon_cache/pokemon_cache.dart';
@@ -29,6 +30,7 @@ Future<void> main() async {
       providers: [
         RepositoryProvider.value(value: repository),
         RepositoryProvider.value(value: networkStatus),
+        RepositoryProvider(create: (_) => PokemonImages.platform()),
         RepositoryProvider(
           create: (_) => FailureClassifier(networkStatus: networkStatus),
         ),
