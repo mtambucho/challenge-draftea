@@ -59,7 +59,6 @@ abstract final class CacheMapping {
             {'name': ability.name, 'isHidden': ability.isHidden},
         ],
         'artworkUrl': detail.artworkUrl,
-        'animatedArtworkUrl': detail.animatedArtworkUrl,
       },
       fetchedAt: fetchedAt,
     );
@@ -76,8 +75,6 @@ abstract final class CacheMapping {
     final stats = fields['stats'];
     final abilities = fields['abilities'];
     final artworkUrl = fields['artworkUrl'];
-    // Optional: details saved before it existed do not have it (D4).
-    final animated = fields['animatedArtworkUrl'];
     if (name is! String ||
         // Numbers are read as num: a whole double can come back as an int.
         height is! num ||
@@ -120,7 +117,6 @@ abstract final class CacheMapping {
       stats: statValues,
       abilities: abilityList,
       artworkUrl: artworkUrl as String?,
-      animatedArtworkUrl: animated is String ? animated : null,
     );
   }
 }

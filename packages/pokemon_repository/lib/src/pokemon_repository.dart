@@ -197,7 +197,6 @@ class PokemonRepository {
             PokemonAbility(name: ability.name, isHidden: ability.isHidden),
         ],
         artworkUrl: response.artworkUrl,
-        animatedArtworkUrl: response.animatedArtworkUrl,
       );
     } on PokemonNotFoundException {
       // The 404 wins over the saved entry, which no longer exists remotely.
