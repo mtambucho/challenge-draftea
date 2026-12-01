@@ -60,9 +60,10 @@ Each criterion is verified with an automated test or with a manual QA step from 
 
 **Content**
 
-- Grid of cards with sprite, number (`#025`, at least 3 digits) and capitalized name.
+- Grid of cards with image, number (`#025`, at least 3 digits) and capitalized name.
 - The data comes from `GET /pokemon?limit=40&offset=n`.
-- The id is extracted from the `url` of each item and used to build the sprite URL: there are no additional requests to the detail endpoint. Each sprite is downloaded as an image when its card enters the screen.
+- The id is extracted from the `url` of each item and used to build the image URL: there are no additional requests to the detail endpoint. Each image is downloaded when its card enters the screen.
+- The image is the SVG illustration of the Pokémon; if it does not exist or does not load, the official artwork; without either, a placeholder (D40).
 
 **States**
 
@@ -131,8 +132,8 @@ These are three different capabilities, with different guarantees per platform:
 
 **Images**
 
-- Mobile: `cached_network_image` stores each downloaded image as a file in the app's cache directory, capped at 2,000 files and 30 days. The operating system can clear that directory if it needs space.
-- Web: the service worker stores each downloaded sprite and artwork, capped at 2,000 images; when the cap is exceeded it deletes the oldest. It only stores complete and valid responses. An image never seen shows the placeholder without network.
+- Mobile: `cached_network_image` stores each downloaded image as a file in the app's cache directory, capped at 2,000 files and 30 days. The list SVGs are stored in the same cache. The operating system can clear that directory if it needs space.
+- Web: the service worker stores each downloaded image (list SVG and artwork), capped at 2,000 images; when the cap is exceeded it deletes the oldest. It only stores complete and valid responses. An image never seen shows the placeholder without network.
 
 **Policy: cache-first with a 24 h TTL; stale data is shown at once and updated in the background**
 
@@ -235,7 +236,7 @@ These are concrete checks. Full WCAG AA conformance is not claimed.
 - With "reduce motion" active, no animation of the app's own runs (section 5): the change is instant.
 - The lists build only the visible items. No blur or large shadows are used.
 - **Images on mobile:** they are decoded at the size they are shown.
-- **Images on Web:** that decoding adjustment does not apply. The mitigation is the source: the list uses the 96 px sprite, and the large artwork is requested only in the detail.
+- **Images on Web:** that decoding adjustment does not apply. The mitigation is the source: the list uses the SVG, of 15 to 60 KB, and the large artwork only for the Pokémon without an SVG (D40).
 
 ## 5. Animations and optional polish
 
@@ -287,6 +288,8 @@ One branch and one PR per delivery. Each delivery leaves a short note in `docs/f
 
 **Intermediate delivery `feat/design-v2-states`** (requested by Martín on 2026-11-30, between deliveries 3 and 4): it incorporates the v2 design update (`design/CHANGELOG.md`): a single failure classifier, states, footer, saved data notice and failed refresh notice with the icon and color of each case, refresh button on Web, card with a minimum height and page transitions without animation with "reduce motion". It does not change the scope: it adjusts what was done in delivery 3 to the new design and prepares delivery 5 (centralized durations). The notice locations in landscape and desktop arrive with the layouts of delivery 4.
 
+**Intermediate delivery `feat/list-svg-artwork`** (requested by Martín on 2026-12-01, after the deliveries): the list image changes from the pixelated sprite to the SVG illustration, with the official artwork as fallback (D40). It does not change the scope: R2 and R13 are still met, with no additional requests to the API. It goes before the animated image of the detail, which is a separate PR.
+
 **Timebox:** the maximum of one day of effective development set by the challenge is respected. The estimates are indicative and do not set an additional hour limit. The real time spent is recorded. Functional requirements, tests and documentation are prioritized; visual polish is done with the available time.
 
 **Order:** deliveries 0 to 4 cover everything the brief requires and are verified before closing the animations: A1 waits for the merge of 4 (see Parallel work). Delivery 6 (README and QA) has its time reserved: neither the animations nor the polish consume it.
@@ -309,11 +312,11 @@ One branch and one PR per delivery. Each delivery leaves a short note in `docs/f
 
 **Manual QA** (delivery 6; the result is noted in the README)
 
-- **Mobile, persistence** (Android and iOS): load two pages, go through all their cards and wait for the sprites to show; open a detail and wait for the artwork; kill the process; turn on airplane mode; reopen. The 80 items show with their sprites and the visited detail with its artwork. Continuing to scroll shows the retry at the bottom, not the end of the list. An unvisited detail shows the "offline" state ("Not in your saved Pokédex").
+- **Mobile, persistence** (Android and iOS): load two pages, go through all their cards and wait for the images to show; open a detail and wait for the artwork; kill the process; turn on airplane mode; reopen. The 80 items show with their images and the visited detail with its artwork. Continuing to scroll shows the retry at the bottom, not the end of the list. An unvisited detail shows the "offline" state ("Not in your saved Pokédex").
 - **Mobile, network with no response:** with WiFi connected to a network with no Internet access (or with `pokeapi.co` blocked), an unvisited detail shows "Can't reach the server", not the "offline" state.
 - **Web, persisted data:** load two pages and a detail; reload with network. The network panel shows no requests to `pokeapi.co/api` for that data.
 - **Web, offline with the app loaded:** load two pages and a detail; turn on "Offline" in DevTools without reloading. It is possible to go back and forth between the list and the visited detail; an unvisited detail shows the "offline" state.
-- **Web, opening without network** (release build, static server): load two pages going through their cards and open a detail; turn on "Offline" in DevTools, stop the server and reload. The app starts, the list shows the saved items with their sprites and the visited detail opens with its artwork, also by pasting its URL. An unvisited detail shows the "offline" state. With network again, the server version is loaded. No request to `pokeapi.co/api` appears as answered by the service worker.
+- **Web, opening without network** (release build, static server): load two pages going through their cards and open a detail; turn on "Offline" in DevTools, stop the server and reload. The app starts, the list shows the saved items with their images and the visited detail opens with its artwork, also by pasting its URL. An unvisited detail shows the "offline" state. With network again, the server version is loaded. No request to `pokeapi.co/api` appears as answered by the service worker.
 - **Web, navigation:** scroll the list, open a detail and go back with the app's button: same scroll. Repeat with browser back and forward. Paste the URL of a detail in a new tab and use the back button; reload on the detail; `/#/pokemon/abc`; `/#/pokemon/99999`; unknown route.
 - **Resize** of the window going through the four widths, with the list scrolled.
 - **Mobile web** (verified in delivery 4): in Chrome on an Android phone, or failing that with DevTools touch device emulation, go through list, refresh with the button, detail and back, with the app's button and with the system back gesture or button. In landscape, the layout for the corresponding width. Note whether a real phone or emulation was used.
