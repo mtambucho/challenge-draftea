@@ -6,7 +6,10 @@ import 'package:pokedex/design_system/tokens/app_motion.dart';
 /// A placeholder block shown while content loads.
 ///
 /// Under a [SkeletonShimmer] it carries the shared shimmer band (spec, F7
-/// A2); with "reduce motion" on, or without a shimmer above, it is static.
+/// A2). It is static with "reduce motion" on, without a shimmer above, and
+/// while its tickers are muted (for example, on a route covered by
+/// another): the shimmer lives above the navigator, so it would not mute
+/// itself.
 /// It is decorative: screen readers skip it.
 class SkeletonBox extends StatelessWidget {
   const new({required this.radius, this.width, this.height, super.key});
@@ -24,7 +27,9 @@ class SkeletonBox extends StatelessWidget {
         child: SkeletonShimmerPaint(
           color: context.palette.surface2,
           radius: radius,
-          shimmer: AppMotion.reduced(context)
+          shimmer:
+              AppMotion.reduced(context) ||
+                  !TickerMode.valuesOf(context).enabled
               ? null
               : SkeletonShimmer.maybeOf(context),
         ),

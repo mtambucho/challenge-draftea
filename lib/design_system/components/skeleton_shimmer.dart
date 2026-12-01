@@ -214,33 +214,48 @@ class RenderSkeletonShimmer extends RenderBox {
       Radius.circular(_radius),
     );
     final canvas = context.canvas..drawRRect(rrect, Paint()..color = _color);
-    final band = _bandShader(offset);
-    if (band != null) canvas.drawRRect(rrect, Paint()..shader = band);
+    final band = _band();
+    if (band == null) return;
+    final colour = Colors.white.withValues(alpha: AppMotion.shimmerBandAlpha);
+    final clear = colour.withValues(alpha: 0);
+    final centre = offset + band.centre;
+    final shader = ui.Gradient.linear(
+      centre - band.direction * band.halfLength,
+      centre + band.direction * band.halfLength,
+      [clear, colour, clear],
+      _bandStops,
+    );
+    canvas.drawRRect(rrect, Paint()..shader = shader);
+  }
+
+  /// Centre of the band, in global coordinates, or null when this box does
+  /// not shimmer. Every box under the same shimmer gives the same centre:
+  /// that is what keeps them in phase.
+  @visibleForTesting
+  Offset? get debugBandCentre {
+    final band = _band();
+    return band == null ? null : localToGlobal(band.centre);
   }
 
   /// The band, laid out over the whole shimmer area and moved along the
-  /// sweep, in the canvas coordinates of this box.
-  Shader? _bandShader(Offset offset) {
+  /// sweep. Its centre is in the coordinates of this box.
+  ({Offset centre, Offset direction, double halfLength})? _band() {
     final shimmer = _shimmer;
     final area = shimmer?.area;
     if (shimmer == null || area == null || !attached) return null;
-    final origin = offset - localToGlobal(Offset.zero, ancestor: area);
+    // Where the area starts, seen from this box.
+    final areaOrigin = -localToGlobal(Offset.zero, ancestor: area);
     final width = area.size.width;
     final height = area.size.height;
     // A CSS angle: 0° points up and grows clockwise.
     const angle = AppMotion.shimmerBandAngle * math.pi / 180;
     final direction = Offset(math.sin(angle), -math.cos(angle));
-    final halfLength =
-        (width * direction.dx.abs() + height * direction.dy.abs()) / 2;
     final sweep = (shimmer.animation.value * 2 - 1) * width;
-    final centre = origin + Offset(width / 2 + sweep, height / 2);
-    final band = Colors.white.withValues(alpha: AppMotion.shimmerBandAlpha);
-    final clear = band.withValues(alpha: 0);
-    return ui.Gradient.linear(
-      centre - direction * halfLength,
-      centre + direction * halfLength,
-      [clear, band, clear],
-      _bandStops,
+    return (
+      centre: areaOrigin + Offset(width / 2 + sweep, height / 2),
+      direction: direction,
+      halfLength:
+          (width * direction.dx.abs() + height * direction.dy.abs()) / 2,
     );
   }
 }

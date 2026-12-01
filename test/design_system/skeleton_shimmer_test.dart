@@ -70,6 +70,40 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets('puts every box on the same band, wherever it is', (
+      tester,
+    ) async {
+      await tester.pumpApp(
+        const Align(
+          alignment: Alignment.topLeft,
+          child: Padding(
+            padding: EdgeInsets.all(40),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SkeletonBox(width: 60, height: 16, radius: 8),
+                SizedBox(width: 200),
+                Padding(
+                  padding: EdgeInsets.only(top: 120),
+                  child: SkeletonBox(width: 60, height: 16, radius: 8),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      for (final step in [0, 1, 2]) {
+        await tester.pump(AppMotion.shimmer * step ~/ 5);
+        final centres = [
+          for (final element in paintFinder.evaluate())
+            (element.renderObject! as RenderSkeletonShimmer).debugBandCentre,
+        ];
+        expect(centres.first, isNotNull);
+        expect(centres.last, centres.first);
+      }
+    });
+
     testWidgets('paints the band over each block', (tester) async {
       await pumpBoxes(tester);
       await tester.pump(AppMotion.shimmer ~/ 2);
@@ -100,6 +134,25 @@ void main() {
       );
       // Nothing ticks, so the screen settles.
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('is static while its tickers are muted', (tester) async {
+      Future<void> pumpMuted({required bool muted}) => tester.pumpApp(
+        TickerMode(
+          enabled: !muted,
+          child: const Center(child: boxes),
+        ),
+      );
+
+      await pumpMuted(muted: true);
+      expect(shimmerOf(tester, paintFinder.first), isNull);
+      await tester.pumpAndSettle();
+
+      await pumpMuted(muted: false);
+      expect(
+        shimmerOf(tester, paintFinder.first)?.animation.isAnimating,
+        isTrue,
+      );
     });
 
     testWidgets('is static without a shimmer above', (tester) async {

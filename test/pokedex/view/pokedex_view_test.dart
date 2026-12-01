@@ -638,6 +638,25 @@ void main() {
         verify(() => cubit.refresh()).called(1);
       });
 
+      testWidgets('mirrors in right-to-left text', (tester) async {
+        when(() => cubit.state).thenReturn(_loaded(_items(40)));
+        await tester.pumpApp(
+          Directionality(
+            textDirection: TextDirection.rtl,
+            child: BlocProvider.value(
+              value: cubit,
+              child: const PokedexView(showRefreshButton: true),
+            ),
+          ),
+        );
+
+        final button = tester.getRect(find.byType(IconButton));
+        final heading = tester.getRect(title);
+        final screen = tester.getSize(find.byType(PokedexView)).width;
+        expect(button.right, lessThan(heading.left));
+        expect(heading.right, closeTo(screen - button.left, 1));
+      });
+
       testWidgets('with reduce motion it scrolls away whole, then the bar '
           'appears', (tester) async {
         reduceMotion(tester);

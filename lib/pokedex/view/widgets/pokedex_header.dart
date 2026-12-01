@@ -50,8 +50,8 @@ class _PokedexHeaderState extends State<PokedexHeader> {
       width: width,
       textScaler: MediaQuery.textScalerOf(context),
       textDirection: Directionality.of(context),
-      titleStyle: textTheme.displayMedium,
-      badgeStyle: textTheme.labelMedium,
+      titleStyle: _asDrawn(context, textTheme.displayMedium),
+      badgeStyle: _asDrawn(context, textTheme.labelMedium),
       title: l10n.appTitle,
       badge: l10n.pokedexBadge.toUpperCase(),
       showRefreshButton: widget.showRefreshButton,
@@ -59,6 +59,15 @@ class _PokedexHeaderState extends State<PokedexHeader> {
     final cached = _layout;
     if (cached != null && cached.key == key) return cached;
     return _layout = _HeaderLayout.measure(key);
+  }
+
+  /// [style] as a `Text` draws it: over the default text style, and bold
+  /// when the platform asks for bold text.
+  static TextStyle _asDrawn(BuildContext context, TextStyle? style) {
+    final drawn = DefaultTextStyle.of(context).style.merge(style);
+    return MediaQuery.boldTextOf(context)
+        ? drawn.merge(const TextStyle(fontWeight: FontWeight.bold))
+        : drawn;
   }
 
   @override
@@ -282,8 +291,8 @@ class _PokedexHeaderDelegate extends SliverPersistentHeaderDelegate {
             ),
           ),
         ),
-        Positioned(
-          left: layout.inset,
+        PositionedDirectional(
+          start: layout.inset,
           top: titleTop,
           width: layout.titleWidth,
           child: Transform.scale(
@@ -301,8 +310,8 @@ class _PokedexHeaderDelegate extends SliverPersistentHeaderDelegate {
         // The refresh button sits right of the title (`V2_List_Web`) and
         // stays in the bar.
         if (showRefreshButton)
-          Positioned(
-            right: layout.inset,
+          PositionedDirectional(
+            end: layout.inset,
             top: buttonTop,
             child: const _RefreshButton(),
           ),

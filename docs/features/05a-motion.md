@@ -47,7 +47,7 @@ Tests nuevos (25):
 
 | Verificación | Resultado |
 |---|---|
-| `make check` | Pasa: formato sin cambios, análisis sin observaciones; app 222, cliente 71, caché 33, repositorio 53 |
+| `make check` | Pasa: formato sin cambios, análisis sin observaciones; app 225, cliente 71, caché 33, repositorio 53 |
 | `fvm flutter build web --release` | Compila |
 | Mutaciones (se deshace la conducta y se corre el test; código restaurado) | Fallan los tests que corresponden en todas: shimmer apagado (6 tests), shimmer con "reducir movimiento", área de toque que sigue la subida o la escala, card y barras con "reducir movimiento", barras sin escalonado, header con "reducir movimiento", header no fijo (4 tests) |
 
@@ -60,6 +60,17 @@ Tests nuevos (25):
 
 - **A1 (Hero):** va en `feat/motion-hero`, desde `main` después del merge de la 4.
 - **Riesgo de conflicto con la entrega 4:** A4 cambia `pokedex_header.dart` y una línea de `pokedex_view.dart`. Si la 4 toca el header para los layouts anchos, la rama que entre segunda resuelve el conflicto.
+
+## Revisión del PR
+
+Un agente independiente, de solo lectura, revisó el PR #7 con el skill `pr-review`. No encontró nada bloqueante ni importante. Se corrigieron sus cuatro observaciones menores:
+
+- **Fase compartida sin test:** ningún test notaba si cada caja barría su propia banda. Ahora `RenderSkeletonShimmer.debugBandCentre` da el centro de la banda en coordenadas globales, y un test comprueba que dos cajas en distintas posiciones tienen el mismo centro.
+- **Shimmer en rutas tapadas:** el controlador vive por encima del Navigator, así que nada lo silenciaba. Ahora `SkeletonBox` queda estático mientras su `TickerMode` está desactivado.
+- **Medición del header:** ahora mide con el estilo que dibuja `Text` (el `DefaultTextStyle` combinado y la negrita del sistema) y lo suma a la clave del memo. No tiene test: la fuente de los tests ignora el peso, así que un test no fallaría sin la corrección.
+- **RTL:** el título y el botón usan `PositionedDirectional`, con test.
+
+Todas, salvo la de la medición, tienen un test que falla al deshacerlas. Con texto al 200 % en horizontal la barra fija puede pasar de 100 dp; queda para el QA manual de la entrega 6.
 
 ## Esfuerzo real
 
