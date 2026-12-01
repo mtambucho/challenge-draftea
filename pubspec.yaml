@@ -33,7 +33,10 @@ dependencies:
 
 dev_dependencies:
   bloc_test: ^10.0.1
+  dio: ^5.11.1
   flutter_test:
+    sdk: flutter
+  integration_test:
     sdk: flutter
   mocktail: ^1.0.5
   very_good_analysis: ^11.0.0

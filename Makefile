@@ -3,7 +3,7 @@ FLUTTER := fvm flutter
 DART := fvm dart
 PACKAGES := packages/pokemon_api_client packages/pokemon_cache packages/pokemon_repository
 
-.PHONY: get l10n format analyze test check run run-web
+.PHONY: get l10n format analyze test check run run-web test-integration
 
 get:
 	$(FLUTTER) pub get
@@ -35,3 +35,8 @@ run:
 
 run-web:
 	$(FLUTTER) run -d chrome
+
+# The critical flow of test/flow on a device: DEVICE is a simulator,
+# emulator or phone id from `fvm flutter devices`.
+test-integration:
+	$(FLUTTER) test integration_test -d $(DEVICE)
