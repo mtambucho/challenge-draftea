@@ -55,7 +55,7 @@ Left as is, on purpose: the tokens that no screen uses yet (focus ring, hero scr
 - **Empty packages.** They are created now to fix the structure and so that `make check` already covers them, without anticipating code from other deliveries.
 - **`design_system/theme` and `design_system/tokens` separated.** Tokens are values; the theme is how they reach the widgets.
 
-## Outside this delivery
+## Out of this delivery
 
 CI (optional P3), reusable components (created in the delivery that first uses them), router, Cubits and network and storage dependencies.
 

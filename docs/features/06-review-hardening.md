@@ -9,7 +9,7 @@ They come from a full code review done on 2026-12-01, with the criteria of a dem
 - **Unexpected errors (D34):** the list and detail Cubits also catch anything that is not a `PokemonRepositoryException`. They emit the error state with "Retry" and report it with `addError`. `AppBlocObserver` (`lib/app/`) logs it; `main` installs it.
 - **Less strict detail parser (D35):** it accepts empty abilities and no longer rejects repeated slots (a repeated type is shown once) or artwork URLs without `http`. Without abilities, the detail does not show that section.
 
-## How it was checked
+## How it was verified
 
 | Check | Result |
 |---|---|
@@ -36,5 +36,5 @@ In this delivery's PR the write ordering (`_lastRequest`, `_lastStore`) was remo
 
 | Type | Time |
 |---|---|
-| Automatic agent execution | 2026-12-01, from 10:46 to 10:55 and from about 11:00 to 11:03 -03 (`date` and commit times), including the fixes from the two PR reviews and six runs of `make check` |
+| Automatic agent execution | 2026-12-01, from 10:46 to 10:55 and again until 11:03 -03 for the second review (end from the commit times; its start was not recorded), including the fixes from the two PR reviews and six runs of `make check` |
 | Human work (direction and review) | To be filled in by Martín |

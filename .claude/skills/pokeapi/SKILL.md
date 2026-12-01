@@ -22,7 +22,7 @@ The size and header values are observations from 2026-11-30 (see `docs/decisions
 - **It has no id or image.** The id is extracted from the last segment of `url`.
 - **The id is not the position.** They are consecutive up to 1025 and then jump to 10001 and onward (alternate forms). Never compute the id as `offset + index + 1`.
 - **End of the list:** `next == null`. An offset past the end returns `results: []`.
-- The page size is fixed at 40: it is the cache key. Changing it is a breaking schema change.
+- The page size is fixed at 40: it is the cache key. Changing it is a incompatible schema change.
 
 ## Detail
 

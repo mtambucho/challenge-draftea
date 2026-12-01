@@ -14,7 +14,7 @@
 
 Reviewed with no changes: orientation is not locked (`Info.plist` with portrait and landscape; Android without `screenOrientation`; `manifest.json` without `orientation`). Icon buttons have an accessible name, 48 dp targets, and images and watermarks in `ExcludeSemantics`. The grid, the `SafeArea`, the card with focus and Enter/Space, and sprites decoded at their size were already there.
 
-## How it was checked
+## How it was verified
 
 | Check | Result |
 |---|---|
@@ -64,4 +64,4 @@ These automated checks do not replace the manual QA pending in the next section.
 |---|---|
 | Automatic agent execution | Start: 2026-11-30 22:21:42 -03 (`date`, when creating the branch). End: 22:57:22 -03 (`date`, after `make check` and this note) |
 | Human work (direction and review) | To be filled in by Martín |
-| Waits | Four web builds of about 25 s each and the Chrome runs, included in the time above |
+| Waiting | Four web builds of about 25 s each and the Chrome runs, included in the time above |

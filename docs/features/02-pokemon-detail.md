@@ -44,7 +44,7 @@ None changes the spec. `docs/decisions.md` only adds the not found state to D22.
 - **Back button with `goNamed`:** it meets “always goes to the list” and keeps the scroll, but adds an entry to the history. After using it, the browser back returns to the detail, like a link on any website. A `pop()` does not avoid it: `go_router` 18.1.5 also reports it as a new entry. Avoiding it would require calling `history.back()` with Web-only code and knowing whether the previous entry is the list; this is not done.
 - **Rest of the texts:** detail error, Artwork unavailable, HEIGHT, WEIGHT, Base stats, Total, stat abbreviations, Abilities and Hidden come from the design and are centralized in the ARB; units are included in localized formats. The no-response error reuses the spec text. Remote types and abilities use `DisplayFormat.name`.
 
-## Outside this delivery
+## Out of this delivery
 
 Cache/persistence and network diagnosis (delivery 3), side-by-side layout (4) and own animations (5). No new endpoints or detail preloading.
 

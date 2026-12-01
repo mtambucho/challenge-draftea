@@ -39,7 +39,7 @@ Two things remain from the `Hero`: the geometry shared between the skeleton and 
 - **Reverted to `main`:** the duration test of `ReducedMotionPageTransitionsBuilder` and the `Hero` navigation tests.
 - **Shimmer and sway:** both are infinite, so no test calls `pumpAndSettle` while a skeleton or the waiting Poké Ball is visible. The existing tests did not hang.
 
-## How it was checked
+## How it was verified
 
 | Check | Result |
 |---|---|
@@ -77,6 +77,6 @@ The merge of the branch brings a merge commit that does not follow Conventional 
 
 | Type | Time |
 |---|---|
-| Automatic agent execution | Hero, PR and review: from 08:13 to 08:58 (`date`, 2026-12-01). Sprite fix and Poké Ball, with docs: from about 09:00 (no `date` at the start) to 09:39:31 -03 (`date`). Second review and fixes: until 09:51:11 -03 (`date`). The reading and the proposal of 30/11 were not measured |
+| Automatic agent execution | Hero, PR and review: from 08:13 to 08:58 (`date`, 2026-12-01). Sprite fix and Poké Ball, with docs: from about 09:00 (no `date` at the start) to 09:39:31 -03 (`date`). Second review and fixes: until 09:51:11 -03 (`date`). The reading and the proposal of 2026-11-30 were not measured |
 | Human work (direction and review) | To be filled in by Martín: includes the review on the web and the animation references |
-| Waits | Web builds (about 25 s each), screenshots and Martín's replies |
+| Waiting | Web builds (about 25 s each), screenshots and Martín's replies |

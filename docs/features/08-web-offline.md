@@ -14,7 +14,7 @@
 - **`web/flutter_bootstrap.js`:** own bootstrap. It does not register Flutter's `flutter_service_worker.js` (which unregisters the page's worker) and registers ours. On the first visit, or when the worker changes, it sends the worker the list of what is already loaded so it can save it: there is no file list to maintain. It is not registered in `flutter run`.
 - **`lib/`:** only the comment in `lib/app/image_cache.dart`. `packages/` unchanged.
 
-## How it was checked
+## How it was verified
 
 Build `fvm flutter build web --release`, local static server, headless Chrome 158 driven through the DevTools protocol (temporary script, outside the repo). Viewport of 1280 × 900, real API.
 
@@ -65,4 +65,4 @@ Declared in D38, not fixed: the mix of builds if the network drops halfway throu
 |---|---|
 | Automatic agent execution | 2026-12-01 (`date`, -03): implementation from 11:01 to 11:13; then the PR review and its fixes, until 13:01 |
 | Human work (direction and review) | To be filled in by Martín |
-| Waits | Three web builds (about 25 s each) and the Chrome runs |
+| Waiting | Three web builds (about 25 s each) and the Chrome runs |

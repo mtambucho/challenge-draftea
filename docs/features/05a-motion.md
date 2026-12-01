@@ -45,7 +45,7 @@ New tests (25):
 - **Header:** expanded state; badge fade at 20 and 40 dp; title scaled and settled into the 64 dp bar with divider; refresh button in the bar, centered and working; "reduce motion"; text at 200 % at 390 dp.
 - **Views:** the list and detail skeletons share the shimmer.
 
-## How it was checked
+## How it was verified
 
 | Check | Result |
 |---|---|
@@ -82,4 +82,4 @@ All of them, except the measurement one, have a test that fails when they are un
 |---|---|
 | Automatic agent execution | From 2026-11-30 22:30:05 -03 (`date`, after reading the spec and the design; that reading was not measured) to 22:39:24 -03 (`date`, before writing this note) |
 | Human work (direction and review) | To be filled in by Martín |
-| Waits | Web build (about 25 s), included in the time above |
+| Waiting | Web build (about 25 s), included in the time above |

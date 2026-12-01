@@ -45,7 +45,7 @@ Screenshots in `build/qa/design-v2/` (ignored by git).
 - That the banner appears in the real app with stale data (24 h) or with no network: covered by the Cubit and view tests.
 - Real iOS, screen reader and keyboard.
 
-## Outside this delivery
+## Out of this delivery
 
 - **Banner locations in landscape and desktop:** they arrive with the layouts of delivery 4. Desktop variant A is not implemented (D10).
 - **Animations** (hero, sheet, shimmer, press, hover, header, bars): they belong to delivery 5 and use `AppMotion.resolve`. Today the app has no animations of its own. Progress spinners keep spinning with "reduce motion" because they report state, as in the system.

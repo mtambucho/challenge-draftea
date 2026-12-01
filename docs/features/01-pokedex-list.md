@@ -65,7 +65,7 @@ None changes the spec. They are proposed for `decisions.md` if Martín sees fit.
 - **Large header, fixed, scrolling with the content.** The collapse is P6.
 - **Grid cell:** 173 × 212 ratio with a minimum height of 212 dp.
 
-## Outside this delivery
+## Out of this delivery
 
 Cache and persistence (delivery 3), router and detail (delivery 2), animations (polish), visible scrollbar and large text verification (delivery 4).
 

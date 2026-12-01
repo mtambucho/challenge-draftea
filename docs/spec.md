@@ -28,7 +28,7 @@ The acceptance criteria cite these identifiers.
 | R9 | Responsive: at least 2 layouts by width | Scope 5 |
 | R10 | Landscape supported | Scope 5 |
 | R11 | List with `GET /pokemon?limit={n}&offset={m}` | Endpoints A |
-| R12 | Detail with `GET /pokemon/{id o name}/` | Endpoints B |
+| R12 | Detail with `GET /pokemon/{id or name}/` | Endpoints B |
 | R13 | Resolve the list image without firing hundreds of requests | Endpoints note |
 | R14 | Repository or compressed file | Deliverable |
 | R15 | README with instructions for mobile and web | Deliverable |
