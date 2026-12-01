@@ -22,4 +22,4 @@ The list uses 2, 4, 5 or 6 columns at widths below 600, 600–839, 840–1199 an
 
 ## Validation
 
-Run `make check`, `make test-web` and `make build-web`. On the final release, manually verify pagination, detail, retry, visited and unvisited offline data, offline restart, browser navigation and direct URLs, keyboard, resize and landscape. Repeat on physical iOS and Android, including screen readers and enlarged text. Earlier checks and limitations are in [qa-mobile.md](qa-mobile.md); the current release has not been fully retested.
+Run `make check`, `make test-web` and `make build-web`. On the final release, manually verify pagination, detail, retry, visited and unvisited offline data, offline restart, browser navigation and direct URLs, keyboard, resize and landscape. Repeat on physical iOS and Android, including screen readers and enlarged text. The result of this pass on the delivered build, and its limits, are in [qa-mobile.md](qa-mobile.md).
