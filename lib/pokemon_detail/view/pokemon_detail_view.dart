@@ -15,8 +15,13 @@ class PokemonDetailView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<PokemonDetailCubit>().state;
+    final cubit = context.watch<PokemonDetailCubit>();
+    final state = cubit.state;
     if (state is PokemonDetailNotFound) return const NotFoundView();
+    // One key per page for the slot where the sprite's flight lands, so the
+    // slot is the same element in loading and loaded, stacked or side by
+    // side, and a flight in progress keeps its destination.
+    final artworkKey = GlobalObjectKey(cubit);
     return Scaffold(
       body: SafeArea(
         child: Stack(
@@ -26,15 +31,24 @@ class PokemonDetailView extends StatelessWidget {
               // so the back button is updated in place, not replaced, and a
               // keyboard user keeps focus on it when the data arrives.
               PokemonDetailLoading() => PokemonDetailLayout(
-                hero: ({required sideBySide}) =>
-                    PokemonDetailLoadingHero(sideBySide: sideBySide),
+                hero: ({required sideBySide}) => PokemonDetailLoadingHero(
+                  id: cubit.id,
+                  sideBySide: sideBySide,
+                  artworkKey: artworkKey,
+                ),
                 content: const PokemonDetailLoadingContent(),
               ),
               PokemonDetailLoaded(:final pokemon, :final savedData) =>
                 PokemonDetailLayout(
                   hero: ({required sideBySide}) => sideBySide
-                      ? PokemonDetailSideHero(pokemon: pokemon)
-                      : PokemonDetailHero(pokemon: pokemon),
+                      ? PokemonDetailSideHero(
+                          pokemon: pokemon,
+                          artworkKey: artworkKey,
+                        )
+                      : PokemonDetailHero(
+                          pokemon: pokemon,
+                          artworkKey: artworkKey,
+                        ),
                   content: PokemonDetailContent(pokemon: pokemon),
                   banner: savedData == null
                       ? null

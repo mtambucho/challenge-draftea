@@ -23,6 +23,7 @@ void main() {
     late PokemonDetailCubit cubit;
     setUp(() {
       cubit = _MockCubit();
+      when(() => cubit.id).thenReturn(25);
       when(() => cubit.retry()).thenAnswer((_) async {});
     });
     Future<void> pump(
