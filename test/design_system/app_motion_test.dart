@@ -122,14 +122,19 @@ void main() {
         expect(tester.getTopLeft(find.byKey(page)), Offset.zero);
       });
 
-      testWidgets('lasts the hero transition on ${platform.name}, both ways '
-          '(D32)', (tester) async {
+      testWidgets('keeps the ${platform.name} durations of the platform '
+          'transition', (tester) async {
         debugDefaultTargetPlatformOverride = platform;
         addTearDown(() => debugDefaultTargetPlatformOverride = null);
         await openPage(tester);
         final route = ModalRoute.of(tester.element(find.byKey(page)))!;
-        expect(route.transitionDuration, AppMotion.heroTransition);
-        expect(route.reverseTransitionDuration, AppMotion.heroTransition);
+        final platformDefault =
+            const PageTransitionsTheme().builders[platform]!;
+        expect(route.transitionDuration, platformDefault.transitionDuration);
+        expect(
+          route.reverseTransitionDuration,
+          platformDefault.reverseTransitionDuration,
+        );
         await tester.pumpAndSettle();
       });
     }

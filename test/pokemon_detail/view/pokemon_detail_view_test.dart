@@ -1,11 +1,16 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokedex/app/failure/failure.dart';
+import 'package:pokedex/app/image_cache.dart';
 import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/pokemon_detail/pokemon_detail.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_hero.dart';
@@ -193,34 +198,89 @@ void main() {
     });
     group('artwork', () {
       const url = 'https://example.com/official-artwork/25.png';
+      final defaultImageFor = PokemonDetailArtwork.imageFor;
+      tearDown(() => PokemonDetailArtwork.imageFor = defaultImageFor);
 
-      testWidgets('requests the artwork URL instead of the placeholder', (
-        tester,
-      ) async {
+      /// Loads every artwork with [image] and records the URLs asked for.
+      List<String> useImage(ImageProvider image) {
+        final requested = <String>[];
+        PokemonDetailArtwork.imageFor = (url, _) {
+          requested.add(url);
+          return image;
+        };
+        return requested;
+      }
+
+      Finder ball() => find.byKey(const Key('pokeballReveal_ball'));
+
+      // A widget test: creating the cache manager reaches a platform channel.
+      testWidgets('loads the artwork through the image cache, decoded at the '
+          'size it is shown', (tester) async {
+        final image = defaultImageFor(url, 552);
+        expect(image, isA<ResizeImage>());
+        final resized = image as ResizeImage;
+        expect(resized.width, 552);
+        final cached = resized.imageProvider as CachedNetworkImageProvider;
+        expect(cached.url, url);
+        expect(cached.cacheManager, same(pokemonImageCacheManager));
+      });
+
+      testWidgets('the Pokéball waits while the artwork loads', (tester) async {
+        final requested = useImage(const _PendingImage());
         await pump(
           tester,
           PokemonDetailLoaded(pokemonDetailFixture(artworkUrl: url)),
         );
-        final image = tester.widget<CachedNetworkImage>(
-          find.byType(CachedNetworkImage),
-        );
-        expect(image.imageUrl, url);
+        await tester.pump(const Duration(seconds: 1));
+        expect(requested, [url]);
+        expect(ball(), findsOneWidget);
+        expect(find.byType(Image).hitTestable(), findsOneWidget);
         expect(find.text('Artwork unavailable'), findsNothing);
       });
 
-      testWidgets('a failed download shows the placeholder', (tester) async {
+      testWidgets('the Pokémon comes out of the Pokéball when the artwork '
+          'is ready', (tester) async {
+        useImage(MemoryImage(_transparentPng));
         await pump(
           tester,
           PokemonDetailLoaded(pokemonDetailFixture(artworkUrl: url)),
         );
-        final image = tester.widget<CachedNetworkImage>(
-          find.byType(CachedNetworkImage),
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
         );
-        final context = tester.element(find.byType(CachedNetworkImage));
-        await tester.pumpApp(
-          image.errorWidget!(context, url, Exception('download failed')),
+        await tester.pump();
+        await tester.pump(AppMotion.pokeballOpen ~/ 2);
+        expect(ball(), findsOneWidget);
+        expect(find.byKey(const Key('pokeballReveal_light')), findsOneWidget);
+
+        await tester.pump(AppMotion.pokeballOpen);
+        expect(ball(), findsNothing);
+        expect(
+          find.byWidgetPredicate(
+            (widget) => widget is Image && widget.image is MemoryImage,
+          ),
+          findsOneWidget,
         );
+      });
+
+      testWidgets('a failed download shows the placeholder', (tester) async {
+        useImage(const _FailingImage());
+        await pump(
+          tester,
+          PokemonDetailLoaded(pokemonDetailFixture(artworkUrl: url)),
+        );
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pumpAndSettle();
         expect(find.text('Artwork unavailable'), findsOneWidget);
+        expect(ball(), findsNothing);
+      });
+
+      testWidgets('the Pokéball waits while the detail loads', (tester) async {
+        await pump(tester, const PokemonDetailLoading());
+        expect(ball(), findsOneWidget);
+        expect(find.byType(PokemonDetailArtwork), findsOneWidget);
       });
     });
     testWidgets('fits at 390 dp and 200 percent text without overlap', (
@@ -461,4 +521,42 @@ void _setSize(WidgetTester tester, Size size) {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+/// A 1 × 1 transparent PNG.
+final Uint8List _transparentPng = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwACh'
+  'wGA60e6kgAAAABJRU5ErkJggg==',
+);
+
+/// An image that never finishes loading.
+class _PendingImage extends ImageProvider<_PendingImage> {
+  const new();
+
+  @override
+  Future<_PendingImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture(this);
+
+  @override
+  ImageStreamCompleter loadImage(
+    _PendingImage key,
+    ImageDecoderCallback decode,
+  ) => OneFrameImageStreamCompleter(Completer<ImageInfo>().future);
+}
+
+/// An image whose download fails.
+class _FailingImage extends ImageProvider<_FailingImage> {
+  const new();
+
+  @override
+  Future<_FailingImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture(this);
+
+  @override
+  ImageStreamCompleter loadImage(
+    _FailingImage key,
+    ImageDecoderCallback decode,
+  ) => OneFrameImageStreamCompleter(
+    Future<ImageInfo>.error(Exception('download failed')),
+  );
 }

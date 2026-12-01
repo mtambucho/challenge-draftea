@@ -8,15 +8,10 @@ import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_hero.dart';
 /// It uses the same frame as the loaded hero, not the 328 dp hero with a
 /// 200 dp block of `V2_S_Detail_Loading`: the sprite's flight from the list
 /// lands on the same rectangle whether the data has arrived or not, and the
-/// content does not jump when it does (spec, F7, A1).
+/// content does not jump when it does. Instead of the skeleton block, the
+/// Pokéball waits in the artwork square (spec, F7, A1; D32, D33).
 class PokemonDetailLoadingHero extends StatelessWidget {
-  const new({
-    required this.id,
-    required this.sideBySide,
-    this.artworkKey,
-    super.key,
-  });
-  final int id;
+  const new({required this.sideBySide, this.artworkKey, super.key});
   final bool sideBySide;
 
   /// See [PokemonDetailHero.artworkKey].
@@ -25,23 +20,12 @@ class PokemonDetailLoadingHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final background = ColoredBox(color: context.palette.surface3);
-    // The same placeholder as the loaded artwork while its image loads, so
-    // nothing changes in the slot when the data arrives first.
-    const artwork = SkeletonBox(radius: AppRadius.spriteSkeleton);
+    // The Pokéball waits here until the detail and its artwork arrive.
+    final artwork = PokemonDetailArtwork(key: artworkKey, loaded: false);
     return ExcludeSemantics(
       child: sideBySide
-          ? PokemonDetailSideHeroFrame(
-              id: id,
-              artworkKey: artworkKey,
-              background: background,
-              artwork: artwork,
-            )
-          : PokemonDetailHeroFrame(
-              id: id,
-              artworkKey: artworkKey,
-              background: background,
-              artwork: artwork,
-            ),
+          ? PokemonDetailSideHeroFrame(background: background, artwork: artwork)
+          : PokemonDetailHeroFrame(background: background, artwork: artwork),
     );
   }
 }

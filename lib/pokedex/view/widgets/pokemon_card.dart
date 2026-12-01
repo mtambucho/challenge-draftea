@@ -146,10 +146,7 @@ class PokemonCard extends StatelessWidget {
                             maxHeight: PokemonSprite.size,
                             child: Transform.translate(
                               offset: const Offset(0, _spriteTop),
-                              child: PokemonHero(
-                                id: pokemon.id,
-                                child: PokemonSprite(url: pokemon.spriteUrl),
-                              ),
+                              child: PokemonSprite(url: pokemon.spriteUrl),
                             ),
                           ),
                         ),

@@ -18,9 +18,9 @@ class PokemonDetailView extends StatelessWidget {
     final cubit = context.watch<PokemonDetailCubit>();
     final state = cubit.state;
     if (state is PokemonDetailNotFound) return const NotFoundView();
-    // One key per page for the slot where the sprite's flight lands, so the
-    // slot is the same element in loading and loaded, stacked or side by
-    // side, and a flight in progress keeps its destination.
+    // One key per page for the artwork square, so it is the same element in
+    // loading and loaded, stacked or side by side, and the Pokéball waiting
+    // in it does not start over.
     final artworkKey = GlobalObjectKey(cubit);
     return Scaffold(
       body: SafeArea(
@@ -32,7 +32,6 @@ class PokemonDetailView extends StatelessWidget {
               // keyboard user keeps focus on it when the data arrives.
               PokemonDetailLoading() => PokemonDetailLayout(
                 hero: ({required sideBySide}) => PokemonDetailLoadingHero(
-                  id: cubit.id,
                   sideBySide: sideBySide,
                   artworkKey: artworkKey,
                 ),

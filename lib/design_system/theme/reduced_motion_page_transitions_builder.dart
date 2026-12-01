@@ -2,9 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pokedex/design_system/tokens/app_motion.dart';
 
 /// Wraps a platform page transition so that, with "reduce motion" on, the
-/// new page appears at once (`design/README.md`, Motion). Every transition
-/// lasts [AppMotion.heroTransition], the time of the sprite's flight between
-/// the list and the detail (D32).
+/// new page appears at once (`design/README.md`, Motion).
 ///
 /// It still delegates to [fallback] with the animations frozen at their end
 /// values, instead of returning the page alone: on iOS that keeps the back
@@ -16,14 +14,13 @@ class ReducedMotionPageTransitionsBuilder extends PageTransitionsBuilder {
 
   final PageTransitionsBuilder fallback;
 
-  // The only page transitions of the app go between the list and a detail,
-  // and the sprite's hero flight lasts as long as the route transition: both
-  // take the hero time, in both directions, on every platform (D32).
+  // Timing comes from [fallback], so normal motion keeps each platform's
+  // own durations.
   @override
-  Duration get transitionDuration => AppMotion.heroTransition;
+  Duration get transitionDuration => fallback.transitionDuration;
 
   @override
-  Duration get reverseTransitionDuration => AppMotion.heroTransition;
+  Duration get reverseTransitionDuration => fallback.reverseTransitionDuration;
 
   /// The transition [fallback] applies to the page underneath, frozen the
   /// same way.

@@ -1,6 +1,6 @@
 export 'components/image_unavailable.dart';
 export 'components/notice_snack_bar.dart';
-export 'components/pokemon_hero.dart';
+export 'components/pokeball_reveal.dart';
 export 'components/pressable_card.dart';
 export 'components/primary_button.dart';
 export 'components/responsive_sliver_grid.dart';
