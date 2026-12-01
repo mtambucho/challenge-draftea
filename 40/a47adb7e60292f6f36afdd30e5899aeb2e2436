@@ -1,0 +1,29 @@
+packages/pokemon_repository/test/src/pokemon_repository_cache_test.dart
+  839e6b5f9191b3b3 544-545,547,553-561
+lib/pokedex/cubit/pokedex_cubit.dart
+  839e6b5f9191b3b3 48-50,97-99,130,149,153-171,281-286,349-351,355-356
+test/pokedex/cubit/pokedex_cubit_test.dart
+  839e6b5f9191b3b3 879-948
+test/pokemon_detail/cubit/pokemon_detail_cubit_test.dart
+  839e6b5f9191b3b3 180-181,186-187
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "40a47adb7e60292f6f36afdd30e5899aeb2e2436",
+  "prompts": {
+    "839e6b5f9191b3b3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c8c1e146-2afb-45f5-99d1-5ddafc81536e",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 124,
+      "total_deletions": 10,
+      "accepted_lines": 124,
+      "overriden_lines": 0
+    }
+  }
+}
