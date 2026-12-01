@@ -26,6 +26,6 @@ const _spritesBase =
 /// Pokémon, shown in the list and in the detail.
 ///
 /// It follows the file layout of the PokéAPI sprites repository, which is a
-/// convention and not part of the API contract (decision D2). Almost every
+/// convention and not part of the API contract. Almost every
 /// id has one (1,347 of 1,351); without it, the view shows a placeholder.
 String artworkUrlFor(int id) => '$_spritesBase/other/official-artwork/$id.png';

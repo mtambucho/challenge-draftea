@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pokedex/design_system/theme/app_palette.dart';
 import 'package:pokedex/design_system/tokens/app_motion.dart';
 
-/// The Pokémon coming out of its Pokéball (spec, F7, A1; D32).
+/// The Pokémon coming out of its Pokéball.
 ///
 /// While [child] is null the Pokéball waits in the middle of the square,
 /// shifting from side to side. When [child] arrives the Pokéball opens: its

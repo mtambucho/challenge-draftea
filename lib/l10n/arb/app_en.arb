@@ -128,7 +128,7 @@
   },
   "notFoundTitle": "Pokémon not found",
   "@notFoundTitle": {
-    "description": "Title shown for a 404, an invalid id or an unknown route. Not in the design (D22)."
+    "description": "Title shown for a 404, an invalid id or an unknown route."
   },
   "notFoundMessage": "We couldn't find that Pokémon. Head back to the Pokédex to choose another.",
   "@notFoundMessage": {

@@ -4,11 +4,10 @@ import 'package:pokedex/design_system/theme/app_palette.dart';
 
 /// A placeholder block shown while content loads.
 ///
-/// Under a [SkeletonShimmer] it carries the shared shimmer band (spec, F7
-/// A2). It is static without a shimmer above, and while its tickers are
-/// muted (for example, on a route covered by
-/// another): the shimmer lives above the navigator, so it would not mute
-/// itself.
+/// Under a [SkeletonShimmer] it carries the shared shimmer band. It is
+/// static without a shimmer above, and while its tickers are muted (for
+/// example, on a covered route): the shimmer lives above the navigator,
+/// so it would not mute itself.
 /// It is decorative: screen readers skip it.
 class SkeletonBox extends StatelessWidget {
   const new({required this.radius, this.width, this.height, super.key});
