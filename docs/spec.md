@@ -296,6 +296,8 @@ One branch and one PR per delivery. Each delivery leaves a short note in `docs/f
 
 **Intermediate delivery `feat/detail-animated-artwork`** (requested by Martín on 2026-12-01): the detail shows the animated 3D model when there is a network, and the still image of the list card otherwise, reloading the animation when a network comes back (D41).
 
+**Intermediate delivery `test/critical-flow-and-web-offline`** (requested by Martín on 2026-12-01): an integrated test of the critical flow (list → detail → restart without network) and automated tests of the Web service worker, its offline start and its updates between versions (D45; rows 6 and 7 of section 7). It does not change the scope: it automates checks that section 7 did by hand.
+
 **Timebox:** the maximum of one day of effective development set by the challenge is respected. The estimates are indicative and do not set an additional hour limit. The real time spent is recorded. Functional requirements, tests and documentation are prioritized; visual polish is done with the available time.
 
 **Order:** deliveries 0 to 4 cover everything the brief requires and are verified before closing the animations: A1 waits for the merge of 4 (see Parallel work). Delivery 6 (README and QA) has its time reserved: neither the animations nor the polish consume it.
@@ -315,6 +317,8 @@ One branch and one PR per delivery. Each delivery leaves a short note in `docs/f
 | 3 | Detail Cubit | Success, error, not found, saved data after a failure; failure with no response with and without network according to the system ("offline" or "could not connect" message); stale detail shown at once, then replaced, with the notice or "not found" (D39) |
 | 4 | Parsers | Local fixtures taken from real responses: normal page, last page, detail with one and with two types, null optional fields (no artwork), response with invalid shape, id extracted from the `url` (including an id greater than 10000) |
 | 5 | Widgets | List in loading, error, empty and with data; the "Retry" button calls the Cubit; number of columns at each width |
+| 6 | Critical flow (D45) | Every layer of the app wired as in `main`, with only the HTTP transport, the connectivity, the clock and the images faked: list → detail → back without asking again; a restart a day later without network shows the saved list and detail with the notice, the "offline" state for an unvisited detail and loads it with "Retry" once the network returns; a network with no Internet is not reported as offline. Headless in `make check`; the same test on a device (`integration_test/`) |
+| 7 | Web service worker (D45) | In Node: what each kind of request gets (app network-first, engine, fonts and images cache-first, PokéAPI and the animated model untouched), what is stored and what is not, the image cap, the first-visit warm-up, a new build, a `VERSION` bump. In Chromium against a release build: the app starts with the server down, also on a detail URL; a new build is served online and kept for the next offline start; a `VERSION` bump deletes the old caches and the app still starts offline |
 
 **Manual QA** (delivery 6; the result is noted in the README)
 
@@ -353,7 +357,7 @@ The README is complete when it has:
 **Prioritized pending items** (the ones the README asks for):
 
 1. Offline on Web, what is missing from the optional P4 (already done): verify it in Safari, Firefox and a real phone; request persistent storage (`navigator.storage.persist()`); and a notice when there is a new version of the service worker.
-2. Integration tests of the flow list → detail → no connection, and goldens of the states.
+2. Goldens of the states. The integration test of the flow list → detail → no connection is done (D45); what remains is running it in CI on an emulator and in a browser.
 3. Stale data at once while it updates: done (D39). What remains is an "updating" indicator if the design adds one, and a way to refresh a detail, or a page after the first, on demand.
 4. Search by name.
 5. Spanish in the interface and a light theme.
