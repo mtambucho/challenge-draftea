@@ -1,0 +1,25 @@
+lib/design_system/components/pressable_card.dart
+  1a079e65fe454397 3,23-26,45-46,49-62,66,70-75,80-81,87-116,128-140,142-158,163-182
+test/design_system/pressable_card_test.dart
+  1a079e65fe454397 30,39-56,106-216
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "e6002a9679c5d34b7f894ea627228a687d8abdd8",
+  "prompts": {
+    "1a079e65fe454397": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1ec71556-d925-4ecb-880e-f0f29651723a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 242,
+      "total_deletions": 39,
+      "accepted_lines": 242,
+      "overriden_lines": 0
+    }
+  }
+}
