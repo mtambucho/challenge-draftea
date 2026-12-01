@@ -90,7 +90,7 @@ Each criterion is verified with an automated test or with a manual QA step from 
 **Content**
 
 - The data comes from `GET /pokemon/{id}/`: artwork, number, name, types, height (m), weight (kg), the 6 base stats with their total and the abilities, marking the hidden one.
-- The artwork is the official artwork of the detail response. If there is none or it does not load, a placeholder ("Artwork unavailable") takes its place and the rest of the detail stays available (D46).
+- The artwork is the official artwork of the detail response; if the response has none, the official artwork by id. If that does not load either, a placeholder ("Artwork unavailable") takes its place and the rest of the detail stays available (D46).
 
 **States**
 
