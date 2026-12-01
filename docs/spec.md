@@ -246,7 +246,7 @@ The design's animations ([`V2_Motion`](../design/source/V2_Motion.dc.html) and `
 
 | # | Animation | Estimate |
 |---|---|---|
-| A1 | The Pokémon comes out of the Poké Ball when opening the detail. The Poké Ball waits in the place of the artwork while it loads. When the artwork is ready, it opens into two halves, a burst of light comes out (flash and orbs), the Pokémon appears growing as a white silhouette that takes on its colors, and a ring and some star sparkles close the animation. It replaces the sprite's `Hero` transition (D32) | 20 min |
+| A1 | The Pokémon comes out of the Poké Ball when opening the detail. The Poké Ball waits in the place of the artwork while it loads, and always at least until the page transition ends and 700 ms more, so the opening is seen even with the artwork in the cache. When the artwork is ready, it opens into two halves, a burst of light comes out (flash and orbs), the Pokémon appears growing as a white silhouette that takes on its colors, and a ring and some star sparkles close the animation. It replaces the sprite's `Hero` transition (D32) | 20 min |
 | A2 | Shimmer on the skeletons, with a single shared controller | 15 min |
 | A3 | Animated press and hover on the cards (scale and elevation) | 15 min |
 | A4 | Large "Pokédex" header that collapses on scroll | 20 min |
