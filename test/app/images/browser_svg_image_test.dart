@@ -1,6 +1,6 @@
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokedex/app/browser_svg/browser_svg_image.dart';
+import 'package:pokedex/app/images/browser_svg/browser_svg_image.dart';
 
 void main() {
   group(BrowserSvgImage, () {

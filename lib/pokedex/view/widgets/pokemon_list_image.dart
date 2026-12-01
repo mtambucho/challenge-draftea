@@ -1,10 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pokedex/app/browser_svg/browser_svg_image.dart';
-import 'package:pokedex/app/cached_svg_loader.dart';
-import 'package:pokedex/app/image_cache.dart';
+import 'package:pokedex/app/images/pokemon_images.dart';
 import 'package:pokedex/design_system/design_system.dart';
 import 'package:vector_graphics/vector_graphics_compat.dart'
     show RenderingStrategy;
@@ -37,11 +35,12 @@ class PokemonListImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (browserSvgImageFor case final browserSvg?) {
-      final pixels = (size * MediaQuery.devicePixelRatioOf(context)).round();
+    final images = context.read<PokemonImages>();
+    final pixels = (size * MediaQuery.devicePixelRatioOf(context)).round();
+    if (images.browserSvg(url, pixels) case final browserSvg?) {
       return ExcludeSemantics(
         child: Image(
-          image: browserSvg(url, pixels),
+          image: browserSvg,
           width: size,
           height: size,
           fit: BoxFit.contain,
@@ -52,7 +51,7 @@ class PokemonListImage extends StatelessWidget {
     }
     return ExcludeSemantics(
       child: SvgPicture(
-        svgLoaderFor(url),
+        images.svgLoader(url),
         width: size,
         height: size,
         // Rests on the labels: a wide Pokémon leaves the number above it free.
@@ -72,20 +71,20 @@ class _Fallback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // On Web the browser decodes the image; resizing does not apply there.
-    final decodeSize = kIsWeb
-        ? null
-        : (PokemonListImage.size * MediaQuery.devicePixelRatioOf(context))
-              .round();
+    final images = context.read<PokemonImages>();
+    final decodeSize = images.decodesAtDisplaySize
+        ? (PokemonListImage.size * MediaQuery.devicePixelRatioOf(context))
+              .round()
+        : null;
     return CachedNetworkImage(
       imageUrl: url,
-      cacheManager: pokemonImageCacheManager,
+      cacheManager: images.cacheManager,
       width: PokemonListImage.size,
       height: PokemonListImage.size,
       memCacheWidth: decodeSize,
       memCacheHeight: decodeSize,
       alignment: Alignment.bottomCenter,
-      // No fade: animations are optional polish (spec, section 5).
+      // No fade: the image appears as soon as it is ready.
       fadeInDuration: Duration.zero,
       fadeOutDuration: Duration.zero,
       placeholder: (context, url) => const SizedBox.shrink(),

@@ -1,21 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
-import 'package:pokedex/app/browser_svg/rasterize_svg_stub.dart'
-    if (dart.library.js_interop) 'package:pokedex/app/browser_svg/rasterize_svg_web.dart';
-
-/// On Web, the image of a remote SVG drawn by the browser; null on iOS and
-/// Android, where `flutter_svg` compiles it in an isolate. Tests replace it.
-///
-/// On Web `flutter_svg` has no isolate: it parses every SVG on the UI
-/// thread, 1.4 to 6 ms each, so a row of cards entering the screen took a
-/// whole frame. The browser parses and draws it natively, in about 1 ms
-/// (decision D43).
-ImageProvider Function(String url, int size)? browserSvgImageFor = kIsWeb
-    ? BrowserSvgImage.new
-    : null;
+import 'package:pokedex/app/images/browser_svg/rasterize_svg_stub.dart'
+    if (dart.library.js_interop) 'package:pokedex/app/images/browser_svg/rasterize_svg_web.dart';
 
 /// A remote SVG drawn by the browser into a bitmap whose longest side is
 /// [size] pixels.
+///
+/// Used on Web only, where `flutter_svg` has no isolate: it parses every
+/// SVG on the UI thread, 1.4 to 6 ms each, so a row of cards entering the
+/// screen took a whole frame. The browser parses and draws it natively, in
+/// about 1 ms (decision D43).
 ///
 /// The download goes through the browser, so the service worker keeps the
 /// SVG for offline use (decision D38). The drawing, which runs on the UI

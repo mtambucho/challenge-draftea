@@ -12,8 +12,8 @@ import 'package:pokedex/l10n/l10n.dart';
 import 'package:pokedex/pokedex/pokedex.dart';
 import 'package:pokemon_repository/pokemon_repository.dart';
 
-/// The app. Expects a [PokemonRepository], a [NetworkStatus] and a
-/// [FailureClassifier] above it (see `main`).
+/// The app. Expects a [PokemonRepository], a [NetworkStatus], a
+/// [FailureClassifier] and a `PokemonImages` above it (see `main`).
 ///
 /// The [PokedexCubit] is created here, once and above [MaterialApp], so the
 /// list keeps its items across navigation (spec, F2). The list page consumes
