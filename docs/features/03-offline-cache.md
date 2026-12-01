@@ -20,7 +20,7 @@
   - `forceRefresh` va a la red aunque el dato esté vigente. Si falla, también devuelve el dato guardado marcado: con un listado en pantalla, el Cubit lo trata como refresh fallido y conserva el listado; sin listado, lo muestra con el aviso.
   - Un 404 del detalle borra la entrada y lanza "no encontrado".
   - Si la caché falla al leer, se trata como un dato ausente; si falla al escribir o borrar, se ignora.
-  - Cada pedido se numera al empezar. Uno más viejo no escribe ni borra una clave que ya guardó uno más nuevo: una carga reemplazada por un refresh no pisa la página nueva y un detalle borrado por un 404 no vuelve.
+  - En esta entrega cada pedido se numeraba al empezar (se quitó el 1/12/2026, D36). Uno más viejo no escribe ni borra una clave que ya guardó uno más nuevo: una carga reemplazada por un refresh no pisa la página nueva y un detalle borrado por un 404 no vuelve.
   - El detalle se guarda como `fields` (`CacheMapping`), con los números leídos como `num`.
 - **`NetworkStatus`** (`lib/app/`, `connectivity_plus`; en Web, `navigator.onLine`). Los dos Cubits lo consultan solo después de una falla sin respuesta. Responde "offline" solo si el sistema no informa ninguna red; si no puede consultar, responde que hay red.
 - **Cubits:**
