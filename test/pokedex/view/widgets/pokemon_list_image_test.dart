@@ -1,42 +1,12 @@
-import 'dart:convert';
-
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mocktail/mocktail.dart';
 import 'package:pokedex/pokedex/view/widgets/pokemon_list_image.dart';
-import 'package:vector_graphics/vector_graphics_compat.dart'
-    show RenderingStrategy;
 
+import '../../../flutter_test_config.dart';
 import '../../../helpers/helpers.dart';
 
-class _MockCacheManager extends Mock implements BaseCacheManager;
-
-const _svg =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"> '
-    '<rect width="10" height="10" fill="#ffcc00"/></svg>';
-
-/// An SVG loader that always fails, as a 404 or a missing network does.
-class _FailingLoader extends SvgLoader<void> {
-  const new();
-
-  @override
-  Future<void> prepareMessage(BuildContext? context) =>
-      Future.error(Exception('no svg'));
-
-  @override
-  String provideSvg(void message) => '';
-}
-
-final Uint8List _transparentPng = base64Decode(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwACh'
-  'wGA60e6kgAAAABJRU5ErkJggg==',
-);
-
-/// An image that fails to load, as an SVG the browser cannot draw.
+/// An image that fails to load, as a missing artwork or network does.
 class _FailingImage extends ImageProvider<_FailingImage> {
   const new();
 
@@ -48,128 +18,61 @@ class _FailingImage extends ImageProvider<_FailingImage> {
   ImageStreamCompleter loadImage(
     _FailingImage key,
     ImageDecoderCallback decode,
-  ) => OneFrameImageStreamCompleter(Future.error(Exception('no svg')));
+  ) => OneFrameImageStreamCompleter(Future.error(Exception('no image')));
 }
 
 void main() {
   group(PokemonListImage, () {
-    const url = 'https://example.com/dream-world/25.svg';
-    const fallbackUrl = 'https://example.com/official-artwork/25.png';
+    const url = 'https://example.com/official-artwork/25.png';
 
     late TestPokemonImages images;
-    setUp(() => images = TestPokemonImages(cacheManager: _MockCacheManager()));
+    setUp(() => images = TestPokemonImages());
 
     Future<void> pumpImage(WidgetTester tester) async {
       await tester.pumpApp(
-        const Center(
-          child: PokemonListImage(url: url, fallbackUrl: fallbackUrl),
-        ),
+        const Center(child: PokemonListImage(url: url)),
         images: images,
       );
-      // The SVG loads and compiles outside the test clock.
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pump();
     }
 
-    testWidgets('draws the SVG when it loads', (tester) async {
-      final requested = <String>[];
-      images.svgLoaderFor = (url) {
-        requested.add(url);
-        return const SvgStringLoader(_svg);
+    testWidgets('draws the artwork, decoded at the size of the square in '
+        'pixels', (tester) async {
+      final requested = <(String, int)>[];
+      images.bitmapFor = (url, size) {
+        if (!requested.contains((url, size))) requested.add((url, size));
+        return TestBitmap(url);
       };
 
       await pumpImage(tester);
 
-      expect(requested, [url]);
-      expect(find.byType(SvgPicture), findsOneWidget);
-      expect(find.byType(CachedNetworkImage), findsNothing);
+      final pixels = (PokemonListImage.size * tester.view.devicePixelRatio)
+          .round();
+      expect(requested, [(url, pixels)]);
       expect(
-        tester.getSize(find.byType(SvgPicture)),
+        tester.getSize(find.byType(Image)),
         const Size.square(PokemonListImage.size),
       );
+      expect(find.byIcon(Icons.image_not_supported_outlined), findsNothing);
     });
 
-    testWidgets('draws the SVG as a bitmap reused on every frame', (
+    testWidgets('shows a placeholder when the artwork does not load', (
       tester,
     ) async {
-      images.svgLoaderFor = (_) => const SvgStringLoader(_svg);
+      images.bitmapFor = (_, _) => const _FailingImage();
 
       await pumpImage(tester);
 
-      expect(
-        tester.widget<SvgPicture>(find.byType(SvgPicture)).renderingStrategy,
-        RenderingStrategy.raster,
-      );
-    });
-
-    testWidgets('shows the official artwork, through the image cache, when '
-        'the SVG does not load', (tester) async {
-      images.svgLoaderFor = (_) => const _FailingLoader();
-
-      await pumpImage(tester);
-
-      final fallback = tester.widget<CachedNetworkImage>(
-        find.byType(CachedNetworkImage),
-      );
-      expect(fallback.imageUrl, fallbackUrl);
-      expect(fallback.cacheManager, isNotNull);
-      expect(fallback.cacheManager, same(images.cacheManager));
-    });
-
-    group('on Web', () {
-      testWidgets('shows the SVG drawn by the browser, at the size of the '
-          'square in pixels, without flutter_svg', (tester) async {
-        final compiled = <String>[];
-        images.svgLoaderFor = (url) {
-          compiled.add(url);
-          return const SvgStringLoader(_svg);
-        };
-        final requested = <(String, int)>[];
-        final drawn = MemoryImage(_transparentPng);
-        images.browserSvgFor = (url, size) {
-          if (!requested.contains((url, size))) requested.add((url, size));
-          return drawn;
-        };
-
-        await pumpImage(tester);
-
-        final pixels = (PokemonListImage.size * tester.view.devicePixelRatio)
-            .round();
-        expect(requested, [(url, pixels)]);
-        final image = tester.widget<Image>(find.byType(Image));
-        expect(image.image, same(drawn));
-        expect(
-          tester.getSize(find.byType(Image)),
-          const Size.square(PokemonListImage.size),
-        );
-        expect(find.byType(SvgPicture), findsNothing);
-        expect(compiled, isEmpty);
-      });
-
-      testWidgets('shows the official artwork when the browser cannot draw '
-          'the SVG', (tester) async {
-        images.browserSvgFor = (_, _) => const _FailingImage();
-
-        await pumpImage(tester);
-
-        final fallback = tester.widget<CachedNetworkImage>(
-          find.byType(CachedNetworkImage),
-        );
-        expect(fallback.imageUrl, fallbackUrl);
-      });
+      expect(find.byIcon(Icons.image_not_supported_outlined), findsOneWidget);
     });
 
     testWidgets('is left out of the screen reader', (tester) async {
-      images.svgLoaderFor = (_) => const SvgStringLoader(_svg);
-
       await pumpImage(tester);
 
       expect(
-        find.ancestor(
-          of: find.byType(SvgPicture),
-          matching: find.byType(ExcludeSemantics),
-        ),
-        findsWidgets,
+        tester.widget<Image>(find.byType(Image)).excludeFromSemantics,
+        isTrue,
       );
     });
   });
