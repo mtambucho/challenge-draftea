@@ -138,8 +138,9 @@ class _PokeballRevealState extends State<PokeballReveal>
     super.didChangeDependencies();
     if (!_holdStarted) {
       _holdStarted = true;
-      // After the first frame: while a route is being pushed, its animation
-      // is not wired to the transition until then.
+      // After the first frame: during the first build of a pushed route,
+      // `ModalRoute.of(context)?.animation` still reads as completed (seen
+      // in the test of the transition), so the wait would not see it.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _startHold();
       });
@@ -174,7 +175,14 @@ class _PokeballRevealState extends State<PokeballReveal>
   }
 
   void _release() {
+    _holdTimer = null;
     if (!mounted || !_holding) return;
+    // Not while the page is leaving or covered: the opening would run
+    // unseen. Checked again later; a page that goes away cancels it.
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) {
+      _holdTimer = Timer(AppMotion.pokeballMinWait, _release);
+      return;
+    }
     setState(() => _holding = false);
     _sync(arrived: _child != null);
   }

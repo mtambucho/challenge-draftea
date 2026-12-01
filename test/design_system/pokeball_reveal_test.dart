@@ -196,5 +196,62 @@ void main() {
       expect(light, findsNothing);
       expect(opacityOf(tester, find.byKey(pokemon)), 1);
     });
+
+    testWidgets('with reduce motion turned on during the wait, the Pokémon '
+        'appears at once', (tester) async {
+      await tester.pumpApp(reveal(ready: true));
+      await tester.pump(AppMotion.pokeballMinWait * 0.5);
+      expect(find.byKey(pokemon), findsNothing);
+
+      reduceMotion(tester);
+      await tester.pump();
+      expect(ball, findsNothing);
+      expect(light, findsNothing);
+      expect(opacityOf(tester, find.byKey(pokemon)), 1);
+    });
+
+    Future<MaterialPageRoute<void>> push(WidgetTester tester) async {
+      final route = MaterialPageRoute<void>(
+        builder: (_) => reveal(ready: true),
+      );
+      await tester.pumpApp(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(route),
+            child: const Text('open'),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pump();
+      return route;
+    }
+
+    testWidgets('a page closed during its transition leaves nothing behind', (
+      tester,
+    ) async {
+      final route = await push(tester);
+      await tester.pump(const Duration(milliseconds: 50));
+      route.navigator!.pop();
+      await tester.pumpAndSettle();
+
+      expect(ball, findsNothing);
+      expect(find.text('open'), findsOneWidget);
+    });
+
+    testWidgets('does not open while its page is leaving', (tester) async {
+      final route = await push(tester);
+      while (!route.animation!.isCompleted) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.pump(AppMotion.pokeballMinWait * 0.5);
+      route.navigator!.pop();
+      await tester.pump(AppMotion.pokeballMinWait * 0.6);
+
+      expect(light, findsNothing);
+      expect(find.byKey(pokemon), findsNothing);
+      await tester.pumpAndSettle();
+      expect(ball, findsNothing);
+    });
   });
 }
