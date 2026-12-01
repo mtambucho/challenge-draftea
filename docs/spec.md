@@ -338,7 +338,7 @@ El README está completo cuando tiene:
 4. Búsqueda por nombre.
 5. Español en la interfaz y tema claro.
 
-**Otras exclusiones:** verificación en Safari de iOS (mobile web se verifica solo en Chrome de Android) · favoritos · datos de especie y evoluciones · rutas con generación de código · revisión automática de PRs en GitHub Actions · tres detalles finos de animación del diseño (cross-fade del sprite al artwork, números que cuentan, rebote físico al soltar) · el pulido opcional que no llegue a hacerse · el fade de 150 ms del diseño con "reducir movimiento" (D22).
+**Otras exclusiones:** verificación en Safari de iOS (mobile web se verifica solo en Chrome de Android) · favoritos · datos de especie y evoluciones · rutas con generación de código · revisión automática de PRs en GitHub Actions · dos detalles finos de animación del diseño (números que cuentan, rebote físico al soltar; el cross-fade del sprite al artwork dejó de aplicar con D32) · el pulido opcional que no llegue a hacerse · el fade de 150 ms del diseño con "reducir movimiento" (D22).
 
 ## 10. Supuestos
 

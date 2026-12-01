@@ -34,8 +34,8 @@ Del `Hero` quedan dos cosas: la geometría compartida entre el skeleton y el her
 ## Tests
 
 - **Componente (7):** el vaivén mueve solo en horizontal; la apertura (las mitades se separan, hay luz, el hijo crece y queda a escala y opacidad 1); la silueta que se desvanece; un placeholder sin silueta; la apertura cuando el hijo está desde el principio; "reducir movimiento" quieta y al instante; "reducir movimiento" a mitad de la apertura.
-- **Detalle (5, en lugar de los 2 del artwork):** la URL va por la caché de imágenes y se decodifica al tamaño; la Pokébola espera mientras baja el artwork; el Pokémon sale cuando el artwork está listo; una descarga fallida muestra el placeholder; la Pokébola espera mientras carga el detalle. Las imágenes se reemplazan en los tests por `PokemonDetailArtwork.imageFor`: una que no termina, una que falla y un PNG de 1 × 1.
-- **Navegación (4):** en los dos layouts, la Pokébola espera en el cuadro y se abre en el mismo lugar y con el mismo estado al llegar los datos; sigue esperando al cambiar el ancho; ningún `Hero` en el listado.
+- **Detalle (6, en lugar de los 2 del artwork):** la URL va por la caché de imágenes y se decodifica al tamaño; la Pokébola espera mientras baja el artwork; el Pokémon sale cuando el artwork está listo; libera su copia de la imagen como un `Image` común; una descarga fallida muestra el placeholder; la Pokébola espera mientras carga el detalle. Las imágenes se reemplazan en los tests por `PokemonDetailArtwork.imageFor`: una que no termina, una que falla y un PNG de 1 × 1.
+- **Navegación (3):** en los dos layouts, la Pokébola espera en el cuadro y se abre en el mismo lugar y con el mismo estado al llegar los datos; sigue esperando al cambiar el ancho.
 - **Revertidos a `main`:** el test de duraciones de `ReducedMotionPageTransitionsBuilder` y los tests de navegación del `Hero`.
 - **Shimmer y vaivén:** los dos son infinitos, así que ningún test llama a `pumpAndSettle` mientras se ve un skeleton o la Pokébola esperando. Los tests existentes no se colgaron.
 
@@ -58,10 +58,25 @@ Del `Hero` quedan dos cosas: la geometría compartida entre el skeleton y el her
 - El resto de `V2_Motion` "Card → detail hero" (el degradado que crece desde la card y el número que entra deslizándose) y la subida del sheet.
 - **Imagen del listado:** Martín preguntó por una imagen menos pixelada. No hay versión intermedia en el repositorio de sprites. El artwork y HOME pesan entre 80 y 145 KB por imagen, contra 0,6 a 3 KB del sprite, y en Web no se pueden decodificar más chicos. Se deja el sprite, que es el estilo del diseño.
 
+## Segunda revisión del PR
+
+Un agente independiente, de solo lectura, revisó de nuevo el PR #9 con `pr-review`, ya con la Pokébola. No encontró nada bloqueante. Se corrigió en la misma rama:
+
+- **Importante, fuga de memoria:** el listener del `ImageStream` recibe su propia copia de la imagen y no la liberaba. Ahora la libera. Un test compara las copias abiertas con las de un `Image` común: sin la corrección queda una de más.
+- **Menor, curva escrita a mano:** el vaivén usaba `Curves.easeInOut`. Ahora la toma de `AppMotion.pokeballWobbleCurve`.
+- **Menor, rendimiento:** las animaciones derivadas de las mitades y de la silueta se creaban en cada frame; ahora se crean una vez. Además, `PokeballReveal` tiene su propio `RepaintBoundary`, así el vaivén infinito no repinta el detalle que lo rodea.
+- **Menor, clave del cuadro:** era `GlobalObjectKey(cubit)` y ahora es una `GlobalKey` propia del `State` de la vista.
+- **Menor, estado global en tests:** `PokemonDetailArtwork.imageFor` se restaura después de cada test del archivo, no solo en el grupo del artwork. El estado del cuadro volvió a ser privado y se quitó un campo `@visibleForTesting` sin uso.
+- **Menor, restos:** comentarios del `Hero` en el skeleton, un stub sin uso, un test que solo verificaba la ausencia de `Hero` y una aserción que no discriminaba. D13 y las exclusiones del spec ya no nombran el cross-fade del sprite.
+
+**Para decidir (Martín):** la apertura de 1 s también corre cuando el artwork ya está en caché. Hoy está documentado como costo en D32; se podría mostrar directo en ese caso.
+
+El merge de la rama trae un commit de merge que no sigue Conventional Commits: se resuelve mergeando el PR con squash.
+
 ## Esfuerzo real
 
 | Tipo | Tiempo |
 |---|---|
-| Ejecución automática del agente | Hero, PR y revisión: de 08:13 a 08:58 (`date`, 01/12/2026). Arreglo del sprite y Pokébola, con docs: de las 09:00 aproximadamente (sin `date` al empezar) a 09:39:31 -03 (`date`). La lectura y la propuesta del 30/11 no se midieron |
+| Ejecución automática del agente | Hero, PR y revisión: de 08:13 a 08:58 (`date`, 01/12/2026). Arreglo del sprite y Pokébola, con docs: de las 09:00 aproximadamente (sin `date` al empezar) a 09:39:31 -03 (`date`). Segunda revisión y correcciones: hasta 09:51:11 -03 (`date`). La lectura y la propuesta del 30/11 no se midieron |
 | Trabajo humano (dirección y revisión) | A completar por Martín: incluye la revisión en la web y las referencias de la animación |
 | Esperas | Builds de Web (unos 25 s cada uno), capturas y respuestas de Martín |
