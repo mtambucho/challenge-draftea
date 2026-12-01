@@ -92,49 +92,7 @@ To judge scrolling performance on a phone, use `fvm flutter run --profile` or `-
 
 Feature folders over a shared data layer, in four layers. Each one depends only on the one below it.
 
-```mermaid
-flowchart TB
-  subgraph presentation["Presentation · lib/pokedex, lib/pokemon_detail → view/"]
-    list["PokedexView"]
-    detail["PokemonDetailView"]
-  end
-
-  subgraph logic["Logic · lib/pokedex, lib/pokemon_detail → cubit/"]
-    listCubit["PokedexCubit"]
-    detailCubit["PokemonDetailCubit"]
-  end
-
-  classifier["FailureClassifier<br/>offline or server unreachable?"]
-
-  subgraph data["Data · lib/data — plain Dart, no Flutter"]
-    repo["PokemonRepository<br/>cache against network · 24 h TTL"]
-    api["PokemonApiClient<br/>dio · response validation"]
-    cache["PokemonCache<br/>sembast · schema version"]
-  end
-
-  pokeapi[("PokéAPI")]
-  storage[("File on iOS and Android<br/>IndexedDB on Web")]
-  ds["design_system<br/>tokens · theme · components"]
-
-  list -- "load · loadMore · refresh · retry" --> listCubit
-  detail -- "load · retry" --> detailCubit
-  listCubit -. "state" .-> list
-  detailCubit -. "state" .-> detail
-
-  listCubit -- "watchPage" --> repo
-  detailCubit -- "watchPokemon" --> repo
-  listCubit --> classifier
-  detailCubit --> classifier
-
-  repo --> api
-  repo --> cache
-  api --> pokeapi
-  cache --> storage
-
-  presentation --- ds
-```
-
-Solid arrows are calls, dotted arrows are states coming back. No arrow skips a layer: a view never reaches the repository, and a Cubit never reaches `dio` or `sembast`. [`main.dart`](lib/main.dart) creates the clients and the repository once and provides them to everything above.
+A view never reaches the repository, and a Cubit never reaches `dio` or `sembast`. Cubits emit immutable state for the views to render. [`main.dart`](lib/main.dart) creates the clients and the repository once and provides them to everything above.
 
 | Layer | Responsibility | Location |
 |---|---|---|
