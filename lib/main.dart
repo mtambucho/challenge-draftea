@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pokedex/app/app.dart';
+import 'package:pokedex/app/app_bloc_observer.dart';
 import 'package:pokedex/app/failure/failure.dart';
 import 'package:pokedex/app/network_status.dart';
 import 'package:pokemon_api_client/pokemon_api_client.dart';
@@ -11,6 +12,7 @@ import 'package:pokemon_repository/pokemon_repository.dart';
 /// The only place in `lib/` that creates the data clients.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  Bloc.observer = const AppBlocObserver();
 
   final repository = PokemonRepository(
     apiClient: PokemonApiClient(),

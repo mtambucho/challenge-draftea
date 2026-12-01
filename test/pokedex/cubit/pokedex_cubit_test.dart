@@ -118,6 +118,22 @@ void main() {
         ],
       );
 
+      blocTest<PokedexCubit, PokedexState>(
+        'emits a server failure and reports it when the failure is not a '
+        'repository error',
+        setUp: () => answerPage(0, () => Future.error(StateError('bug'))),
+        build: build,
+        act: (cubit) => cubit.load(),
+        expect: () => [
+          const PokedexState(status: PokedexStatus.loading),
+          const PokedexState(
+            status: PokedexStatus.failure,
+            failure: ServerFailure(),
+          ),
+        ],
+        errors: () => [isA<StateError>()],
+      );
+
       for (final error in const [
         PokemonBadResponseException(),
         PokemonNotFoundException(),
@@ -165,6 +181,24 @@ void main() {
     });
 
     group('loadMore', () {
+      blocTest<PokedexCubit, PokedexState>(
+        'ends in a next-page failure when the failure is not a repository '
+        'error',
+        setUp: () => answerPage(40, () => Future.error(StateError('bug'))),
+        build: build,
+        seed: () => _loaded(_page0.items),
+        act: (cubit) => cubit.loadMore(),
+        expect: () => [
+          _loaded(_page0.items)
+              .copyWith(nextPageStatus: PokedexNextPageStatus.loading),
+          _loaded(_page0.items).copyWith(
+            nextPageStatus: PokedexNextPageStatus.failure,
+            nextPageFailure: () => const ServerFailure(),
+          ),
+        ],
+        errors: () => [isA<StateError>()],
+      );
+
       blocTest<PokedexCubit, PokedexState>(
         'appends the next page and advances the offset',
         setUp: () => answerPage(40, () async => _page1),
@@ -377,6 +411,25 @@ void main() {
             nextOffset: 80,
           ).copyWith(refreshFailure: () => const NoResponseFailure()),
         ],
+      );
+
+      blocTest<PokedexCubit, PokedexState>(
+        'keeps the list and reports a server failure when the failure is '
+        'not a repository error',
+        setUp: () => answerPage(
+          0,
+          () => Future.error(StateError('bug')),
+          forceRefresh: true,
+        ),
+        build: build,
+        seed: () => _loaded(_page0.items),
+        act: (cubit) => cubit.refresh(),
+        expect: () => [
+          _loaded(_page0.items).copyWith(isRefreshing: true),
+          _loaded(_page0.items)
+              .copyWith(refreshFailure: () => const ServerFailure()),
+        ],
+        errors: () => [isA<StateError>()],
       );
 
       blocTest<PokedexCubit, PokedexState>(
