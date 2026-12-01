@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +13,7 @@ import 'package:pokedex/app/network_status.dart';
 import 'package:pokedex/pokedex/pokedex.dart';
 import 'package:pokedex/pokedex/view/widgets/pokemon_card.dart';
 import 'package:pokedex/pokemon_detail/pokemon_detail.dart';
+import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_hero.dart';
 import 'package:pokemon_repository/pokemon_repository.dart';
 
 import '../helpers/pokemon_detail_fixture.dart';
@@ -199,5 +202,69 @@ void main() {
         verify(() => repository.fetchPage(offset: 0)).called(1);
       },
     );
+
+    group('Pokéball (A1)', () {
+      final ball = find.byKey(const Key('pokeballReveal_ball'));
+
+      void setSize(WidgetTester tester, Size size) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+      }
+
+      State artwork(WidgetTester tester) =>
+          tester.state(find.byType(PokemonDetailArtwork));
+
+      for (final size in const [Size(390, 844), Size(1440, 900)]) {
+        final layout = size.width < 600 ? 'stacked' : 'side-by-side';
+        testWidgets('waits in the $layout artwork square while loading and '
+            'opens in the same place when the data arrives', (tester) async {
+          setSize(tester, size);
+          final detail = Completer<Fetched<PokemonDetail>>();
+          when(() => repository.fetchPokemon(25))
+              .thenAnswer((_) => detail.future);
+          await pump(tester, '/');
+          await tester.tap(find.byType(PokemonCard));
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+
+          // Loading: the Pokéball waits in the artwork square.
+          expect(ball, findsOneWidget);
+          final waiting = artwork(tester);
+          final square = tester.getRect(find.byType(PokemonDetailArtwork));
+          expect(square.size, const Size.square(276));
+
+          detail.complete(Fetched(pokemonDetailFixture()));
+          await tester.pump();
+          // Loaded: the same square, the same state, in the same place.
+          expect(artwork(tester), same(waiting));
+          expect(tester.getRect(find.byType(PokemonDetailArtwork)), square);
+
+          // No artwork in the fixture: its placeholder comes out instead.
+          await tester.pumpAndSettle();
+          expect(ball, findsNothing);
+          expect(find.text('Artwork unavailable'), findsOneWidget);
+        });
+      }
+
+      testWidgets('keeps waiting across a width change', (tester) async {
+        setSize(tester, const Size(390, 844));
+        final detail = Completer<Fetched<PokemonDetail>>();
+        when(() => repository.fetchPokemon(25))
+            .thenAnswer((_) => detail.future);
+        await pump(tester, '/');
+        await tester.tap(find.byType(PokemonCard));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        final waiting = artwork(tester);
+
+        tester.view.physicalSize = const Size(1440, 900);
+        await tester.pump();
+        expect(artwork(tester), same(waiting));
+        expect(ball, findsOneWidget);
+        detail.complete(Fetched(pokemonDetailFixture()));
+        await tester.pumpAndSettle();
+      });
+    });
   });
 }
