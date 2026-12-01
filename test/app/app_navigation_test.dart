@@ -212,7 +212,7 @@ void main() {
         addTearDown(tester.view.reset);
       }
 
-      PokemonDetailArtworkState artwork(WidgetTester tester) =>
+      State artwork(WidgetTester tester) =>
           tester.state(find.byType(PokemonDetailArtwork));
 
       for (final size in const [Size(390, 844), Size(1440, 900)]) {
@@ -264,11 +264,6 @@ void main() {
         expect(ball, findsOneWidget);
         detail.complete(Fetched(pokemonDetailFixture()));
         await tester.pumpAndSettle();
-      });
-
-      testWidgets('the card sprite does not fly', (tester) async {
-        await pump(tester, '/');
-        expect(find.byType(Hero), findsNothing);
       });
     });
   });

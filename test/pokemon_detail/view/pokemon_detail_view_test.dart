@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' as ui;
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -24,11 +25,15 @@ class _MockCubit extends MockCubit<PokemonDetailState>
     implements PokemonDetailCubit;
 
 void main() {
+  // Every test leaves the artwork loader as it found it, also when a test
+  // outside the artwork group replaces it.
+  final defaultImageFor = PokemonDetailArtwork.imageFor;
+  tearDown(() => PokemonDetailArtwork.imageFor = defaultImageFor);
+
   group(PokemonDetailView, () {
     late PokemonDetailCubit cubit;
     setUp(() {
       cubit = _MockCubit();
-      when(() => cubit.id).thenReturn(25);
       when(() => cubit.retry()).thenAnswer((_) async {});
     });
     Future<void> pump(
@@ -198,8 +203,6 @@ void main() {
     });
     group('artwork', () {
       const url = 'https://example.com/official-artwork/25.png';
-      final defaultImageFor = PokemonDetailArtwork.imageFor;
-      tearDown(() => PokemonDetailArtwork.imageFor = defaultImageFor);
 
       /// Loads every artwork with [image] and records the URLs asked for.
       List<String> useImage(ImageProvider image) {
@@ -234,7 +237,13 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
         expect(requested, [url]);
         expect(ball(), findsOneWidget);
-        expect(find.byType(Image).hitTestable(), findsOneWidget);
+        // Only the Pokéball halves are images: no artwork yet.
+        expect(
+          find.byWidgetPredicate(
+            (widget) => widget is Image && widget.image is _PendingImage,
+          ),
+          findsNothing,
+        );
         expect(find.text('Artwork unavailable'), findsNothing);
       });
 
@@ -261,6 +270,36 @@ void main() {
           ),
           findsOneWidget,
         );
+      });
+
+      testWidgets('releases its copy of the artwork image, as a plain '
+          'Image does', (tester) async {
+        final held = (await tester.runAsync(
+          () => decodeImageFromList(_transparentPng),
+        ))!;
+        addTearDown(held.dispose);
+
+        /// Shows [widget], removes it and empties the image cache; returns
+        /// how many copies of [held] are still open.
+        Future<int> openAfter(Widget widget) async {
+          await tester.pumpApp(widget);
+          await tester.pumpAndSettle();
+          await tester.pumpWidget(const SizedBox());
+          imageCache
+            ..clear()
+            ..clearLiveImages();
+          return held.debugGetOpenHandleStackTraces()!.length;
+        }
+
+        final baseline = await openAfter(Image(image: _HeldImage(held)));
+        useImage(_HeldImage(held));
+        when(() => cubit.state).thenReturn(
+          PokemonDetailLoaded(pokemonDetailFixture(artworkUrl: url)),
+        );
+        final detail = await openAfter(
+          BlocProvider.value(value: cubit, child: const PokemonDetailView()),
+        );
+        expect(detail, baseline);
       });
 
       testWidgets('a failed download shows the placeholder', (tester) async {
@@ -559,4 +598,20 @@ class _FailingImage extends ImageProvider<_FailingImage> {
   ) => OneFrameImageStreamCompleter(
     Future<ImageInfo>.error(Exception('download failed')),
   );
+}
+
+/// An image that is ready at once, from a [ui.Image] the test holds.
+class _HeldImage extends ImageProvider<_HeldImage> {
+  const new(this.image);
+  final ui.Image image;
+
+  @override
+  Future<_HeldImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture(this);
+
+  @override
+  ImageStreamCompleter loadImage(_HeldImage key, ImageDecoderCallback decode) =>
+      OneFrameImageStreamCompleter(
+        SynchronousFuture(ImageInfo(image: image.clone())),
+      );
 }
