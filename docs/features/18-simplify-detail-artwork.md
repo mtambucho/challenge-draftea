@@ -4,30 +4,28 @@
 
 ## What was done
 
-- **Why:** for a one-day brief with two screens, the animated 3D model was about 900 lines of code and tests to choose the image of one square of the detail, none of it asked by the brief (D46). The Poké Ball opening (A1, D32) stays: Martín's decision, after seeing the detail without it.
-- **Detail artwork:** `PokemonDetailArtwork` loads the official artwork of the detail response (the artwork by id when the response has none) and hands it to `PokeballReveal` when it is ready, or "Artwork unavailable" when it does not load. It no longer needs a Cubit: it listens to the image, as it did before D41.
-- **Removed (D41):** `PokemonArtworkCubit` and its state, `NetworkCubit`, `NetworkStatus.watchOffline`, the `loads*` checks and the animated source of `PokemonImages`, `animatedArtworkUrl` in the parser, the domain model and the saved detail, the `generation-ix` block of the fixtures, and the `.webp` rule of the service worker.
-- **Tests:** removed with the code: the artwork Cubit, the network Cubit and their cases in the detail view, `PokemonImages`, `NetworkStatus`, the parser and the repository. The artwork group of the detail view has eight tests: the Poké Ball waits while the detail and the artwork load, the artwork comes out of it, one wait from loading to loaded, a revalidated detail with the same artwork (no replay) and with another one (loads it), the fallback by id, and the placeholder on failure. Widget tests get a local bitmap that is ready at once (`TestBitmap`), like the local SVG.
-- **Docs:** spec (F2, F3, sections 6, 7 and 9), D46, D41, D19, D44 (its why and cost no longer describe the artwork Cubit), D45, `docs/qa-mobile.md` and the `pokeapi` skill.
-
-- **Review of PR #26:** the spec and D46 now say that a response without artwork tries the artwork by id before the placeholder, as the code does; D46 records two costs (a change of pixel ratio replays the Poké Ball; a failed artwork keeps the placeholder until the page is left); two tests cover a revalidated detail.
+- **Why:** the detail chose its image by the network, with two Cubits, a check of each candidate before the Poké Ball opened, and a retry when a network came back: about 900 lines of code and tests for one square (D46). Martín kept the Poké Ball (A1, D32) and the animated model, in a simple form.
+- **Detail artwork:** `PokemonDetailArtwork` tries, in order, the animated 3D model and the official artwork (from the response, or by id), and hands the first that loads to `PokeballReveal`; if none loads, "Artwork unavailable". Without a network the model fails at once and the saved artwork comes out. When the model comes out, the official artwork is downloaded too, so the detail has an image on its next visit without a network. The animated model stays out of the disk cache and the service worker, as before.
+- **Removed (D41):** `PokemonArtworkCubit` and its state, `NetworkCubit`, `NetworkStatus.watchOffline`, the `loads*` checks of `PokemonImages`, and the swap to the animated model when a network comes back. The data layer is unchanged: the parser, the model and the saved detail keep the animated URL.
+- **Tests:** removed with the code: the artwork Cubit, the network Cubit and their cases in the detail view, `PokemonImages` and `NetworkStatus`. The artwork group of the detail view has eleven tests: the Poké Ball waits while the detail and the image load, the artwork comes out of it, one wait from loading to loaded, the animated model comes out and the artwork is downloaded for later, the Poké Ball waits while the model loads, the artwork when the model fails, a revalidated detail with the same image (no replay) and with another one (loads it), the fallback by id, and the placeholder on failure. Widget tests get `TestBitmap`, a local bitmap that is ready at once; their animated images fail by default, as without a network.
+- **Review of PR #26:** the spec and D46 say that a response without artwork tries the artwork by id before the placeholder, as the code does; D46 records the costs of a change of pixel ratio and of an image that failed; D44 no longer describes the artwork Cubit.
+- **Docs:** spec (F2, F3, sections 6 and 7), D46, D41, D19, D44, D45, `docs/qa-mobile.md` and the `pokeapi` skill.
 
 ## How it was verified
 
 | Check | Result |
 |---|---|
-| `make check` | Passes: app 335 (was 375), client 71 (was 77), cache 33, repository 61 (was 62) |
+| `make check` | Passes: app 338 (was 375), client 77, cache 33, repository 62 |
 | `fvm flutter build web --release` | Builds |
-| Chrome headless (release build, static server), 390 × 844 and 1280 × 800: open a detail | The Poké Ball waits and opens, and the official artwork comes out; no `.webp` is requested |
+| Chrome headless (release build, static server), 390 × 844 and 1280 × 800: open a detail | The Poké Ball waits and opens, and the animated model comes out |
 
 ## What was left out
 
 - Not run on a phone or simulator. The mobile checklist of section 7 has to be repeated at the end of the simplification.
-- The list still draws the SVG: the detail and its card show different images until the next step.
-- Details already saved keep an unused `animatedArtworkUrl` field; the schema version does not change.
-- The earlier delivery notes (12, 16) keep their mentions of the animated model: they record what was done then.
+- When a network comes back with the detail open, the still image stays: the animated model shows the next time the detail is opened.
+- The earlier delivery notes (12, 16) describe the animated model as it was then.
 
 ## Real effort
 
-- Agent execution: about 1 hour, `make check` and the Web builds included. About 20 minutes of it went into removing the Poké Ball and putting it back.
+- Agent execution: about 1 hour 30 minutes, `make check` and the Web builds included. About 20 minutes went into removing the Poké Ball and putting it back, and about 20 into putting the animated model back in a simple form.
 - Human work: direction and review by Martín (to be completed).

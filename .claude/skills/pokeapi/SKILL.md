@@ -38,6 +38,7 @@ The size and header values are observations from 2026-11-30 (see `docs/decisions
 | Stats | `stats[].stat.name` and `stats[].base_stat` |
 | Abilities | `abilities[].ability.name` and `abilities[].is_hidden` |
 | Artwork | `sprites.other["official-artwork"].front_default`, may be `null` |
+| Animated model | `sprites.versions["generation-ix"]["scarlet-violet"].front_default`, else `["legends-za"]`; WebP, 1 to 3 MB; may be `null` or missing, never a reason to reject the response (D46) |
 
 - A nonexistent id answers **404**. It is "not found", not a network error.
 - Height in meters = `height / 10`. Weight in kilograms = `weight / 10`.
@@ -48,7 +49,7 @@ The size and header values are observations from 2026-11-30 (see `docs/decisions
   `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/dream-world/{id}.svg`
 - **List fallback** (official artwork, 475 px, about 120 KB; 1,347 of 1,351):
   `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/{id}.png`
-- **Detail image:** the official artwork URL of the detail response; without one, the list fallback URL by id (D46).
+- **Detail image:** the animated model (WebP, 1 to 3 MB, URL in the detail response), kept in memory only; if it does not load, the official artwork URL of the detail response, or the list fallback URL by id (D46).
 - Each list URL is built in **a single function** (`listImageUrlFor`, `listFallbackImageUrlFor`). It is a convention of the sprites repository, not part of the API contract.
 - An image may not exist (mostly for ids above 10000): there is always a placeholder.
 - In the list, the artwork is requested only when the SVG fails (D40).

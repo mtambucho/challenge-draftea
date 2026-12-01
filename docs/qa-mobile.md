@@ -20,8 +20,8 @@
 
 **Still pending from section 7 of the spec:**
 
-- **System animations off** (spec, section 7; D45): on Android with "Transition animation scale" at 0 and on iOS with "Reduce motion" on, opening a detail still shows the Poké Ball swaying and opening.
-- **Mobile checklist after D46** (official artwork in the detail, no animated model): not repeated on a device.
+- **System animations off** (spec, section 7; D45): on Android with "Transition animation scale" at 0 and on iOS with "Reduce motion" on, opening a detail with network still shows the Poké Ball swaying and opening, and then the animated 3D model.
+- **Mobile checklist after D46** (the detail no longer follows the network: animated model, else official artwork): not repeated on a device.
 - **Web QA** (section 7) on the current pipeline: not recorded. The only record is delivery 8 (`docs/features/08-web-offline.md`), before the SVG pipeline.
 
 The remainder of this report describes the earlier QA session on `b380bc4` and its limits at that time. Its "Not verified" table is superseded by the follow-up above.
