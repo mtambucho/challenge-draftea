@@ -338,7 +338,7 @@ Also worth a look: dependencies created in one place and passed through construc
 
 Conventions: a `group` per class and per method, mocks with `mocktail` private to each file, widgets through a shared `pumpApp` helper with mocked Cubits.
 
-**Manual QA** ([docs/qa-mobile.md](docs/qa-mobile.md)). On revision `09bb9a1`, the checklist was repeated by hand on the delivered build and passed on a physical **iPhone 13**, a physical **Xiaomi Poco X7** and the **Chrome release build**: list and detail, offline relaunch, unvisited data offline, network failure and retry, landscape and resize, enlarged text and screen readers on the phones, browser navigation and direct URLs on Chrome. This pass is what covers the service worker and a full offline restart, which no automated test exercises. OS and browser versions were not recorded.
+**Manual QA** ([docs/qa-mobile.md](docs/qa-mobile.md)). After the last code change, the checklist was repeated by hand on the delivered build and passed on a physical **iPhone 13**, a physical **Xiaomi Poco X7** and the **Chrome release build**: list and detail, offline relaunch, unvisited data offline, network failure and retry, landscape and resize, enlarged text and screen readers on the phones, browser navigation and direct URLs on Chrome. This pass is what covers the service worker and a full offline restart, which no automated test exercises. OS and browser versions were not recorded.
 
 **Tests I would add first**
 
