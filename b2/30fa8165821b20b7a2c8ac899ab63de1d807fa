@@ -1,0 +1,23 @@
+docs/features/07-ci.md
+  839e6b5f9191b3b3 1,3,5,7-9,11,13,15-16,18,20,22,24-25,27,29,31-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "b230fa8165821b20b7a2c8ac899ab63de1d807fa",
+  "prompts": {
+    "839e6b5f9191b3b3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c8c1e146-2afb-45f5-99d1-5ddafc81536e",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 19,
+      "total_deletions": 19,
+      "accepted_lines": 19,
+      "overriden_lines": 0
+    }
+  }
+}
