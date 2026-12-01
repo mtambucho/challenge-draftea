@@ -1,0 +1,39 @@
+docs/features/04-responsive-web.md
+  18912311a017bfc5 3
+docs/features/12-detail-animated-artwork.md
+  18912311a017bfc5 3
+docs/features/07-ci.md
+  18912311a017bfc5 3
+docs/features/03-offline-cache.md
+  18912311a017bfc5 3
+docs/decisions.md
+  18912311a017bfc5 35
+docs/features/01-pokedex-list.md
+  18912311a017bfc5 3
+docs/features/10-list-svg-artwork.md
+  18912311a017bfc5 3
+docs/features/08-web-offline.md
+  18912311a017bfc5 3
+docs/features/00-project-setup.md
+  18912311a017bfc5 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "511362943f733cf800df23cde17bed96bcf60520",
+  "prompts": {
+    "18912311a017bfc5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "488f009f-34b9-4dcb-840d-87d88a4d3a40",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 9,
+      "total_deletions": 9,
+      "accepted_lines": 9,
+      "overriden_lines": 0
+    }
+  }
+}
