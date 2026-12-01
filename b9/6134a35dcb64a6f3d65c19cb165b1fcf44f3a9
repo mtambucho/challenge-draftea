@@ -1,0 +1,23 @@
+docs/features/06-review-hardening.md
+  839e6b5f9191b3b3 36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "b96134a35dcb64a6f3d65c19cb165b1fcf44f3a9",
+  "prompts": {
+    "839e6b5f9191b3b3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c8c1e146-2afb-45f5-99d1-5ddafc81536e",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 1,
+      "total_deletions": 1,
+      "accepted_lines": 1,
+      "overriden_lines": 0
+    }
+  }
+}
