@@ -17,7 +17,6 @@ dependencies:
   flutter_cache_manager: ^3.5.0
   flutter_localizations:
     sdk: flutter
-  flutter_svg: ^2.5.1
   go_router: ^18.1.5
   intl: any
   material_ui: ^1.11.1
@@ -28,8 +27,6 @@ dependencies:
     path: packages/pokemon_cache
   pokemon_repository:
     path: packages/pokemon_repository
-  vector_graphics: ^1.3.2
-  web: ^1.1.2
 
 dev_dependencies:
   bloc_test: ^10.0.1
