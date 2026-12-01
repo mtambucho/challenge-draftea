@@ -30,73 +30,76 @@ class _PokemonDetailViewState extends State<PokemonDetailView> {
     final artworkKey = _artworkKey;
     return Scaffold(
       body: SafeArea(
-        child: Stack(
-          children: [
-            switch (state) {
-              // Loading and loaded share the layout widget at this position,
-              // so the back button is updated in place, not replaced, and a
-              // keyboard user keeps focus on it when the data arrives.
-              PokemonDetailLoading() => PokemonDetailLayout(
-                hero: ({required sideBySide}) => PokemonDetailLoadingHero(
-                  sideBySide: sideBySide,
-                  artworkKey: artworkKey,
+        child: LayoutBuilder(
+          builder: (context, constraints) => Stack(
+            children: [
+              switch (state) {
+                PokemonDetailLoading() => PokemonDetailLayout(
+                  hero: ({required sideBySide}) => PokemonDetailLoadingHero(
+                    sideBySide: sideBySide,
+                    artworkKey: artworkKey,
+                  ),
+                  content: const PokemonDetailLoadingContent(),
                 ),
-                content: const PokemonDetailLoadingContent(),
-              ),
-              PokemonDetailLoaded(:final pokemon, :final savedData) =>
-                PokemonDetailLayout(
-                  hero: ({required sideBySide}) => sideBySide
-                      ? PokemonDetailSideHero(
-                          pokemon: pokemon,
-                          artworkKey: artworkKey,
-                        )
-                      : PokemonDetailHero(
-                          pokemon: pokemon,
-                          artworkKey: artworkKey,
+                PokemonDetailLoaded(:final pokemon, :final savedData) =>
+                  PokemonDetailLayout(
+                    hero: ({required sideBySide}) => sideBySide
+                        ? PokemonDetailSideHero(
+                            pokemon: pokemon,
+                            artworkKey: artworkKey,
+                          )
+                        : PokemonDetailHero(
+                            pokemon: pokemon,
+                            artworkKey: artworkKey,
+                          ),
+                    content: PokemonDetailContent(pokemon: pokemon),
+                    banner: savedData == null
+                        ? null
+                        : SavedDataNoticeBanner(notice: savedData),
+                  ),
+                PokemonDetailError(:final failure) => CustomScrollView(
+                  slivers: [
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: StateView(
+                        icon: failure.icon,
+                        color: failure.colorIn(context.palette),
+                        title: switch (failure) {
+                          OfflineFailure() => context.l10n.detailOfflineTitle,
+                          NoResponseFailure() =>
+                            context.l10n.errorNoResponseTitle,
+                          ServerFailure() => context.l10n.detailErrorTitle,
+                        },
+                        message: switch (failure) {
+                          OfflineFailure() => context.l10n.detailOfflineMessage,
+                          NoResponseFailure() =>
+                            context.l10n.errorNoResponseMessage,
+                          ServerFailure() => context.l10n.detailErrorMessage,
+                        },
+                        action: (
+                          label: context.l10n.retryButton,
+                          icon: Icons.refresh_rounded,
+                          onPressed: context.read<PokemonDetailCubit>().retry,
                         ),
-                  content: PokemonDetailContent(pokemon: pokemon),
-                  banner: savedData == null
-                      ? null
-                      : SavedDataNoticeBanner(notice: savedData),
-                ),
-              PokemonDetailError(:final failure) => CustomScrollView(
-                slivers: [
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: StateView(
-                      icon: failure.icon,
-                      color: failure.colorIn(context.palette),
-                      title: switch (failure) {
-                        OfflineFailure() => context.l10n.detailOfflineTitle,
-                        NoResponseFailure() =>
-                          context.l10n.errorNoResponseTitle,
-                        ServerFailure() => context.l10n.detailErrorTitle,
-                      },
-                      message: switch (failure) {
-                        OfflineFailure() => context.l10n.detailOfflineMessage,
-                        NoResponseFailure() =>
-                          context.l10n.errorNoResponseMessage,
-                        ServerFailure() => context.l10n.detailErrorMessage,
-                      },
-                      action: (
-                        label: context.l10n.retryButton,
-                        icon: Icons.refresh_rounded,
-                        onPressed: context.read<PokemonDetailCubit>().retry,
                       ),
                     ),
-                  ),
-                ],
-              ),
-              PokemonDetailNotFound() => const SizedBox.shrink(),
-            },
-            // Loading and loaded place the back button in their layout.
-            if (state is PokemonDetailError)
-              const Positioned(
+                  ],
+                ),
+                PokemonDetailNotFound() => const SizedBox.shrink(),
+              },
+              // Keep the back button mounted across states and breakpoints so
+              // keyboard focus survives loading, errors and window resizing.
+              Positioned(
                 top: AppSpacing.md,
-                left: AppSpacing.md,
-                child: DetailBackButton(),
+                left:
+                    AppSpacing.md +
+                    (constraints.maxWidth - AppBreakpoints.maxDetailWidth)
+                            .clamp(0, double.infinity) /
+                        2,
+                child: const DetailBackButton(),
               ),
-          ],
+            ],
+          ),
         ),
       ),
     );

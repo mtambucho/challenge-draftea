@@ -34,8 +34,8 @@ class PokemonDetailLoadingHero extends StatelessWidget {
 /// loaded content.
 ///
 /// The view lays it out with the same `PokemonDetailLayout` as the loaded
-/// detail, so the back button survives the change of state and keeps
-/// keyboard focus.
+/// detail. The back button lives outside that layout so keyboard focus also
+/// survives changes to an error state or across a breakpoint.
 class PokemonDetailLoadingContent extends StatelessWidget {
   const new({super.key});
   static const double _nameWidth = 220;
