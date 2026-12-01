@@ -126,13 +126,19 @@ void main() {
   });
 
   group(PokemonListItem, () {
-    test('builds the sprite url from the id', () {
+    const item = PokemonListItem(id: 10326, name: 'meowstic-female-mega');
+
+    test('builds the SVG image url from the id', () {
       expect(
-        const PokemonListItem(
-          id: 10326,
-          name: 'meowstic-female-mega',
-        ).spriteUrl,
-        'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10326.png',
+        item.imageUrl,
+        'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/dream-world/10326.svg',
+      );
+    });
+
+    test('builds the official artwork fallback url from the id', () {
+      expect(
+        item.fallbackImageUrl,
+        'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10326.png',
       );
     });
   });
