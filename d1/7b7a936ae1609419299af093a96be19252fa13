@@ -1,0 +1,31 @@
+lib/pokemon_detail/view/widgets/pokemon_detail_hero.dart
+  3874f953d74866f4 9-10,21-33,35-51,55-62,64-108,110-141,146-195
+lib/pokemon_detail/view/widgets/pokemon_detail_layout.dart
+  3874f953d74866f4 1-169
+test/pokemon_detail/view/pokemon_detail_view_test.dart
+  3874f953d74866f4 3,11-12,47,104-106,119-142,234-408,411-418
+lib/pokemon_detail/view/widgets/pokemon_detail_loading.dart
+  3874f953d74866f4 5-9,12-37,44-52,54,56-60,62-72,74,76-79,81,83-92,94-99,101-102,104-112
+lib/pokemon_detail/view/pokemon_detail_view.dart
+  3874f953d74866f4 10,25-31,33-42,73-78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "d17b7a936ae1609419299af093a96be19252fa13",
+  "prompts": {
+    "3874f953d74866f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f2dab0b1-5830-4148-bbb7-305c50548ed6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 668,
+      "total_deletions": 209,
+      "accepted_lines": 668,
+      "overriden_lines": 0
+    }
+  }
+}
