@@ -134,14 +134,14 @@ These are three different capabilities, with different guarantees per platform:
 - Mobile: `cached_network_image` stores each downloaded image as a file in the app's cache directory, capped at 2,000 files and 30 days. The operating system can clear that directory if it needs space.
 - Web: the service worker stores each downloaded sprite and artwork, capped at 2,000 images; when the cap is exceeded it deletes the oldest. It only stores complete and valid responses. An image never seen shows the placeholder without network.
 
-**Policy: cache-first with a 24 h TTL**
+**Policy: cache-first with a 24 h TTL; stale data is shown at once and updated in the background**
 
 | Situation | What happens | What the user sees |
 |---|---|---|
 | Saved and fresh data | The network is not used | The data |
-| Saved and stale data | The network is tried with a 10 s timeout | The loading state; then the new data or, if it failed, the saved data with the notice "Showing saved data — couldn't update" |
+| Saved and stale data | The saved data is delivered at once; the network is tried in the background with a 10 s timeout | The saved data at once, with no notice and no "updating" indicator. Then the new data replaces it in place or, if the update failed, the same data gets the saved-data notice. A 404 on a detail shows "not found" |
 | No saved data | Network | Loading; then the data or the error state |
-| Refresh | Forces the network for the first page | What is described in F1 |
+| Refresh | Forces the network for the first page, without showing the saved page first, and cancels pending background updates | What is described in F1 |
 
 Rules:
 
@@ -158,6 +158,10 @@ Rules:
 - The network status is not used to decide whether to attempt a request: only to choose the message after a failure. It was implemented in delivery 3; the `feat/design-v2-states` branch concentrated the rule in a single classifier shared by the list and the detail (D27).
 - An **incompatible** schema change (for example, changing the page size) raises the version and clears the cache at startup. That removes everything available without connection until it is visited again. Adding an optional field with a default value is compatible and does not delete anything.
 - Refresh updates the first page; the following ones follow the normal policy and may come from the cache if they are fresh.
+- **Stale data is shown at once and updated in the background (D39).** For a stale entry the repository delivers two results: the saved data, then the outcome of the network request (new data, the saved data flagged as stale, or the error). Fresh entries, missing entries and refresh deliver one result.
+- In the list, a stale page (the first or a later one) is shown at once, and the next page can be requested before its update arrives. A successful update replaces that page's items in place; ids already elsewhere in the list are dropped, so ids stay unique. It changes whether there are more pages only if that page is still the last one loaded. A failed update keeps the items and sets the saved-data notice.
+- If the background update of a stale detail gets a 404, the screen goes from the saved detail to "not found" and the saved entry is deleted.
+- A refresh cancels pending background updates: their results never change the list. Leaving a screen stops listening to its update, but the request still completes: a valid response is saved and a 404 deletes the entry.
 
 ### F4 — Responsive, Web and landscape (R8, R9, R10)
 
@@ -341,7 +345,7 @@ The README is complete when it has:
 
 1. Offline on Web, what is missing from the optional P4 (already done): verify it in Safari, Firefox and a real phone; request persistent storage (`navigator.storage.persist()`); and a notice when there is a new version of the service worker.
 2. Integration tests of the flow list → detail → no connection, and goldens of the states.
-3. Show the stale data immediately while it updates, instead of the loading state.
+3. Stale data at once while it updates: done (D39). What remains is an "updating" indicator if the design adds one, and a way to refresh a detail, or a page after the first, on demand.
 4. Search by name.
 5. Spanish in the interface and a light theme.
 
