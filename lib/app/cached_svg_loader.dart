@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -20,9 +21,14 @@ BytesLoader cachedSvgLoader(String url) {
       : CachedSvgLoader(url, cacheManager: cacheManager);
 }
 
-/// An [SvgLoader] that reads the file from a [CacheManager], which downloads
-/// it the first time. A failed download, including a 404, fails the load:
-/// `SvgPicture` then shows its error builder.
+/// An [SvgLoader] that reads the file from a [CacheManager].
+///
+/// A saved file is used even when it is past its `max-age` (GitHub sends 5
+/// minutes), so an SVG already seen shows without a network; a stale one is
+/// downloaded again in the background for the next time, as
+/// `cached_network_image` does. Only an SVG never saved waits for the
+/// network. A failed download, including a 404, fails the load: `SvgPicture`
+/// then shows its error builder.
 class CachedSvgLoader extends SvgLoader<Uint8List> {
   /// Loads [url] through [cacheManager].
   const new(this.url, {required this.cacheManager});
@@ -35,8 +41,15 @@ class CachedSvgLoader extends SvgLoader<Uint8List> {
 
   @override
   Future<Uint8List?> prepareMessage(BuildContext? context) async {
-    final file = await cacheManager.getSingleFile(url);
-    return await file.readAsBytes();
+    final saved = await cacheManager.getFileFromCache(url);
+    if (saved == null) {
+      return await (await cacheManager.downloadFile(url)).file.readAsBytes();
+    }
+    if (saved.validTill.isBefore(DateTime.now())) {
+      // Best effort: without a network the saved copy stays.
+      unawaited(cacheManager.downloadFile(url).then((_) {}, onError: (_) {}));
+    }
+    return await saved.file.readAsBytes();
   }
 
   // The cache manager holds futures and platform channels: the SVG is
@@ -51,4 +64,15 @@ class CachedSvgLoader extends SvgLoader<Uint8List> {
   @override
   SvgCacheKey cacheKey(BuildContext? context) =>
       SvgCacheKey(keyData: url, theme: getTheme(context), colorMapper: null);
+
+  // `SvgPicture` reloads when its loader changes: equal loaders for the same
+  // SVG keep a card that rebuilds (hover, focus) from asking again.
+  @override
+  bool operator ==(Object other) =>
+      other is CachedSvgLoader &&
+      other.url == url &&
+      other.cacheManager == cacheManager;
+
+  @override
+  int get hashCode => Object.hash(url, cacheManager);
 }
