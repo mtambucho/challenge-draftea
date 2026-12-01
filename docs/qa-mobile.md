@@ -1,5 +1,31 @@
 # Mobile QA — Pokédex
 
+## Follow-up: physical iOS and Android devices
+
+**Scope.** The report below tested revision `b380bc4`, which still drew sprites. The image pipeline was rewritten afterwards (SVG artwork, animated model in the detail, rasterizing, frame-paced queue; deliveries 10–14). The whole mobile flow was then repeated by hand on a **physical iPhone and a physical Android phone**, and it passed on both.
+
+| Check | iOS (physical) | Android (physical) |
+|---|---|---|
+| List, two pages, images; detail with data and artwork (F1, F2) | Passes | Passes |
+| Close the app, cut the network, relaunch: saved list and visited detail with images (F3) | Passes | Passes |
+| Unvisited detail offline shows "Not in your saved Pokédex" (F3) | Passes | Passes |
+| Scrolling past the saved pages offline shows Retry, not the end of the list (F1, F3) | Passes | Passes |
+| Network back: data and images load again | Passes | Passes |
+| Enlarged text (F6) | Passes | Not reported |
+| VoiceOver (F6) | Passes | — |
+
+**Limits of this follow-up.** It is a user-reported manual check: device models, OS versions, the exact revision and individual observations (positions, bounds, logs) were not recorded. It is not known whether the revision tested includes the refactor of delivery 15 (`docs/features/15-image-pipeline-and-list-cubit.md`).
+
+**Still pending from section 7 of the spec:**
+
+- **Network without Internet:** Wi-Fi connected with no Internet access (or `pokeapi.co` blocked); an unvisited detail must show "Can't reach the server", not the offline state. Never run on any platform.
+- **TalkBack** full pass on Android.
+- **Reconnecting with the detail open:** the still image is replaced by the animated model.
+- **Reduce motion** turned on in the system.
+- **Web QA** (section 7) on the current pipeline: not recorded. The only record is delivery 8 (`docs/features/08-web-offline.md`), before the SVG pipeline.
+
+The remainder of this report describes the earlier QA session on `b380bc4` and its limits at that time. Its "Not verified" table is superseded by the follow-up above for iOS offline, enlarged text, VoiceOver and physical devices.
+
 Date: 2026-12-01. Revision tested: `b380bc4`. Criteria: the brief (`docs/challenge.pdf`), `CLAUDE.md`, and F1–F4, F6 and section 7 of `docs/spec.md`.
 
 **Result:** the main online and offline flow passes on the Android emulator with clean test data. One visual defect at 200 % text (M01) was found, then fixed and retested on Android. iOS was checked only partially on a simulator, and its offline flow is **not verified**. No physical device was tested. A successful build is not counted as a functional test.
