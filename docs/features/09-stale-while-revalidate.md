@@ -13,10 +13,21 @@
 
 | Check | Result |
 |---|---|
-| `make check` | Passes: app 293 (before 272), client 71, cache 33, repository 60 (before 51) |
+| `make check` | Passes: app 296 (before 272), client 71, cache 33, repository 60 (before 51) |
 | Repository tests | Stale entry with a valid response, no response, 500, 429 and invalid response; stale detail with 404; fresh, missing and force-refreshed entries give one result; the timeout applies to the background update; a late response after the listener left is still saved; a late 404 still deletes the entry without an unhandled error |
 | Cubit tests | Detail: new data, notice, 404, saved data shown before the update, close during the update. List: stale first page and stale next page, `loadMore` before the update, only the page's segment replaced, a page kept in place when an earlier one changes size, no duplicates, failed updates, refresh and close cancel pending updates |
 | Mutation check | Five deliberate bugs (no deduplication, `hasMore` always updated, no cancel on refresh, segment counted from the front, no generation check): each one makes a test fail |
+
+## PR review
+
+An independent review found no blocking bug; the segment replacement held up under probe tests with out-of-order updates and pages that shrink, grow or repeat ids. Fixed:
+
+- A refresh that failed after cancelling the updates of stale pages left them on screen with no notice. Now they get the saved-data notice. Test added.
+- An update that ended the list left a failed next page with "Retry". Now it clears it. Test added.
+- F1 said there are never two page requests at the same time; it now excludes the background updates. Section 7 lists the new cases.
+- Two tests did not reach the path their name describes; they now do.
+
+Both new tests fail with the fixes reverted.
 
 ## What was not verified
 
