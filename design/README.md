@@ -129,7 +129,7 @@ Full spec in `V2_Motion.dc.html` and in `tokens.json → motion`. Animate transf
 - **Skeleton shimmer:** one shared 1.4 s controller, white 7 % band at 105°.
 - **Card press:** scale 0.97, spring release. Hover: lift over 160 ms.
 - **Header collapse:** scroll-linked.
-- **Reduce motion** (`MediaQuery.disableAnimations`): every animation becomes an instant change. There is no hero flight, no tweens and no shimmer sweep, and the bars are drawn at their final value.
+- **Reduce motion** (`MediaQuery.disableAnimations`), **not implemented** (spec, D45): every animation becomes an instant change. There is no hero flight, no tweens and no shimmer sweep, and the bars are drawn at their final value.
 
 ## Accessibility
 
