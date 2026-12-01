@@ -168,6 +168,17 @@ void main() {
       expect(find.text('Back to Pokédex'), findsOneWidget);
       expect(find.text('Retry'), findsNothing);
     });
+    testWidgets('hides the abilities section when there are none', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        PokemonDetailLoaded(pokemonDetailFixture(abilities: const [])),
+      );
+      expect(find.text('Abilities'), findsNothing);
+      expect(find.text('Base stats'), findsOneWidget);
+    });
+
     testWidgets('shows all data, stat bars and hidden ability', (tester) async {
       await pump(tester, PokemonDetailLoaded(pokemonDetailFixture()));
       expect(find.text('#025'), findsOneWidget);
