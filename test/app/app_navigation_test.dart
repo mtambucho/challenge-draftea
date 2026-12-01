@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,7 +14,7 @@ import 'package:pokedex/app/network_status.dart';
 import 'package:pokedex/pokedex/pokedex.dart';
 import 'package:pokedex/pokedex/view/widgets/pokemon_card.dart';
 import 'package:pokedex/pokemon_detail/pokemon_detail.dart';
-import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_hero.dart';
+import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_artwork.dart';
 import 'package:pokemon_repository/pokemon_repository.dart';
 
 import '../helpers/pokemon_detail_fixture.dart';
@@ -25,9 +26,14 @@ class _MockNetworkStatus extends Mock implements NetworkStatus;
 void main() {
   group('Navigation', () {
     late PokemonRepository repository;
+    late NetworkStatus networkStatus;
     late GoRouter router;
     setUp(() {
       repository = _MockRepository();
+      networkStatus = _MockNetworkStatus();
+      when(() => networkStatus.isOffline()).thenAnswer((_) async => false);
+      when(() => networkStatus.watchOffline())
+          .thenAnswer((_) => const Stream.empty());
       when(() => repository.watchPage(offset: any(named: 'offset'))).thenAnswer(
         (_) => Stream.value(
           const Fetched(
@@ -48,8 +54,9 @@ void main() {
         MultiRepositoryProvider(
           providers: [
             RepositoryProvider.value(value: repository),
+            RepositoryProvider<NetworkStatus>.value(value: networkStatus),
             RepositoryProvider.value(
-              value: FailureClassifier(networkStatus: _MockNetworkStatus()),
+              value: FailureClassifier(networkStatus: networkStatus),
             ),
           ],
           child: App(router: router),
@@ -246,10 +253,10 @@ void main() {
           expect(artwork(tester), same(waiting));
           expect(tester.getRect(find.byType(PokemonDetailArtwork)), square);
 
-          // No artwork in the fixture: its placeholder comes out instead.
+          // No animated model in the fixture: the SVG of the card comes out.
           await tester.pumpAndSettle();
           expect(ball, findsNothing);
-          expect(find.text('Artwork unavailable'), findsOneWidget);
+          expect(find.byType(SvgPicture), findsOneWidget);
         });
       }
 

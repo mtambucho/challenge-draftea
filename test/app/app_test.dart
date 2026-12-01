@@ -16,9 +16,14 @@ class _MockNetworkStatus extends Mock implements NetworkStatus;
 void main() {
   group(App, () {
     late PokemonRepository repository;
+    late NetworkStatus networkStatus;
 
     setUp(() {
       repository = _MockPokemonRepository();
+      networkStatus = _MockNetworkStatus();
+      when(() => networkStatus.isOffline()).thenAnswer((_) async => false);
+      when(() => networkStatus.watchOffline())
+          .thenAnswer((_) => const Stream.empty());
       when(
         () => repository.watchPage(
           offset: any(named: 'offset'),
@@ -41,8 +46,9 @@ void main() {
         MultiRepositoryProvider(
           providers: [
             RepositoryProvider.value(value: repository),
+            RepositoryProvider<NetworkStatus>.value(value: networkStatus),
             RepositoryProvider.value(
-              value: FailureClassifier(networkStatus: _MockNetworkStatus()),
+              value: FailureClassifier(networkStatus: networkStatus),
             ),
           ],
           child: const App(),

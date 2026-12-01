@@ -8,6 +8,10 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pokedex/app/image_cache.dart';
 
+/// The loader of each remote SVG the app draws (list cards and the detail).
+/// Tests replace it to load without a cache or a network.
+BytesLoader Function(String url) svgLoaderFor = cachedSvgLoader;
+
 /// The loader of a remote SVG: through the image cache on iOS and Android,
 /// so an SVG already seen shows without a network (spec, F3; decision D18).
 ///
