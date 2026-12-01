@@ -39,10 +39,16 @@ void main() {
       );
     }
 
-    testWidgets('shows a static skeleton while loading', (tester) async {
+    testWidgets('shows a shimmering skeleton while loading', (tester) async {
       await pump(tester, const PokemonDetailLoading());
       expect(find.byType(PokemonDetailLoadingView), findsOneWidget);
       expect(find.byType(SkeletonBox), findsWidgets);
+      final shimmer = tester
+          .renderObject<RenderSkeletonShimmer>(
+            find.byType(SkeletonShimmerPaint).first,
+          )
+          .shimmer;
+      expect(shimmer?.animation.isAnimating, isTrue);
       expect(find.text('Retry'), findsNothing);
     });
     for (final (failure, title, body, icon) in [

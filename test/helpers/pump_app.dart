@@ -4,13 +4,18 @@ import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/l10n/l10n.dart';
 
 extension PumpApp on WidgetTester {
-  /// Pumps [widget] inside the app theme and localizations.
+  /// Pumps [widget] inside the app theme, localizations and skeleton
+  /// shimmer, as `App` does.
+  ///
+  /// The shimmer repeats while a skeleton is on screen, so a loading state
+  /// never settles: advance it with `pump(duration)`, not `pumpAndSettle`.
   Future<void> pumpApp(Widget widget) {
     return pumpWidget(
       MaterialApp(
         theme: AppTheme.dark,
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => SkeletonShimmer(child: child!),
         home: widget,
       ),
     );

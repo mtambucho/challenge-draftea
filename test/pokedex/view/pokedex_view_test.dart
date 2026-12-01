@@ -56,6 +56,19 @@ void main() {
       expect(find.text('Retry'), findsNothing);
     });
 
+    testWidgets('the skeletons shimmer, all on the shared animation', (
+      tester,
+    ) async {
+      await pumpView(tester, const PokedexState(status: PokedexStatus.loading));
+
+      final shimmers = {
+        for (final element in find.byType(SkeletonShimmerPaint).evaluate())
+          (element.renderObject! as RenderSkeletonShimmer).shimmer,
+      };
+      expect(shimmers, hasLength(1));
+      expect(shimmers.single!.animation.isAnimating, isTrue);
+    });
+
     for (final (failure, title, body, icon) in [
       (
         const OfflineFailure(),
