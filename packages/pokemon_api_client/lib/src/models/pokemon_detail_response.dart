@@ -95,7 +95,7 @@ final class PokemonDetailResponse {
 
   /// The animated 3D model of the latest games, if the response has one:
   /// Scarlet/Violet first, then Legends: Z-A. Never a reason to reject the
-  /// response (D35): anything unexpected reads as no animation.
+  /// response: anything unexpected reads as no animation.
   static String? _animatedArtwork(Object? sprites) {
     final generation = switch (sprites) {
       {'versions': {'generation-ix': final Map<String, Object?> generation}} =>

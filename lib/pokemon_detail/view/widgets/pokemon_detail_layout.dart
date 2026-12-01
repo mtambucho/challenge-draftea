@@ -4,7 +4,7 @@ import 'package:pokedex/app/app_router.dart';
 import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/l10n/l10n.dart';
 
-/// Lays out the detail by the available width (spec, F4):
+/// Lays out the detail by the available width:
 ///
 /// - under 600 dp, stacked: hero above the content, one scroll;
 /// - from 600 dp, side by side: hero on the left, content scrolling on the
@@ -75,8 +75,8 @@ class _PokemonDetailLayoutState extends State<PokemonDetailLayout> {
       ),
     );
     // At the default text size the hero is full bleed and the back button
-    // floats over it, as designed (`V2_Detail`). Enlarged text makes the
-    // content long enough to rest under the button (spec, F6), so the
+    // floats over it, as designed. Enlarged text makes the
+    // content long enough to rest under the button, so the
     // navigation gets its own row outside the scroll viewport instead.
     // The scroll view keeps its global key, so switching keeps the offset.
     if (MediaQuery.textScalerOf(context).scale(1) > 1) {
@@ -210,7 +210,7 @@ class _PokemonDetailLayoutState extends State<PokemonDetailLayout> {
 }
 
 /// The round back button over the hero. It always goes to the list, also
-/// when the detail was opened from a pasted URL (spec, F2).
+/// when the detail was opened from a pasted URL.
 class DetailBackButton extends StatelessWidget {
   const new({super.key});
 

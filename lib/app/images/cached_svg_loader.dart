@@ -10,7 +10,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 ///
 /// The default, 100, is about five pages of the list: scrolling back past
 /// them read, parsed and compiled each SVG again. The cache keeps its
-/// default byte limit (32 MB), which bounds the memory either way (D43).
+/// default byte limit (32 MB), which bounds the memory either way.
 abstract final class SvgCacheLimits {
   static const maxEntries = 500;
 }

@@ -6,7 +6,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 /// It is asked after a request failed with no response, to choose the
 /// message; it never decides whether to try a data request. It does decide
 /// one image: with no network the detail shows the saved illustration
-/// instead of trying the animated model (D41). "Has a network" does not
+/// instead of trying the animated model. "Has a network" does not
 /// mean "reaches the Internet", so only its absence is reported.
 class NetworkStatus {
   /// Creates the service. A [connectivity] can be passed in tests.

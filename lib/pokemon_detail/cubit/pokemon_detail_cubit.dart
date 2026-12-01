@@ -7,7 +7,7 @@ import 'package:pokemon_repository/pokemon_repository.dart';
 
 part 'pokemon_detail_state.dart';
 
-/// Loads the detail of one Pokémon (spec, F2 and F3).
+/// Loads the detail of one Pokémon.
 ///
 /// An expired saved detail is shown at once and replaced when its update
 /// arrives: by the fresh detail, by the same detail with the saved-data

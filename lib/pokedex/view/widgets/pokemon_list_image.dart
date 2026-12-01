@@ -17,7 +17,7 @@ import 'package:vector_graphics/vector_graphics_compat.dart'
 ///
 /// The SVG is drawn once into a bitmap at its size and reused on every
 /// frame: a "dream world" SVG has 50 to 240 paths, and drawing them on every
-/// scroll frame for every visible card made the list stutter (D43). On Web
+/// scroll frame for every visible card made the list stutter. On Web
 /// the browser draws it, off the Dart code, since `flutter_svg` would parse
 /// it on the UI thread there.
 class PokemonListImage extends StatelessWidget {
