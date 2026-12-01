@@ -9,17 +9,22 @@ environment:
 
 dependencies:
   cached_network_image: ^4.0.7
+  connectivity_plus: ^7.3.2
   equatable: ^3.0.0
   flutter:
     sdk: flutter
   flutter_bloc: ^9.1.2
+  flutter_cache_manager: ^3.5.0
   flutter_localizations:
     sdk: flutter
   go_router: ^18.1.5
   intl: any
   material_ui: ^1.11.1
+  path_provider: ^2.1.6
   pokemon_api_client:
     path: packages/pokemon_api_client
+  pokemon_cache:
+    path: packages/pokemon_cache
   pokemon_repository:
     path: packages/pokemon_repository
 

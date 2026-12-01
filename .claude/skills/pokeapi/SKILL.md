@@ -76,4 +76,4 @@ El repositorio traduce todo a tres casos (spec, F3):
 | Respuesta con error o inválida | HTTP 5xx, otros códigos, o JSON que no pasa la validación |
 | No encontrado | HTTP 404 en el detalle |
 
-"Sin respuesta" no equivale a "sin conexión": la app nunca afirma que el usuario está offline.
+"Sin respuesta" no equivale a "sin conexión": la app dice "offline" solo si, después de esa falla, el sistema informa que no hay ninguna red (D19).

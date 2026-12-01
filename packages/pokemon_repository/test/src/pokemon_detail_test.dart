@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:mocktail/mocktail.dart';
 import 'package:pokemon_api_client/pokemon_api_client.dart';
+import 'package:pokemon_cache/pokemon_cache.dart';
 import 'package:pokemon_repository/pokemon_repository.dart';
 import 'package:test/test.dart';
 
@@ -13,9 +14,12 @@ void main() {
     group('fetchPokemon', () {
       late PokemonApiClient client;
       late PokemonRepository repository;
-      setUp(() {
+      setUp(() async {
         client = _MockClient();
-        repository = PokemonRepository(apiClient: client);
+        repository = PokemonRepository(
+          apiClient: client,
+          cache: await PokemonCache.openInMemory(),
+        );
       });
       test(
         'maps units, sorted types, six stats, total, artwork and abilities',
@@ -29,7 +33,7 @@ void main() {
           json['types'] = (json['types'] as List).reversed.toList();
           when(() => client.getPokemon(6))
               .thenAnswer((_) async => PokemonDetailResponse.fromJson(json));
-          final detail = await repository.fetchPokemon(6);
+          final detail = (await repository.fetchPokemon(6)).value;
           expect(detail.id, 6);
           expect(detail.name, 'charizard');
           expect(detail.heightMetres, 1.7);
@@ -56,7 +60,7 @@ void main() {
           ),
         );
         when(() => client.getPokemon(10264)).thenAnswer((_) async => response);
-        expect((await repository.fetchPokemon(10264)).artworkUrl, isNull);
+        expect((await repository.fetchPokemon(10264)).value.artworkUrl, isNull);
       });
       final failures = <(PokemonApiException, Matcher)>[
         (

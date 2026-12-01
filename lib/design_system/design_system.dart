@@ -1,4 +1,5 @@
 export 'components/image_unavailable.dart';
+export 'components/notice_banner.dart';
 export 'components/pressable_card.dart';
 export 'components/primary_button.dart';
 export 'components/responsive_sliver_grid.dart';
