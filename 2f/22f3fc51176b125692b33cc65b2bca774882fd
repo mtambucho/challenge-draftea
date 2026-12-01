@@ -1,0 +1,31 @@
+packages/pokemon_api_client/test/src/models/pokemon_detail_response_test.dart
+  839e6b5f9191b3b3 49-52
+packages/pokemon_api_client/lib/src/models/pokemon_detail_response.dart
+  839e6b5f9191b3b3 27-28,39-40,76-77
+lib/pokemon_detail/view/widgets/pokemon_detail_content.dart
+  839e6b5f9191b3b3 108-113
+test/pokemon_detail/view/pokemon_detail_view_test.dart
+  839e6b5f9191b3b3 171-181
+test/helpers/pokemon_detail_fixture.dart
+  839e6b5f9191b3b3 3-9,23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "2f22f3fc51176b125692b33cc65b2bca774882fd",
+  "prompts": {
+    "839e6b5f9191b3b3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c8c1e146-2afb-45f5-99d1-5ddafc81536e",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 35,
+      "total_deletions": 28,
+      "accepted_lines": 35,
+      "overriden_lines": 0
+    }
+  }
+}
