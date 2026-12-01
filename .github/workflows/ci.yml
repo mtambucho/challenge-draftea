@@ -28,6 +28,12 @@ jobs:
           channel: stable
           cache: true
 
+      # `make check` also runs the service worker unit tests (node:test).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
       # Same command as on a developer machine, without the fvm wrapper.
       - name: make check
         run: make check FLUTTER=flutter DART=dart
+
