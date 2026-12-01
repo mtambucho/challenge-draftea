@@ -28,13 +28,15 @@ void main() {
     });
 
     group('bitmap', () {
-      test('goes through the image cache, decoded at the size shown', () {
+      test('goes through the image cache, decoded to fit the size shown', () {
         final image = PokemonImages(cacheManager: cacheManager)
             .bitmap(url, 552);
 
         final resized = image as ResizeImage;
         expect(resized.width, 552);
         expect(resized.height, 552);
+        // A wide or tall image is not stretched into the square.
+        expect(resized.policy, ResizeImagePolicy.fit);
         final cached = resized.imageProvider as CachedNetworkImageProvider;
         expect(cached.url, url);
         expect(cached.cacheManager, same(cacheManager));

@@ -46,6 +46,12 @@ class PokemonImages {
       _resized(NetworkImage(url), size);
 
   ImageProvider _resized(ImageProvider image, int size) => decodesAtDisplaySize
-      ? ResizeImage(image, width: size, height: size)
+      // Fits within the square, keeping the aspect ratio of the image.
+      ? ResizeImage(
+          image,
+          width: size,
+          height: size,
+          policy: ResizeImagePolicy.fit,
+        )
       : image;
 }
