@@ -5,7 +5,8 @@
 | API, cache and repository in `lib/data/` | Separate HTTP, persistence and cache policy | Folder boundaries rely on review |
 | Cubit and constructor injection | Keep state transitions and dependencies testable | Pagination and stale updates require coordination |
 | Derive artwork URLs from list ids | Avoid one detail request per card | Depends on the artwork URL convention; missing images need a placeholder |
-| Cache-first with a 24-hour TTL and background revalidation | Show visited data quickly and reduce requests | Concurrent writes are unordered; fresh entries can be up to 24 hours old |
+| Cache-first with a 24-hour TTL and background revalidation | Show visited data quickly and reduce requests | Fresh entries can be up to 24 hours old |
+| Number network requests and let only the latest-started one change a saved entry | An older response arriving late cannot persist old data as recent, or delete a newer entry | Ordering is per running app: it does not cover two browser tabs writing the same key |
 | Clear incompatible cache schemas | Keep persistence simple | Previously saved offline data is lost on incompatible schema changes |
 | Cache Web resources with a service worker | Allow subsequent offline launch | Requires an online visit and browser storage; release-build testing is needed |
 | Keep displayed detail fields | Limit stored data | Additional fields require another request |

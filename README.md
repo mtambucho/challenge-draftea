@@ -21,7 +21,7 @@ The view sends actions to a Cubit, which calls the repository and emits immutabl
 
 ## Offline and trade-offs
 
-List pages and visited details are saved by offset and Pokémon id. Entries are fresh for 24 hours. Stale data is shown immediately while the network updates it; failures keep saved data with a notice and a detail 404 removes it. Valid remote data remains usable if cache writes fail. Schema versions clear incompatible entries. Simultaneous writes for the same key are not ordered.
+List pages and visited details are saved by offset and Pokémon id. Entries are fresh for 24 hours. Stale data is shown immediately while the network updates it; failures keep saved data with a notice and a detail 404 removes it. Valid remote data remains usable if cache writes fail. Schema versions clear incompatible entries. When requests for the same key overlap, the saved entry follows the latest-started request with a valid response or a detail 404, even if an older response arrives afterwards. Failed requests leave existing data available.
 
 The list artwork URL is derived from the id, avoiding a detail request per card. Images use a disk cache on mobile; a service worker stores images and app resources on Web after an online visit. Browser or OS eviction may remove cached data. The animated detail image is not persisted. Web offline startup requires HTTPS or localhost and service-worker support.
 
@@ -43,7 +43,7 @@ make build-web   # release build
 
 The suite covers parsing, cache policy, Cubits, widgets and navigation. The critical path — list, detail, offline relaunch with visited and unvisited data, retry and navigation — was verified by hand on the delivered build on a physical iPhone 13, a physical Xiaomi Poco X7 and the Chrome release build, and passed on all three; OS and browser versions and per-step evidence were not recorded. That manual pass is the only coverage of the service worker and a full offline restart, which the automated suite does not exercise. See [QA](docs/qa-mobile.md).
 
-Priorities: add an end-to-end offline flow and service-worker tests; restore reduced-motion support; order concurrent cache writes; test additional browsers.
+Priorities: add an end-to-end offline flow and service-worker tests; restore reduced-motion support; test additional browsers.
 
 ## Git, time and AI
 
