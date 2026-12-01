@@ -2,7 +2,7 @@
 
 ## Follow-up: physical iOS and Android devices
 
-**Scope.** The report below tested revision `b380bc4`, which still drew sprites. The image pipeline was rewritten afterwards (SVG artwork, animated model in the detail, rasterizing, frame-paced queue; deliveries 10–14). The mobile checklist of section 7 was then repeated by hand on two **physical devices**, an **iPhone 13** and a **Xiaomi Poco X7**, and it passed on both. The check of section 7 with system animations off (D45) was not run.
+**Scope.** The report below tested revision `b380bc4`, which still drew sprites. The image pipeline was rewritten afterwards (SVG artwork, animated model in the detail, rasterizing, frame-paced queue; deliveries 10–14). The mobile checklist of section 7 was then repeated by hand on two **physical devices**, an **iPhone 13** and a **Xiaomi Poco X7**, and it passed on both. The check of section 7 with system animations off (D45) was not run. The animated model was removed afterwards (D46): this follow-up predates that change.
 
 | Check | iPhone 13 | Xiaomi Poco X7 |
 |---|---|---|
@@ -20,7 +20,8 @@
 
 **Still pending from section 7 of the spec:**
 
-- **System animations off** (spec, section 7; D45): on Android with "Transition animation scale" at 0 and on iOS with "Reduce motion" on, opening a detail with network still shows the Poké Ball and then the animated 3D model.
+- **System animations off** (spec, section 7; D45): on Android with "Transition animation scale" at 0 and on iOS with "Reduce motion" on, opening a detail still shows the Poké Ball swaying and opening.
+- **Mobile checklist after D46** (official artwork in the detail, no animated model): not repeated on a device.
 - **Web QA** (section 7) on the current pipeline: not recorded. The only record is delivery 8 (`docs/features/08-web-offline.md`), before the SVG pipeline.
 
 The remainder of this report describes the earlier QA session on `b380bc4` and its limits at that time. Its "Not verified" table is superseded by the follow-up above.
