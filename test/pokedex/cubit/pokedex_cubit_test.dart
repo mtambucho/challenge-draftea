@@ -51,17 +51,17 @@ void main() {
       bool forceRefresh = false,
     }) {
       when(
-        () => repository.fetchPage(offset: offset, forceRefresh: forceRefresh),
-      ).thenAnswer((_) async => Fetched(await answer()));
+        () => repository.watchPage(offset: offset, forceRefresh: forceRefresh),
+      ).thenAnswer((_) => Stream.fromFuture(answer().then(Fetched.new)));
     }
 
     void answerAnyPage(Future<PokemonPage> Function() answer) {
       when(
-        () => repository.fetchPage(
+        () => repository.watchPage(
           offset: any(named: 'offset'),
           forceRefresh: any(named: 'forceRefresh'),
         ),
-      ).thenAnswer((_) async => Fetched(await answer()));
+      ).thenAnswer((_) => Stream.fromFuture(answer().then(Fetched.new)));
     }
 
     PokedexCubit build() => PokedexCubit(
@@ -83,7 +83,7 @@ void main() {
           const PokedexState(status: PokedexStatus.loading),
           _loaded(_page0.items),
         ],
-        verify: (_) => verify(() => repository.fetchPage(offset: 0)).called(1),
+        verify: (_) => verify(() => repository.watchPage(offset: 0)).called(1),
       );
 
       blocTest<PokedexCubit, PokedexState>(
@@ -160,7 +160,7 @@ void main() {
         act: (cubit) => cubit.load(),
         expect: () => const <PokedexState>[],
         verify: (_) => verifyNever(
-          () => repository.fetchPage(offset: any(named: 'offset')),
+          () => repository.watchPage(offset: any(named: 'offset')),
         ),
       );
 
@@ -230,8 +230,8 @@ void main() {
           ),
         ],
         verify: (_) {
-          verify(() => repository.fetchPage(offset: 80)).called(1);
-          verifyNever(() => repository.fetchPage(offset: 120));
+          verify(() => repository.watchPage(offset: 80)).called(1);
+          verifyNever(() => repository.watchPage(offset: 120));
         },
       );
 
@@ -274,7 +274,7 @@ void main() {
           unawaited(cubit.loadMore());
           unawaited(cubit.loadMore());
         },
-        verify: (_) => verify(() => repository.fetchPage(offset: 40)).called(1),
+        verify: (_) => verify(() => repository.watchPage(offset: 40)).called(1),
       );
 
       blocTest<PokedexCubit, PokedexState>(
@@ -305,7 +305,7 @@ void main() {
         act: (cubit) => cubit.loadMore(),
         expect: () => const <PokedexState>[],
         verify: (_) => verifyNever(
-          () => repository.fetchPage(offset: any(named: 'offset')),
+          () => repository.watchPage(offset: any(named: 'offset')),
         ),
       );
 
@@ -362,8 +362,8 @@ void main() {
           _loaded([..._page0.items, ..._page1.items], nextOffset: 80),
         ],
         verify: (_) {
-          verify(() => repository.fetchPage(offset: 40)).called(2);
-          verifyNever(() => repository.fetchPage(offset: 80));
+          verify(() => repository.watchPage(offset: 40)).called(2);
+          verifyNever(() => repository.watchPage(offset: 80));
         },
       );
 
@@ -390,7 +390,7 @@ void main() {
           _loaded(refreshed.items),
         ],
         verify: (_) =>
-            verify(() => repository.fetchPage(offset: 0, forceRefresh: true))
+            verify(() => repository.watchPage(offset: 0, forceRefresh: true))
                 .called(1),
       );
 
@@ -511,7 +511,7 @@ void main() {
           _loaded(_page0.items).copyWith(isRefreshing: true),
           _loaded(refreshed.items),
         ],
-        verify: (_) => verifyNever(() => repository.fetchPage(offset: 40)),
+        verify: (_) => verifyNever(() => repository.watchPage(offset: 40)),
       );
 
       late Completer<PokemonPage> slowFirstLoad;
@@ -563,7 +563,7 @@ void main() {
             ),
           ],
           verify: (_) =>
-              verify(() => repository.fetchPage(offset: 0, forceRefresh: true))
+              verify(() => repository.watchPage(offset: 0, forceRefresh: true))
                   .called(1),
         );
       }
@@ -581,9 +581,339 @@ void main() {
           unawaited(cubit.refresh());
         },
         verify: (_) =>
-            verify(() => repository.fetchPage(offset: 0, forceRefresh: true))
+            verify(() => repository.watchPage(offset: 0, forceRefresh: true))
                 .called(1),
       );
+    });
+
+    group('expired saved pages', () {
+      /// The page at [offset] is delivered at once as expired saved data
+      /// ([saved]); its update is added later to the returned controller.
+      StreamController<Fetched<PokemonPage>> answerRevalidating(
+        int offset,
+        PokemonPage saved,
+      ) {
+        final results = StreamController<Fetched<PokemonPage>>()
+          ..add(Fetched(saved, isRevalidating: true));
+        when(() => repository.watchPage(offset: offset))
+            .thenAnswer((_) => results.stream);
+        return results;
+      }
+
+      Future<void> settle() => Future<void>.delayed(Duration.zero);
+
+      List<PokemonListItem> renamed(List<PokemonListItem> items) => [
+        for (final item in items)
+          PokemonListItem(id: item.id, name: 'new-${item.name}'),
+      ];
+
+      late StreamController<Fetched<PokemonPage>> firstPage;
+      blocTest<PokedexCubit, PokedexState>(
+        'shows an expired first page at once and then replaces it with the '
+        'fresh one',
+        setUp: () => firstPage = answerRevalidating(0, _page0),
+        build: build,
+        act: (cubit) async {
+          unawaited(cubit.load());
+          await settle();
+          firstPage.add(
+            Fetched(PokemonPage(items: renamed(_page0.items), hasMore: false)),
+          );
+          await settle();
+        },
+        expect: () => [
+          const PokedexState(status: PokedexStatus.loading),
+          // Shown before the update arrives, without a notice.
+          _loaded(_page0.items),
+          _loaded(renamed(_page0.items), hasMore: false),
+        ],
+      );
+
+      late StreamController<Fetched<PokemonPage>> secondPage;
+      blocTest<PokedexCubit, PokedexState>(
+        'appends an expired next page at once, allows the next one before '
+        'its update, and then replaces only its items',
+        setUp: () {
+          secondPage = answerRevalidating(40, _page1);
+          answerPage(80, () async => _lastPage);
+        },
+        build: build,
+        seed: () => _loaded(_page0.items),
+        act: (cubit) async {
+          unawaited(cubit.loadMore());
+          await settle();
+          await cubit.loadMore();
+          secondPage.add(
+            Fetched(PokemonPage(items: renamed(_page1.items), hasMore: true)),
+          );
+          await settle();
+        },
+        expect: () => [
+          _loaded(_page0.items)
+              .copyWith(nextPageStatus: PokedexNextPageStatus.loading),
+          _loaded([..._page0.items, ..._page1.items], nextOffset: 80),
+          _loaded(
+            [..._page0.items, ..._page1.items],
+            nextOffset: 80,
+          ).copyWith(nextPageStatus: PokedexNextPageStatus.loading),
+          _loaded(
+            [..._page0.items, ..._page1.items, ..._lastPage.items],
+            nextOffset: 120,
+            hasMore: false,
+          ),
+          // The update of a page that is no longer the last one does not
+          // change the end of the list.
+          _loaded(
+            [..._page0.items, ...renamed(_page1.items), ..._lastPage.items],
+            nextOffset: 120,
+            hasMore: false,
+          ),
+        ],
+        verify: (_) {
+          verify(() => repository.watchPage(offset: 40)).called(1);
+          verify(() => repository.watchPage(offset: 80)).called(1);
+        },
+      );
+
+      late StreamController<Fetched<PokemonPage>> firstOfTwo;
+      late StreamController<Fetched<PokemonPage>> secondOfTwo;
+      blocTest<PokedexCubit, PokedexState>(
+        'keeps each page in its place when an earlier page changes size',
+        setUp: () {
+          firstOfTwo = answerRevalidating(0, _page0);
+          secondOfTwo = answerRevalidating(40, _page1);
+        },
+        build: build,
+        act: (cubit) async {
+          unawaited(cubit.load());
+          await settle();
+          unawaited(cubit.loadMore());
+          await settle();
+          firstOfTwo.add(
+            Fetched(PokemonPage(items: _items(1, 30), hasMore: true)),
+          );
+          await settle();
+          secondOfTwo.add(
+            Fetched(PokemonPage(items: renamed(_page1.items), hasMore: true)),
+          );
+          await settle();
+        },
+        verify: (cubit) => expect(cubit.state.items, [
+          ..._items(1, 30),
+          ...renamed(_page1.items),
+        ]),
+      );
+
+      late StreamController<Fetched<PokemonPage>> overlapping;
+      blocTest<PokedexCubit, PokedexState>(
+        'drops the ids of a fresh page that are elsewhere in the list',
+        setUp: () {
+          overlapping = answerRevalidating(40, _page1);
+          answerPage(80, () async => _lastPage);
+        },
+        build: build,
+        seed: () => _loaded(_page0.items),
+        act: (cubit) async {
+          unawaited(cubit.loadMore());
+          await settle();
+          await cubit.loadMore();
+          overlapping.add(
+            Fetched(
+              PokemonPage(
+                items: [
+                  ..._items(1, 5),
+                  ..._items(41, 20),
+                  ..._items(85, 1),
+                  ..._items(200, 1),
+                  ..._items(41, 1),
+                ],
+                hasMore: true,
+              ),
+            ),
+          );
+          await settle();
+        },
+        verify: (cubit) {
+          expect(cubit.state.items, [
+            ..._page0.items,
+            ..._items(41, 20),
+            ..._items(200, 1),
+            ..._lastPage.items,
+          ]);
+          final ids = cubit.state.items.map((item) => item.id);
+          expect(ids.toSet(), hasLength(ids.length));
+        },
+      );
+
+      for (final (offline, expected) in [
+        (true, SavedDataNotice.offline),
+        (false, SavedDataNotice.couldNotUpdate),
+      ]) {
+        late StreamController<Fetched<PokemonPage>> failing;
+        blocTest<PokedexCubit, PokedexState>(
+          'keeps an expired next page and sets the ${expected.name} notice '
+          'when its update fails',
+          setUp: () {
+            when(() => networkStatus.isOffline())
+                .thenAnswer((_) async => offline);
+            failing = answerRevalidating(40, _page1);
+          },
+          build: build,
+          seed: () => _loaded(_page0.items),
+          act: (cubit) async {
+            unawaited(cubit.loadMore());
+            await settle();
+            failing.add(
+              Fetched(_page1, staleBecause: const PokemonNoResponseException()),
+            );
+            await settle();
+          },
+          skip: 2,
+          expect: () => [
+            _loaded([
+              ..._page0.items,
+              ..._page1.items,
+            ], nextOffset: 80).copyWith(savedData: () => expected),
+          ],
+        );
+      }
+
+      late StreamController<Fetched<PokemonPage>> staleFirst;
+      blocTest<PokedexCubit, PokedexState>(
+        'keeps an expired first page and sets the notice when its update '
+        'fails',
+        setUp: () => staleFirst = answerRevalidating(0, _page0),
+        build: build,
+        act: (cubit) async {
+          unawaited(cubit.load());
+          await settle();
+          staleFirst.add(
+            Fetched(_page0, staleBecause: const PokemonBadResponseException()),
+          );
+          await settle();
+        },
+        expect: () => [
+          const PokedexState(status: PokedexStatus.loading),
+          _loaded(_page0.items),
+          _loaded(_page0.items)
+              .copyWith(savedData: () => SavedDataNotice.couldNotUpdate),
+        ],
+      );
+
+      late StreamController<Fetched<PokemonPage>> afterOffline;
+      blocTest<PokedexCubit, PokedexState>(
+        'a fresh update turns the offline notice into could not update',
+        setUp: () => afterOffline = answerRevalidating(40, _page1),
+        build: build,
+        seed: () =>
+            _loaded(_page0.items)
+                .copyWith(savedData: () => SavedDataNotice.offline),
+        act: (cubit) async {
+          unawaited(cubit.loadMore());
+          await settle();
+          afterOffline.add(Fetched(_page1));
+          await settle();
+        },
+        verify: (cubit) =>
+            expect(cubit.state.savedData, SavedDataNotice.couldNotUpdate),
+      );
+
+      for (final (name, error) in <(String, Object)>[
+        ('a repository error', const PokemonNotFoundException()),
+        ('an undeclared error', StateError('bug')),
+      ]) {
+        late StreamController<Fetched<PokemonPage>> erroring;
+        blocTest<PokedexCubit, PokedexState>(
+          'keeps an expired page and sets the notice when its update fails '
+          'with $name',
+          setUp: () => erroring = answerRevalidating(40, _page1),
+          build: build,
+          seed: () => _loaded(_page0.items),
+          act: (cubit) async {
+            unawaited(cubit.loadMore());
+            await settle();
+            erroring.addError(error);
+            await settle();
+          },
+          skip: 2,
+          expect: () => [
+            _loaded(
+              [..._page0.items, ..._page1.items],
+              nextOffset: 80,
+            ).copyWith(savedData: () => SavedDataNotice.couldNotUpdate),
+          ],
+          errors: () => [if (error is StateError) isA<StateError>()],
+        );
+      }
+
+      late StreamController<Fetched<PokemonPage>> beforeRefresh;
+      final refreshed = PokemonPage(items: _items(1, 40), hasMore: true);
+      blocTest<PokedexCubit, PokedexState>(
+        'a refresh cancels a pending update and ignores it',
+        setUp: () {
+          beforeRefresh = answerRevalidating(40, _page1);
+          answerPage(0, () async => refreshed, forceRefresh: true);
+        },
+        build: build,
+        seed: () => _loaded(_page0.items),
+        act: (cubit) async {
+          unawaited(cubit.loadMore());
+          await settle();
+          await cubit.refresh();
+          expect(beforeRefresh.hasListener, isFalse);
+          beforeRefresh.add(
+            Fetched(PokemonPage(items: renamed(_page1.items), hasMore: false)),
+          );
+          await settle();
+        },
+        skip: 2,
+        expect: () => [
+          _loaded([
+            ..._page0.items,
+            ..._page1.items,
+          ], nextOffset: 80).copyWith(isRefreshing: true),
+          _loaded(refreshed.items),
+        ],
+      );
+
+      late StreamController<Fetched<PokemonPage>> classifying;
+      late Completer<bool> offlineAnswer;
+      blocTest<PokedexCubit, PokedexState>(
+        'a refresh while a failed update is classified drops its notice',
+        setUp: () {
+          offlineAnswer = Completer<bool>();
+          when(() => networkStatus.isOffline())
+              .thenAnswer((_) => offlineAnswer.future);
+          classifying = answerRevalidating(40, _page1);
+          answerPage(0, () async => refreshed, forceRefresh: true);
+        },
+        build: build,
+        seed: () => _loaded(_page0.items),
+        act: (cubit) async {
+          unawaited(cubit.loadMore());
+          await settle();
+          classifying.add(
+            Fetched(_page1, staleBecause: const PokemonNoResponseException()),
+          );
+          await settle();
+          await cubit.refresh();
+          offlineAnswer.complete(true);
+          await settle();
+        },
+        verify: (cubit) => expect(cubit.state, _loaded(refreshed.items)),
+      );
+
+      test('closing cancels a pending update', () async {
+        final results = answerRevalidating(0, _page0);
+        final cubit = build();
+        unawaited(cubit.load());
+        await settle();
+
+        await cubit.close();
+
+        expect(results.hasListener, isFalse);
+        expect(cubit.state, _loaded(_page0.items));
+      });
     });
 
     group('network state and saved data', () {
@@ -592,8 +922,9 @@ void main() {
         PokemonPage page,
         PokemonRepositoryException reason,
       ) {
-        when(() => repository.fetchPage(offset: offset))
-            .thenAnswer((_) async => Fetched(page, staleBecause: reason));
+        when(
+          () => repository.watchPage(offset: offset),
+        ).thenAnswer((_) => Stream.value(Fetched(page, staleBecause: reason)));
       }
 
       void systemOffline() =>
@@ -725,9 +1056,9 @@ void main() {
 
       blocTest<PokedexCubit, PokedexState>(
         'a current page from the cache keeps the offline notice',
-        setUp: () =>
-            when(() => repository.fetchPage(offset: 40))
-                .thenAnswer((_) async => Fetched(_page1, isFromCache: true)),
+        setUp: () => when(
+          () => repository.watchPage(offset: 40),
+        ).thenAnswer((_) => Stream.value(Fetched(_page1, isFromCache: true))),
         build: build,
         seed: () =>
             _loaded(_page0.items)
@@ -764,13 +1095,13 @@ void main() {
         'failure',
         setUp: () {
           systemOffline();
-          when(() => repository.fetchPage(offset: 0, forceRefresh: true))
-              .thenAnswer(
-                (_) async => Fetched(
-                  _page0,
-                  staleBecause: const PokemonNoResponseException(),
-                ),
-              );
+          when(
+            () => repository.watchPage(offset: 0, forceRefresh: true),
+          ).thenAnswer(
+            (_) => Stream.value(
+              Fetched(_page0, staleBecause: const PokemonNoResponseException()),
+            ),
+          );
         },
         build: build,
         seed: () => _loaded([..._page0.items, ..._page1.items], nextOffset: 80),
@@ -787,11 +1118,13 @@ void main() {
       blocTest<PokedexCubit, PokedexState>(
         'a refresh without a list shows the saved first page with its notice',
         setUp: () =>
-            when(() => repository.fetchPage(offset: 0, forceRefresh: true))
+            when(() => repository.watchPage(offset: 0, forceRefresh: true))
                 .thenAnswer(
-                  (_) async => Fetched(
-                    _page0,
-                    staleBecause: const PokemonNoResponseException(),
+                  (_) => Stream.value(
+                    Fetched(
+                      _page0,
+                      staleBecause: const PokemonNoResponseException(),
+                    ),
                   ),
                 ),
         build: build,
