@@ -26,16 +26,21 @@ const VERSION = 'v1';
 const PREFIX = 'pokedex-';
 const APP_CACHE = `${PREFIX}app-${VERSION}`;
 const ENGINE_CACHE = `${PREFIX}engine-${VERSION}`;
+const FONT_CACHE = `${PREFIX}fonts-${VERSION}`;
 const IMAGE_CACHE = `${PREFIX}images-${VERSION}`;
-const CURRENT_CACHES = [APP_CACHE, ENGINE_CACHE, IMAGE_CACHE];
+const CURRENT_CACHES = [APP_CACHE, ENGINE_CACHE, FONT_CACHE, IMAGE_CACHE];
 
 // Same limit as the image cache on iOS and Android (decision D18).
 const MAX_IMAGES = 2000;
-// One engine build is a handful of files; the cap only stops old engine
-// builds from piling up between VERSION bumps.
-const MAX_ENGINE_FILES = 40;
-// Looking at every key on each write is wasteful: trim once per batch.
+// Fallback fonts have their own cache and cap, so they can never push the
+// engine out. The engine cache has no cap: it is a handful of files per
+// Flutter version, and a VERSION bump clears it.
+const MAX_FONTS = 40;
+// Looking at every key on each write is wasteful: trim once per batch. The
+// browser stops an idle worker and this counter starts over, so the first
+// write after each start also trims (see `store`).
 const TRIM_EVERY = 50;
+const NO_LIMIT = Infinity;
 
 // Navigations are stored under one key: with hash URLs (decision D9) every
 // route is the same document.
@@ -59,7 +64,7 @@ self.addEventListener('activate', (event) => {
           .map((n) => caches.delete(n)),
       );
       await trim(IMAGE_CACHE, MAX_IMAGES);
-      await trim(ENGINE_CACHE, MAX_ENGINE_FILES);
+      await trim(FONT_CACHE, MAX_FONTS);
       await self.clients.claim();
     })(),
   );
@@ -73,7 +78,9 @@ self.addEventListener('fetch', (event) => {
   if (kind === 'app') {
     event.respondWith(networkFirst(event));
   } else if (kind === 'engine') {
-    event.respondWith(cacheFirst(event, ENGINE_CACHE, MAX_ENGINE_FILES));
+    event.respondWith(cacheFirst(event, ENGINE_CACHE, NO_LIMIT));
+  } else if (kind === 'font') {
+    event.respondWith(cacheFirst(event, FONT_CACHE, MAX_FONTS));
   } else if (kind === 'image') {
     event.respondWith(cacheFirst(event, IMAGE_CACHE, MAX_IMAGES));
   }
@@ -89,7 +96,8 @@ self.addEventListener('message', (event) => {
   event.waitUntil(Promise.all(data.urls.map(warm)));
 });
 
-/// Which strategy a URL gets: 'app', 'engine', 'image' or null (none).
+/// Which strategy a URL gets: 'app', 'engine', 'font', 'image' or null
+/// (none).
 function kindOf(rawUrl) {
   let url;
   try {
@@ -106,7 +114,7 @@ function kindOf(rawUrl) {
     return 'engine';
   }
   // Fallback fonts Flutter downloads when a glyph is missing.
-  if (url.hostname === 'fonts.gstatic.com') return 'engine';
+  if (url.hostname === 'fonts.gstatic.com') return 'font';
   if (
     url.hostname === 'raw.githubusercontent.com' &&
     url.pathname.startsWith('/PokeAPI/sprites/')
@@ -116,28 +124,40 @@ function kindOf(rawUrl) {
   return null;
 }
 
-/// Same origin: the server wins when it answers; the cache covers the
-/// case with no network. `no-cache` revalidates against the server instead
-/// of trusting the browser HTTP cache, so a new build is seen at once.
+/// Same origin: the server wins when it answers well; the cache covers
+/// the case with no network and a server error (5xx), such as a deploy in
+/// progress. `no-cache` revalidates against the server instead of trusting
+/// the browser HTTP cache, so a new build is seen at once.
 async function networkFirst(event) {
   const request = event.request;
   const isNavigation = request.mode === 'navigate';
-  const key = isNavigation ? SHELL_URL : request.url;
+  // Only the app document is the shell. Opening another file of the site
+  // in the address bar (`/version.json`) must not replace it.
+  const key = isNavigation && isShell(request.url) ? SHELL_URL : request.url;
   const cache = await caches.open(APP_CACHE);
+  let response;
   try {
-    const response = await fetch(request.url, {
+    response = await fetch(request.url, {
       cache: 'no-cache',
       credentials: 'same-origin',
     });
-    if (isStorable(response) && !response.redirected) {
-      event.waitUntil(cache.put(key, response.clone()).catch(() => {}));
-    }
-    return response;
   } catch (error) {
     const cached = await cache.match(key);
     if (cached) return cached;
     throw error;
   }
+  if (response.redirected) {
+    // A navigation cannot be answered with a followed redirect: hand the
+    // redirect back so the browser navigates to the final URL itself.
+    return isNavigation ? Response.redirect(response.url, 302) : response;
+  }
+  if (response.status >= 500) {
+    return (await cache.match(key)) || response;
+  }
+  if (isStorable(response)) {
+    event.waitUntil(cache.put(key, response.clone()).catch(() => {}));
+  }
+  return response;
 }
 
 /// Other origins with content that does not change under the same URL.
@@ -170,8 +190,11 @@ async function warm(url) {
       }
       return;
     }
-    const cacheName = kind === 'engine' ? ENGINE_CACHE : IMAGE_CACHE;
-    const max = kind === 'engine' ? MAX_ENGINE_FILES : MAX_IMAGES;
+    const [cacheName, max] = {
+      engine: [ENGINE_CACHE, NO_LIMIT],
+      font: [FONT_CACHE, MAX_FONTS],
+      image: [IMAGE_CACHE, MAX_IMAGES],
+    }[kind];
     const cache = await caches.open(cacheName);
     if (await cache.match(url)) return;
     const response = await fetch(url, { mode: 'cors', credentials: 'omit' });
@@ -203,7 +226,11 @@ async function store(cacheName, maxEntries, url, response) {
   try {
     const cache = await caches.open(cacheName);
     await cache.put(url, response);
-    const writes = (writesSinceTrim.get(cacheName) || 0) + 1;
+    if (maxEntries === NO_LIMIT) return;
+    // No count yet means the worker has just started: trim on that write
+    // too, or a worker that is stopped between small batches never would.
+    const previous = writesSinceTrim.get(cacheName);
+    const writes = previous === undefined ? TRIM_EVERY : previous + 1;
     if (writes >= TRIM_EVERY) {
       writesSinceTrim.set(cacheName, 0);
       await trim(cacheName, maxEntries);
