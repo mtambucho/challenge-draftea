@@ -401,8 +401,73 @@ void main() {
       testWidgets('the loading skeleton follows the width too', (tester) async {
         _setSize(tester, const Size(844, 390));
         await pump(tester, const PokemonDetailLoading());
+        final hero = tester.getRect(find.byType(PokemonDetailLoadingHero));
+        final content = tester.getRect(
+          find.byType(PokemonDetailLoadingContent),
+        );
+        expect(hero.left, 0);
+        expect(hero.height, 390);
+        expect(content.left, greaterThanOrEqualTo(hero.right));
         expect(find.byType(DetailBackButton), findsOneWidget);
         expect(tester.takeException(), isNull);
+      });
+
+      testWidgets(
+        'PageDown scrolls the detail while the back button has focus',
+        (tester) async {
+          double offset() => tester
+              .state<ScrollableState>(find.byType(Scrollable))
+              .position
+              .pixels;
+          for (final size in const [Size(390, 600), Size(1440, 500)]) {
+            _setSize(tester, size);
+            await tester.pumpWidget(const SizedBox());
+            await pump(tester, PokemonDetailLoaded(pokemonDetailFixture()));
+            await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+            await tester.pump();
+            expect(offset(), 0);
+
+            await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+            await tester.pumpAndSettle();
+
+            expect(offset(), greaterThan(0), reason: '$size');
+          }
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+
+      testWidgets('above 1120 dp the back button follows the centred frame, '
+          'and stays at the edge on an error', (tester) async {
+        _setSize(tester, const Size(1920, 900));
+        await pump(tester, PokemonDetailLoaded(pokemonDetailFixture()));
+        expect(tester.getTopLeft(find.byType(DetailBackButton)).dx, 412);
+
+        await tester.pumpWidget(const SizedBox());
+        await pump(tester, const PokemonDetailError(ServerFailure()));
+        expect(tester.getTopLeft(find.byType(DetailBackButton)).dx, 12);
+      });
+
+      testWidgets('the back button keeps keyboard focus across 600 dp', (
+        tester,
+      ) async {
+        _setSize(tester, const Size(390, 844));
+        await pump(tester, PokemonDetailLoaded(pokemonDetailFixture()));
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        final focused = FocusManager.instance.primaryFocus;
+        expect(
+          focused!.context!.findAncestorWidgetOfExactType<DetailBackButton>(),
+          isNotNull,
+        );
+
+        _setSize(tester, const Size(844, 390));
+        await tester.pump();
+        expect(find.byType(PokemonDetailSideHero), findsOneWidget);
+        expect(FocusManager.instance.primaryFocus, same(focused));
+
+        _setSize(tester, const Size(390, 844));
+        await tester.pump();
+        expect(FocusManager.instance.primaryFocus, same(focused));
       });
 
       for (final size in const [
@@ -559,6 +624,63 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(PokemonDetailHero), findsOneWidget);
         expect(offset(), before);
+      });
+
+      testWidgets('resizing during a drag keeps the current scroll offset', (
+        tester,
+      ) async {
+        _setSize(tester, const Size(390, 844));
+        await pump(tester, PokemonDetailLoaded(pokemonDetailFixture()));
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byType(SingleChildScrollView)),
+        );
+        await gesture.moveBy(const Offset(0, -200));
+        await tester.pump();
+        final before = tester
+            .state<ScrollableState>(find.byType(Scrollable))
+            .position
+            .pixels;
+        expect(before, greaterThan(0));
+        _setSize(tester, const Size(844, 390));
+        await tester.pump();
+        expect(
+          tester
+              .state<ScrollableState>(find.byType(Scrollable))
+              .position
+              .pixels,
+          before,
+        );
+        await gesture.up();
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('a loading error keeps keyboard focus on back', (
+        tester,
+      ) async {
+        whenListen(
+          cubit,
+          Stream<PokemonDetailState>.fromFuture(
+            Future.delayed(
+              const Duration(seconds: 1),
+              () => const PokemonDetailError(ServerFailure()),
+            ),
+          ),
+          initialState: const PokemonDetailLoading(),
+        );
+        await tester.pumpApp(
+          BlocProvider.value(value: cubit, child: const PokemonDetailView()),
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        final focused = FocusManager.instance.primaryFocus;
+        expect(
+          focused!.context!.findAncestorWidgetOfExactType<DetailBackButton>(),
+          isNotNull,
+        );
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+        expect(find.text('This one got away'), findsOneWidget);
+        expect(FocusManager.instance.primaryFocus, same(focused));
       });
     });
   });
