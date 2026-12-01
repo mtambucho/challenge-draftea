@@ -46,11 +46,7 @@ final class PokemonDetail extends Equatable {
   /// before it existed read it as null until they are updated.
   final String? animatedArtworkUrl;
 
-  /// The SVG illustration of the list: the detail shows it when the
-  /// animation cannot play.
-  String get imageUrl => listImageUrlFor(id);
-
-  /// The bitmap shown when [imageUrl] does not load.
+  /// The official artwork by id, tried when [artworkUrl] is absent.
   String get fallbackImageUrl => listFallbackImageUrlFor(id);
 
   /// Sum of the six base stats.

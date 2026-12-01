@@ -47,7 +47,7 @@ Four layers. Each one depends only on the one below it.
 
 - There are no layers that only delegate: no use cases and no interfaces with a single implementation.
 - **State (R7):** feature state (data, loading, errors, pagination) is handled with Cubit. Ephemeral UI state (scroll position, focus, hover, animations) stays local in the widgets.
-- **Injection:** `main` opens the local cache (`PokemonCache.open`), creates the HTTP client and the repository, and exposes it with `RepositoryProvider`. The Cubits receive the repository through the constructor. `main` also provides the image sources (`PokemonImages`, in `lib/app/images/`): the widgets ask it for the image of a URL and the artwork Cubit of the detail asks it whether an image loads (D44).
+- **Injection:** `main` opens the local cache (`PokemonCache.open`), creates the HTTP client and the repository, and exposes it with `RepositoryProvider`. The Cubits receive the repository through the constructor. `main` also provides the image sources (`PokemonImages`, in `lib/app/images/`): the widgets ask it for the image of a URL (D44).
 - **Network status:** knowing whether the device has any network uses a Flutter plugin (`connectivity_plus`), so it does not live in the packages. A small service in `lib/app/` wraps it; `main` creates it and the Cubits receive it through the constructor. It is only queried after a failure with no response, to choose the message (F3).
 - **Persistence by platform:** the only thing that changes between platforms is where the database is stored: a file on mobile and IndexedDB on Web. `main` passes how to get the directory (`path_provider`), without distinguishing platforms; `pokemon_cache` chooses the storage for each platform, opens the database and applies the schema version (D25).
 - The data and repository packages do not depend on Flutter. That does not guarantee they work on Web: it is verified by running the app in Chrome (section 7).
@@ -90,7 +90,7 @@ Each criterion is verified with an automated test or with a manual QA step from 
 **Content**
 
 - The data comes from `GET /pokemon/{id}/`: artwork, number, name, types, height (m), weight (kg), the 6 base stats with their total and the abilities, marking the hidden one.
-- The artwork is the animated 3D model of the latest games (Scarlet/Violet, otherwise Legends: Z-A) when the system reports a network. Otherwise, or if it does not load, the same still image as the list card (D40). If a network comes back while the detail shows the still image, the animated model replaces it on its own (D41).
+- The artwork is the animated 3D model of the latest games (Scarlet/Violet, otherwise Legends: Z-A) when it loads. Otherwise, as without a network, the official artwork of the detail response, or the official artwork by id when the response has none. If neither loads, a placeholder ("Artwork unavailable") takes its place and the rest of the detail stays available (D46).
 
 **States**
 
@@ -134,8 +134,7 @@ These are three different capabilities, with different guarantees per platform:
 **Images**
 
 - Mobile: `cached_network_image` stores each downloaded image as a file in the app's cache directory, capped at 2,000 files and 30 days. The list SVGs are stored in the same cache. The operating system can clear that directory if it needs space.
-- Mobile and Web: the animated model of the detail is never stored on disk; without a network the detail shows the still image of the list (D41).
-- Web: the service worker stores each downloaded image (list SVG and artwork, not the animated model), with a target of 2,000 images. Cleanup deletes the oldest stored entries in batches: between cleanups the cache can exceed the target, and concurrent writes can also affect the count. This is not a strict maximum. It only stores complete and valid responses. An image never seen shows the placeholder without network.
+- Web: the service worker stores each downloaded image (list SVG and artwork), with a target of 2,000 images. Cleanup deletes the oldest stored entries in batches: between cleanups the cache can exceed the target, and concurrent writes can also affect the count. This is not a strict maximum. It only stores complete and valid responses. An image never seen shows the placeholder without network. The animated model of the detail is never stored on disk, on mobile or on Web (D46).
 
 **Policy: cache-first with a 24 h TTL; stale data is shown at once and updated in the background**
 
@@ -295,7 +294,9 @@ One branch and one PR per delivery. Each delivery leaves a short note in `docs/f
 
 **Intermediate delivery `feat/detail-animated-artwork`** (requested by Martín on 2026-12-01): the detail shows the animated 3D model when there is a network, and the still image of the list card otherwise, reloading the animation when a network comes back (D41).
 
-**Intermediate delivery `refactor/drop-reduce-motion`** (requested by Martín on 2026-12-01): the app stops honoring the system "reduce motion" setting, so the Poké Ball, the animated 3D model and every other animation always run (D45).
+**Intermediate delivery `refactor/drop-reduce-motion`** (requested by Martín on 2026-12-01): the app stops honoring the system "reduce motion" setting, so the Poké Ball and every other animation always run (D45).
+
+**Intermediate delivery `refactor/simplify-detail-artwork`** (proposed by Martín on 2026-12-01, first step of the simplification): the detail stops choosing its image by the network (D41). It tries the animated 3D model and, if it does not load, the official artwork, and the first one that loads comes out of the Poké Ball of A1 (D32, D46). When a network comes back with the detail open, the animated model no longer replaces the still image. R5 and R12 are still met.
 
 **Timebox:** the maximum of one day of effective development set by the challenge is respected. The estimates are indicative and do not set an additional hour limit. The real time spent is recorded. Functional requirements, tests and documentation are prioritized; visual polish is done with the available time.
 
@@ -319,11 +320,11 @@ One branch and one PR per delivery. Each delivery leaves a short note in `docs/f
 
 **Manual QA** (delivery 6; the result is noted in the README)
 
-- **Mobile, persistence** (Android and iOS): load two pages, go through all their cards and wait for the images to show; open a detail and wait for the artwork; kill the process; turn on airplane mode; reopen. The 80 items show with their images and the visited detail with the still image of its card, not the animated model. Turning airplane mode off with the detail open, the animated model replaces it. Continuing to scroll shows the retry at the bottom, not the end of the list. An unvisited detail shows the "offline" state ("Not in your saved Pokédex").
+- **Mobile, persistence** (Android and iOS): load two pages, go through all their cards and wait for the images to show; open a detail and wait for the artwork; kill the process; turn on airplane mode; reopen. The 80 items show with their images and the visited detail with its official artwork, not the animated model. Continuing to scroll shows the retry at the bottom, not the end of the list. An unvisited detail shows the "offline" state ("Not in your saved Pokédex").
 - **Mobile, network with no response:** with WiFi connected to a network with no Internet access (or with `pokeapi.co` blocked), an unvisited detail shows "Can't reach the server", not the "offline" state.
 - **Web, persisted data:** load two pages and a detail; reload with network. The network panel shows no requests to `pokeapi.co/api` for that data.
 - **Web, offline with the app loaded:** load two pages and a detail; turn on "Offline" in DevTools without reloading. It is possible to go back and forth between the list and the visited detail; an unvisited detail shows the "offline" state.
-- **Web, opening without network** (release build, static server): load two pages going through their cards and open a detail; turn on "Offline" in DevTools, stop the server and reload. The app starts, the list shows the saved items with their images and the visited detail opens with the still image of its card, also by pasting its URL; it does not request the animated model. An unvisited detail shows the "offline" state. With network again, the server version is loaded. No request to `pokeapi.co/api` appears as answered by the service worker.
+- **Web, opening without network** (release build, static server): load two pages going through their cards and open a detail; turn on "Offline" in DevTools, stop the server and reload. The app starts, the list shows the saved items with their images and the visited detail opens with its official artwork, also by pasting its URL. An unvisited detail shows the "offline" state. With network again, the server version is loaded. No request to `pokeapi.co/api` appears as answered by the service worker.
 - **Web, navigation:** scroll the list, open a detail and go back with the app's button: same scroll. Repeat with browser back and forward. Paste the URL of a detail in a new tab and use the back button; reload on the detail; `/#/pokemon/abc`; `/#/pokemon/99999`; unknown route.
 - **Resize** of the window going through the four widths, with the list scrolled.
 - **Mobile web:** delivery 4 checked list, refresh, detail, app and browser back, and landscape in desktop Chrome with Android touch-device emulation. A physical Android phone, its system back gesture and changing browser bars remain to be checked.
@@ -359,7 +360,7 @@ The README is complete when it has:
 4. Search by name.
 5. Spanish in the interface and a light theme.
 
-**Other exclusions:** verification in Safari on iOS and mobile web on a physical Android phone (the Android flow was checked with desktop Chrome emulation) · favorites · species data and evolutions · routes with code generation · automatic PR review in GitHub Actions · two fine animation details from the design (counting numbers, physical bounce on release; the cross-fade from sprite to artwork no longer applied with D32) · the optional polish that does not get done · honoring the system "reduce motion" setting (D45).
+**Other exclusions:** verification in Safari on iOS and mobile web on a physical Android phone (the Android flow was checked with desktop Chrome emulation) · favorites · species data and evolutions · routes with code generation · automatic PR review in GitHub Actions · two fine animation details from the design (counting numbers, physical bounce on release; the cross-fade from sprite to artwork no longer applied with D32) · the animated 3D model of the detail, built and then removed (D46) · the optional polish that does not get done · honoring the system "reduce motion" setting (D45).
 
 ## 10. Assumptions
 
