@@ -2,7 +2,7 @@
 
 ## Final manual pass
 
-The author repeated the manual checklist by hand on a build of the delivered revision (`09bb9a1`): on a physical iPhone 13, a physical Xiaomi Poco X7 and the Chrome release build. Every check listed below passed; "—" means the check does not apply to that platform and was not run there.
+The author ran the manual checklist on a physical iPhone 13, a physical Xiaomi Poco X7 and the Chrome release build. Every check listed below passed; "—" means the check does not apply to that platform and was not run there. A subsequent smoke test also passed after the cache integrity changes. The platforms and individual steps of that smoke test were not recorded.
 
 | Check | iPhone 13 | Xiaomi Poco X7 | Chrome (Web release) |
 |---|---|---|---|
@@ -21,7 +21,7 @@ On Chrome, the offline relaunch covers what the automated suite does not: the se
 
 ## Automated checks
 
-`make check`, `make test-web` and `make build-web` pass on the same revision. The Chrome tests cover the cache against real IndexedDB; they do not exercise the service worker or a full offline restart, which is why those are covered by the manual pass above.
+`make check`, `make test-web` and `make build-web` passed for the earlier manual pass. After extracting the cache write coordinator, `make check` passed again; the Web checks have not been rerun for that change. The Chrome tests cover the cache against real IndexedDB; they do not exercise the service worker or a full offline restart, which is why those are covered by the manual pass above.
 
 ## Limits
 
