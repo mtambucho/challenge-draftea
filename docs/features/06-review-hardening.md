@@ -7,7 +7,7 @@ Salen de una revisión completa del código hecha el 1/12/2026, con el criterio 
 ## Qué se hizo
 
 - **Errores imprevistos (D34):** los Cubits del listado y del detalle atrapan también lo que no es `PokemonRepositoryException`. Emiten el estado de error con "Retry" y lo informan con `addError`. `AppBlocObserver` (`lib/app/`) lo registra en el log; `main` lo instala.
-- **Parser del detalle menos estricto (D35):** acepta habilidades vacías y ya no rechaza slots repetidos ni URLs de artwork sin `http`. Sin habilidades, el detalle no muestra esa sección.
+- **Parser del detalle menos estricto (D35):** acepta habilidades vacías y ya no rechaza slots repetidos (un tipo repetido se muestra una vez) ni URLs de artwork sin `http`. Sin habilidades, el detalle no muestra esa sección.
 - **Sin orden de escrituras en el repositorio (D36):** se quitaron `_lastRequest` y `_lastStore`, y sus dos tests.
 
 ## Cómo se verificó
