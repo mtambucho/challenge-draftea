@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pokedex/design_system/theme/app_palette.dart';
 import 'package:pokedex/design_system/theme/reduced_motion_page_transitions_builder.dart';
+import 'package:pokedex/design_system/tokens/app_sizes.dart';
 import 'package:pokedex/design_system/tokens/app_text_style.dart';
 
 /// The app theme, assembled from the design tokens.
@@ -42,6 +43,33 @@ abstract final class AppTheme {
         contentTextStyle: AppTextStyle.body.copyWith(color: palette.text),
         behavior: SnackBarBehavior.floating,
       ),
+      // Icon-only buttons (back, refresh) show the lime ring with keyboard
+      // focus, like the cards; Material only tints them slightly.
+      iconButtonTheme: IconButtonThemeData(
+        style: ButtonStyle(
+          side: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.focused)
+                ? BorderSide(
+                    color: palette.focusRing,
+                    width: AppSizes.focusRingWidth,
+                  )
+                : null,
+          ),
+        ),
+      ),
+      // Scrollbars stay visible on web (`V2_WebStates`). Flutter builds them
+      // only where the platform expects one (desktop browsers), not on
+      // touch devices.
+      scrollbarTheme: ScrollbarThemeData(
+        thumbVisibility: const WidgetStatePropertyAll(true),
+        thickness: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.hovered)
+              ? _scrollbarHoverThickness
+              : _scrollbarThickness,
+        ),
+        thumbColor: WidgetStatePropertyAll(palette.textTertiary),
+        radius: const Radius.circular(_scrollbarHoverThickness / 2),
+      ),
       pageTransitionsTheme: PageTransitionsTheme(
         builders: {
           for (final entry in const PageTransitionsTheme().builders.entries)
@@ -51,6 +79,10 @@ abstract final class AppTheme {
       extensions: [palette],
     );
   }
+
+  // Scrollbar thumb thickness from `V2_WebStates`.
+  static const double _scrollbarThickness = 6;
+  static const double _scrollbarHoverThickness = 10;
 
   /// Maps the design type scale onto the Material slots widgets read from.
   static final TextTheme _textTheme = TextTheme(

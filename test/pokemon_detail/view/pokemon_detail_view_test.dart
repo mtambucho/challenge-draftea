@@ -336,6 +336,32 @@ void main() {
         });
       }
 
+      testWidgets('the back button shows the focus ring with the keyboard', (
+        tester,
+      ) async {
+        await pump(tester, PokemonDetailLoaded(pokemonDetailFixture()));
+        BorderSide side() =>
+            (tester
+                        .widget<Material>(
+                          find
+                              .descendant(
+                                of: find.byType(DetailBackButton),
+                                matching: find.byType(Material),
+                              )
+                              .first,
+                        )
+                        .shape!
+                    as OutlinedBorder)
+                .side;
+        expect(side().style, BorderStyle.none);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+
+        expect(side().color, AppPalette.dark.focusRing);
+        expect(side().width, AppSizes.focusRingWidth);
+      });
+
       testWidgets('the back button keeps keyboard focus when the data '
           'arrives', (tester) async {
         whenListen(
