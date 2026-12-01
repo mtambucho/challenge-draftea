@@ -90,7 +90,7 @@ Each criterion is verified with an automated test or with a manual QA step from 
 **Content**
 
 - The data comes from `GET /pokemon/{id}/`: artwork, number, name, types, height (m), weight (kg), the 6 base stats with their total and the abilities, marking the hidden one.
-- The artwork is the animated 3D model of the latest games (Scarlet/Violet, otherwise Legends: Z-A) when the system reports a network and "reduce motion" is off. Otherwise, or if it does not load, the same still image as the list card (D40). If a network comes back while the detail shows the still image, the animated model replaces it on its own (D41).
+- The artwork is the animated 3D model of the latest games (Scarlet/Violet, otherwise Legends: Z-A) when the system reports a network. Otherwise, or if it does not load, the same still image as the list card (D40). If a network comes back while the detail shows the still image, the animated model replaces it on its own (D41).
 
 **States**
 
@@ -235,7 +235,6 @@ These are concrete checks. Full WCAG AA conformance is not claimed.
 - Touch targets measure at least 48 × 48 dp.
 - With the system text at 200%, the list and the detail do not cut off or overlap text.
 - The text color pairs use the values from `tokens.json`, which declares their contrast. Three pairs are checked with an external tool: primary text, secondary text and text on a type pill.
-- With "reduce motion" active, no animation of the app's own runs (section 5): the change is instant.
 - The lists build only the visible items. No blur or large shadows are used.
 - **Images on mobile:** they are decoded at the size they are shown.
 - **Images on Web:** that decoding adjustment does not apply. The mitigation is the source: the list uses the SVG, of 15 to 60 KB, and the large artwork only for the Pokémon without an SVG (D40).
@@ -270,7 +269,7 @@ Criteria for every animation:
 
 - Only position, scale and opacity are animated.
 - Durations and curves come from the tokens.
-- With "reduce motion" active it does not run: the change is instant.
+- It runs whatever the system "reduce motion" setting is (D45).
 - It does not block interaction or delay showing data that is already available. One exception: the artwork waits for the A1 minimum wait (D32); the text, types and stats do not.
 
 ## 6. Deliveries and time
@@ -295,6 +294,8 @@ One branch and one PR per delivery. Each delivery leaves a short note in `docs/f
 **Intermediate delivery `feat/pokeball-min-wait`** (requested by Martín on 2026-12-01): the Poké Ball of A1 always waits until the page transition ends and 700 ms more before opening, so the opening is seen with the artwork in the cache (D32). It also carries the review fixes of `feat/list-svg-artwork`.
 
 **Intermediate delivery `feat/detail-animated-artwork`** (requested by Martín on 2026-12-01): the detail shows the animated 3D model when there is a network, and the still image of the list card otherwise, reloading the animation when a network comes back (D41).
+
+**Intermediate delivery `refactor/drop-reduce-motion`** (requested by Martín on 2026-12-01): the app stops honoring the system "reduce motion" setting, so the Poké Ball, the animated 3D model and every other animation always run (D45).
 
 **Timebox:** the maximum of one day of effective development set by the challenge is respected. The estimates are indicative and do not set an additional hour limit. The real time spent is recorded. Functional requirements, tests and documentation are prioritized; visual polish is done with the available time.
 
@@ -329,8 +330,8 @@ One branch and one PR per delivery. Each delivery leaves a short note in `docs/f
 - **Landscape** on a phone: list and detail.
 - **Text at 200%** in list and detail.
 - **Screen reader** (TalkBack or VoiceOver) going through a card and the detail.
+- **System animations off** (D45): on Android with "Transition animation scale" at 0, and on iOS with "Reduce motion" on, opening a detail with network still shows the Poké Ball swaying and opening, and then the animated 3D model.
 - **Keyboard on Web:** open a detail and go back without using the mouse.
-- **Reduce motion** turned on in the system: list and detail without animations.
 
 ## 8. README (R15, R16)
 
@@ -358,7 +359,7 @@ The README is complete when it has:
 4. Search by name.
 5. Spanish in the interface and a light theme.
 
-**Other exclusions:** verification in Safari on iOS and mobile web on a physical Android phone (the Android flow was checked with desktop Chrome emulation) · favorites · species data and evolutions · routes with code generation · automatic PR review in GitHub Actions · two fine animation details from the design (counting numbers, physical bounce on release; the cross-fade from sprite to artwork no longer applied with D32) · the optional polish that does not get done · the design's 150 ms fade with "reduce motion" (D22).
+**Other exclusions:** verification in Safari on iOS and mobile web on a physical Android phone (the Android flow was checked with desktop Chrome emulation) · favorites · species data and evolutions · routes with code generation · automatic PR review in GitHub Actions · two fine animation details from the design (counting numbers, physical bounce on release; the cross-fade from sprite to artwork no longer applied with D32) · the optional polish that does not get done · honoring the system "reduce motion" setting (D45).
 
 ## 10. Assumptions
 

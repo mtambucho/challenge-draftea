@@ -18,11 +18,8 @@ import 'package:pokedex/design_system/tokens/app_motion.dart';
 /// The Pokéball always waits a moment before it opens, even when [child]
 /// is ready from the start (an artwork already in the cache): until the
 /// page transition ends and then for [AppMotion.pokeballMinWait]. Otherwise
-/// the opening would run, unseen, during the transition.
-///
-/// With "reduce motion" on the Pokéball stands still and [child] replaces
-/// it at once, with no flash and no wait. Tickers stop while the route is
-/// covered.
+/// the opening would run, unseen, during the transition. Tickers stop while
+/// the route is covered.
 class PokeballReveal extends StatefulWidget {
   const new({
     required this.size,
@@ -188,17 +185,8 @@ class _PokeballRevealState extends State<PokeballReveal>
   }
 
   /// Starts what the current state needs: the wobble while waiting, the
-  /// opening when [arrived]. With reduce motion, everything at rest at its
-  /// end.
+  /// opening when [arrived].
   void _sync({required bool arrived}) {
-    if (AppMotion.reduced(context)) {
-      _holding = false;
-      _wobble
-        ..stop()
-        ..value = 0;
-      if (widget.child != null) _open.value = 1;
-      return;
-    }
     if (_child == null) {
       if (!_wobble.isAnimating) _wobble.repeat();
       return;

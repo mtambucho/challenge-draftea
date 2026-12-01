@@ -12,8 +12,7 @@ import 'package:pokedex/design_system/tokens/app_motion.dart';
 /// widget, so the band sweeps across all the skeletons on screen at once.
 ///
 /// The controller only runs while at least one animated skeleton is
-/// mounted: with no skeleton on screen, nothing ticks. Skeletons do not join
-/// it when the platform asks to reduce motion, so they stay static.
+/// mounted: with no skeleton on screen, nothing ticks.
 ///
 /// It goes once, above the navigator (`MaterialApp.builder`).
 class SkeletonShimmer extends StatefulWidget {

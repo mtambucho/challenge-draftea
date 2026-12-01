@@ -5,12 +5,6 @@ import 'package:pokedex/design_system/design_system.dart';
 import '../helpers/helpers.dart';
 
 void main() {
-  void reduceMotion(WidgetTester tester) {
-    tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
-    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-  }
-
   const boxes = Column(
     children: [
       SkeletonBox(width: 120, height: 16, radius: 8),
@@ -118,24 +112,6 @@ void main() {
   });
 
   group(SkeletonBox, () {
-    testWidgets('is static with reduce motion', (tester) async {
-      reduceMotion(tester);
-      await pumpBoxes(tester);
-
-      expect(shimmerOf(tester, paintFinder.first), isNull);
-      expect(paintFinder.first, paints..rrect());
-      expect(
-        paintFinder.first,
-        isNot(
-          paints
-            ..rrect()
-            ..rrect(),
-        ),
-      );
-      // Nothing ticks, so the screen settles.
-      await tester.pumpAndSettle();
-    });
-
     testWidgets('is static while its tickers are muted', (tester) async {
       Future<void> pumpMuted({required bool muted}) => tester.pumpApp(
         TickerMode(
