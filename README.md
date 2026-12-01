@@ -21,7 +21,7 @@ The view sends actions to a Cubit, which calls the repository and emits immutabl
 
 ## Offline and trade-offs
 
-List pages and visited details are saved by offset and Pokémon id. Entries are fresh for 24 hours. Stale data is shown immediately while the network updates it; failures keep saved data with a notice and a detail 404 removes it. Valid remote data remains usable if cache writes fail. Schema versions clear incompatible entries. When requests for the same key overlap, the saved entry follows the latest-started request with a valid response or a detail 404, even if an older response arrives afterwards. Failed requests leave existing data available.
+List pages and visited details are saved by offset and Pokémon id. Entries are fresh for 24 hours. Stale data is shown immediately while the network updates it; failures keep saved data with a notice and a detail 404 removes it. Valid remote data remains usable if cache writes fail. Schema versions clear incompatible entries. When requests for the same key overlap, the saved entry follows the latest-started request with a valid response or a detail 404, even if an older response arrives afterwards. Failed requests leave existing data available. Saved details are validated before use; corrupt entries are treated as missing, fetched again, and never used as offline fallback.
 
 The list artwork URL is derived from the id, avoiding a detail request per card. Images use a disk cache on mobile; a service worker stores images and app resources on Web after an online visit. Browser or OS eviction may remove cached data. The animated detail image is not persisted. Web offline startup requires HTTPS or localhost and service-worker support.
 

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokedex/data/api/api.dart';
 import 'package:pokedex/data/cache/cache.dart';
+import 'package:pokedex/data/repository/cache_mapping.dart';
 import 'package:pokedex/data/repository/repository.dart';
 
 class _MockPokemonApiClient extends Mock implements PokemonApiClient;
@@ -586,17 +587,9 @@ void main() {
         await cache.writeDetail(
           CachedDetail(
             id: 25,
-            fields: const {
-              'name': 'pikachu',
-              'heightMetres': 0.4,
-              'weightKilograms': 6,
-              'types': ['electric'],
-              'stats': [
-                {'name': 'hp', 'value': 35},
-              ],
-              'abilities': <Object?>[],
-              'artworkUrl': null,
-            },
+            fields: Map.of(
+              CacheMapping.toCachedDetail(_detail(), fetchedAt: now).fields,
+            )..remove('animatedArtworkUrl'),
             fetchedAt: now,
           ),
         );
@@ -623,6 +616,119 @@ void main() {
           repository.watchPokemon(25).first,
           throwsA(isA<PokemonNoResponseException>()),
         );
+      });
+
+      group('corrupt saved details', () {
+        final validFields = CacheMapping.toCachedDetail(
+          _detail(),
+          fetchedAt: start,
+        ).fields;
+        final validStats = [
+          for (final name in pokemonStatNames) {'name': name, 'value': 35},
+        ];
+        final corruptFields = <String, Map<String, Object?>>{
+          'empty types': {'types': <String>[]},
+          'blank type': {
+            'types': ['  '],
+          },
+          'non-string type': {
+            'types': [25],
+          },
+          'empty stats': {'stats': <Object?>[]},
+          'incomplete stats': {'stats': validStats.take(5).toList()},
+          'unknown stat': {
+            'stats': [
+              ...validStats.take(5),
+              {'name': 'unknown', 'value': 35},
+            ],
+          },
+          'duplicate stat': {
+            'stats': [
+              ...validStats,
+              {'name': 'hp', 'value': 90},
+            ],
+          },
+          'duplicate replacing a required stat': {
+            'stats': [...validStats.take(5), validStats.first],
+          },
+          'negative stat': {
+            'stats': [
+              ...validStats.skip(1),
+              {'name': 'hp', 'value': -1},
+            ],
+          },
+          'fractional stat': {
+            'stats': [
+              ...validStats.skip(1),
+              {'name': 'hp', 'value': 35.5},
+            ],
+          },
+          'non-map stat': {
+            'stats': [35, ...validStats.skip(1)],
+          },
+          'blank name': {'name': '  '},
+          'negative height': {'heightMetres': -0.1},
+          'negative weight': {'weightKilograms': -1},
+          'non-numeric height': {'heightMetres': '0.4'},
+          'blank ability name': {
+            'abilities': [
+              {'name': ' ', 'isHidden': false},
+            ],
+          },
+          'invalid hidden flag': {
+            'abilities': [
+              {'name': 'static', 'isHidden': 'false'},
+            ],
+          },
+          'invalid artwork': {'artworkUrl': 25},
+        };
+
+        for (final MapEntry(key: name, value: overrides)
+            in corruptFields.entries) {
+          for (final age in [Duration.zero, expired]) {
+            Future<void> saveCorruptDetail() => cache.writeDetail(
+              CachedDetail(
+                id: 25,
+                fields: {...validFields, ...overrides},
+                fetchedAt: now.subtract(age),
+              ),
+            );
+
+            test('$name (age: $age) fetches and saves a valid replacement '
+                'without emitting corrupt data', () async {
+              await saveCorruptDetail();
+              answerDetail(() async => _detailResponse());
+
+              expect(await detail(), [Fetched(_detail())]);
+              expect(
+                CacheMapping.fromCachedDetail((await cache.readDetail(25))!),
+                _detail(),
+              );
+              verify(() => apiClient.getPokemon(25)).called(1);
+            });
+
+            test('$name (age: $age) fails offline without a stale fallback '
+                'and can be retried', () async {
+              await saveCorruptDetail();
+              answerDetail(
+                () => Future.error(
+                  const PokemonApiConnectionException('offline'),
+                ),
+              );
+
+              await expectLater(
+                repository.watchPokemon(25),
+                emitsInOrder(<Object>[
+                  emitsError(isA<PokemonNoResponseException>()),
+                  emitsDone,
+                ]),
+              );
+
+              answerDetail(() async => _detailResponse());
+              expect(await detail(), [Fetched(_detail())]);
+            });
+          }
+        }
       });
 
       test('delivers the remote detail when saving it fails', () async {
