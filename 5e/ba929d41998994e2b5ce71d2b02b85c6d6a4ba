@@ -1,0 +1,23 @@
+test/design_system/notice_snack_bar_test.dart
+  389755902a806d39 1-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "5eba929d41998994e2b5ce71d2b02b85c6d6a4ba",
+  "prompts": {
+    "389755902a806d39": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dc412939-8e3e-46ac-a717-25ea6b92dc6b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 67,
+      "total_deletions": 0,
+      "accepted_lines": 67,
+      "overriden_lines": 0
+    }
+  }
+}
