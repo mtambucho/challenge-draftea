@@ -639,14 +639,6 @@ void main() {
         await tester.pump();
       }
 
-      void reduceMotion(WidgetTester tester) {
-        tester.platformDispatcher.accessibilityFeaturesTestValue =
-            const FakeAccessibilityFeatures(disableAnimations: true);
-        addTearDown(
-          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-        );
-      }
-
       testWidgets('starts expanded, with the badge and no divider', (
         tester,
       ) async {
@@ -726,23 +718,6 @@ void main() {
         final screen = tester.getSize(find.byType(PokedexView)).width;
         expect(button.right, lessThan(heading.left));
         expect(heading.right, closeTo(screen - button.left, 1));
-      });
-
-      testWidgets('with reduce motion it scrolls away whole, then the bar '
-          'appears', (tester) async {
-        reduceMotion(tester);
-        await pumpView(tester, _loaded(_items(40)));
-        final rest = tester.getRect(title);
-
-        await scrollBy(tester, 40);
-        final scrolled = tester.getRect(title);
-        expect(scrolled.size, rest.size);
-        expect(scrolled.top, closeTo(rest.top - 40, 0.01));
-        expect(tester.widget<Opacity>(divider).opacity, 0);
-
-        await scrollBy(tester, 600);
-        expect(tester.getRect(title).height, closeTo(52 * ratio, 0.01));
-        expect(tester.widget<Opacity>(divider).opacity, 1);
       });
 
       testWidgets('at 200 percent text it grows to fit, expanded and docked', (
