@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:pokemon_repository/pokemon_repository.dart';
 
 /// The page requests of the list that are in flight, and the rule that
-/// invalidates them (spec, F1 and F3).
+/// invalidates them.
 ///
 /// Every request remembers the [generation] it started in. A refresh, or
 /// closing the list, calls [invalidate]: the streams being listened to are

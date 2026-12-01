@@ -303,7 +303,7 @@ One branch and one PR per delivery. Each delivery leaves a short note in `docs/f
 
 **Parallel work:** the deliveries depend on one another and each one waits for Martín's review, so they go in sequence. There are two exceptions. The first is the cache package (delivery 3), which does not touch the interface and could advance while delivery 2 was being reviewed. The second is delivery 5, which is split into two PRs (Martín's decision, 2026-11-30). `feat/motion` carries A2 to A5 and advances in parallel with delivery 4, because it does not change the layout of the detail or of the card: A3 and A5 animate scale, opacity and fill inside the existing components. `feat/motion-hero` carries A1, branches from `main` after the merge of 4 and is the last part of the delivery, because A1 has to work in the stacked layout and in the side-by-side one. The merge order between 4 and `feat/motion` does not matter; the branch that goes in second brings in `main` and passes `make check` before the merge.
 
-**Time log:** each note in `docs/features/` records the real effort of its delivery, distinguishing human work (direction and review), automatic agent execution and waiting. The README publishes that data together with the preparation time (analysis, spec, design, AI setup), declared separately. It is not claimed that Draftea excludes any of those parts from the allowed day.
+**Time log:** each note in `docs/features/` records the real effort of its delivery, distinguishing human work (direction and review), automatic agent execution and waiting. The README does not repeat that data.
 
 ## 7. Test plan
 
@@ -337,17 +337,17 @@ One branch and one PR per delivery. Each delivery leaves a short note in `docs/f
 
 The README is complete when it has:
 
-- [ ] How to run on Android, iOS and Web, with the Flutter version.
-- [ ] **Architecture and scalability:** the four layers and why they scale, including Web.
-- [ ] **Timebox trade-offs:** the decisions in [decisions.md](decisions.md) that cut scope, with the real times.
-- [ ] **State and side effects:** the flow interface → Cubit → repository → clients, and how coupling is avoided.
-- [ ] **Offline and cache:** what is saved, keys, version, TTL, how saved data is resolved against remote data, and the limitations on Web.
-- [ ] **Flutter Web:** responsive, navigation, performance, desktop interaction, mobile web, limitations and how they would be mitigated.
-- [ ] **Quality:** three clean code decisions, each with a file from the repo as an example.
-- [ ] **Testing:** what was tested and why, and which tests would be added first.
-- [ ] **Git:** commit granularity, message convention, one branch and one PR per delivery.
-- [ ] **Pending:** the prioritized list from section 9, with how each one would be implemented.
-- [ ] Assumptions, and how AI was used.
+- [x] How to run on Android, iOS and Web, with the Flutter version.
+- [x] **Architecture and scalability:** the four layers and why they scale, including Web.
+- [x] **Timebox trade-offs:** the decisions in [decisions.md](decisions.md) that cut scope.
+- [x] **State and side effects:** the flow interface → Cubit → repository → clients, and how coupling is avoided.
+- [x] **Offline and cache:** what is saved, keys, version, TTL, how saved data is resolved against remote data, and the limitations on Web.
+- [x] **Flutter Web:** responsive, navigation, performance, desktop interaction, mobile web, limitations and how they would be mitigated.
+- [x] **Quality:** three clean code decisions, each with a file from the repo as an example.
+- [x] **Testing:** what was tested and why, and which tests would be added first.
+- [x] **Git:** commit granularity, message convention, one branch and one PR per delivery.
+- [x] **Pending:** the prioritized list from section 9, with how each one would be implemented.
+- [x] Assumptions, and how AI was used.
 
 ## 9. Out of scope
 
@@ -366,7 +366,7 @@ The README is complete when it has:
 | # | Assumption | Status |
 |---|---|---|
 | S1 | The brief's "maximum 1 day of effective development" is respected; it does not specify hours. The estimates are indicative and do not set a limit of their own; the real time is recorded | Confirmed |
-| S2 | The brief does not say which activities count within the day. Preparation is declared separately, without claiming it is excluded | Confirmed |
+| S2 | The brief does not say which activities count within the day | Confirmed |
 | S3 | Full offline on Web (optional P4) was done with a custom service worker. It is guaranteed in Chrome and after a visit with network; the limits are declared in F3 | Confirmed |
 | S4 | The app says "offline" only when the system reports there is no network; on a failure with no response while a network is available it uses "Can't reach the server" (F3) | Confirmed |
 | S5 | Code, commits, README and documentation in English; interface in English. The documentation moved from Spanish to English on 2026-12-01 | Confirmed |

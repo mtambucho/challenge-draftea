@@ -1,10 +1,10 @@
 import 'package:pokemon_repository/pokemon_repository.dart';
 
 /// The pages of the list loaded so far, in load order, and the items they
-/// add up to: server order, without repeated ids (spec, F1).
+/// add up to: server order, without repeated ids.
 ///
 /// Immutable. Each page keeps the items it contributed, so the update of a
-/// page already on screen replaces exactly those, in place (spec, F3).
+/// page already on screen replaces exactly those, in place.
 final class LoadedPages {
   /// No page loaded.
   const new() : _pages = const [];

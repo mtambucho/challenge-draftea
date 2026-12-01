@@ -3,7 +3,7 @@ import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_artwork.dart';
 import 'package:pokemon_repository/pokemon_repository.dart';
 
-/// The hero above the content in the stacked detail (`V2_Detail`): gradient,
+/// The hero above the content in the stacked detail: gradient,
 /// giant number and the artwork overlapping the top edge of the sheet.
 class PokemonDetailHero extends StatelessWidget {
   const new({required this.pokemon, this.artworkKey, super.key});
@@ -25,8 +25,8 @@ class PokemonDetailHero extends StatelessWidget {
   );
 }
 
-/// The hero pane beside the content in the side-by-side detail
-/// (`V2_DetailLandscape`): full height, with the artwork centred and scaled
+/// The hero pane beside the content in the side-by-side detail: full height,
+/// with the artwork centred and scaled
 /// down to fit the pane.
 class PokemonDetailSideHero extends StatelessWidget {
   const new({required this.pokemon, this.artworkKey, super.key});
@@ -49,7 +49,7 @@ class PokemonDetailSideHero extends StatelessWidget {
 
 /// Geometry of the stacked hero, shared by the loaded detail and its
 /// skeleton, so the Pokéball waits in the same place whether the data has
-/// arrived or not, and the content does not move when it does (D33).
+/// arrived or not, and the content does not move when it does.
 class PokemonDetailHeroFrame extends StatelessWidget {
   const new({
     required this.background,
