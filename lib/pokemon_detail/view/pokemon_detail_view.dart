@@ -10,13 +10,24 @@ import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_hero.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_layout.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_loading.dart';
 
-class PokemonDetailView extends StatelessWidget {
+class PokemonDetailView extends StatefulWidget {
   const new({super.key});
+
+  @override
+  State<PokemonDetailView> createState() => _PokemonDetailViewState();
+}
+
+class _PokemonDetailViewState extends State<PokemonDetailView> {
+  // One key per page for the artwork square, so it is the same element in
+  // loading and loaded, stacked or side by side, and the Pokéball waiting in
+  // it does not start over.
+  final GlobalKey _artworkKey = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
     final state = context.watch<PokemonDetailCubit>().state;
     if (state is PokemonDetailNotFound) return const NotFoundView();
+    final artworkKey = _artworkKey;
     return Scaffold(
       body: SafeArea(
         child: Stack(
@@ -26,15 +37,23 @@ class PokemonDetailView extends StatelessWidget {
               // so the back button is updated in place, not replaced, and a
               // keyboard user keeps focus on it when the data arrives.
               PokemonDetailLoading() => PokemonDetailLayout(
-                hero: ({required sideBySide}) =>
-                    PokemonDetailLoadingHero(sideBySide: sideBySide),
+                hero: ({required sideBySide}) => PokemonDetailLoadingHero(
+                  sideBySide: sideBySide,
+                  artworkKey: artworkKey,
+                ),
                 content: const PokemonDetailLoadingContent(),
               ),
               PokemonDetailLoaded(:final pokemon, :final savedData) =>
                 PokemonDetailLayout(
                   hero: ({required sideBySide}) => sideBySide
-                      ? PokemonDetailSideHero(pokemon: pokemon)
-                      : PokemonDetailHero(pokemon: pokemon),
+                      ? PokemonDetailSideHero(
+                          pokemon: pokemon,
+                          artworkKey: artworkKey,
+                        )
+                      : PokemonDetailHero(
+                          pokemon: pokemon,
+                          artworkKey: artworkKey,
+                        ),
                   content: PokemonDetailContent(pokemon: pokemon),
                   banner: savedData == null
                       ? null

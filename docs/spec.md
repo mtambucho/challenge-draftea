@@ -235,7 +235,7 @@ Las animaciones del diseño ([`V2_Motion`](../design/source/V2_Motion.dc.html) y
 
 | # | Animación | Estimación |
 |---|---|---|
-| A1 | Transición `Hero` del sprite entre el listado y el detalle | 20 min |
+| A1 | El Pokémon sale de la Pokébola al abrir el detalle. La Pokébola espera en el lugar del artwork mientras carga. Cuando el artwork está listo, se abre en dos mitades, sale una ráfaga de luz (destello y orbes), el Pokémon aparece creciendo como silueta blanca que toma sus colores, y un anillo y unos destellos de estrella cierran la animación. Reemplaza a la transición `Hero` del sprite (D32) | 20 min |
 | A2 | Shimmer en los skeletons, con un solo controlador compartido | 15 min |
 | A3 | Presión y hover animados en las cards (escala y elevación) | 15 min |
 | A4 | Header "Pokédex" grande que colapsa al hacer scroll | 20 min |
@@ -281,7 +281,7 @@ Una rama y un PR por entrega. Cada entrega deja una nota breve en `docs/features
 
 **Orden:** las entregas 0 a 4 cubren todo lo que exige el enunciado y se verifican antes de cerrar las animaciones: A1 espera el merge de la 4 (ver Trabajo en paralelo). La entrega 6 (README y QA) tiene su tiempo reservado: ni las animaciones ni el pulido lo consumen.
 
-**Trabajo en paralelo:** las entregas dependen una de otra y cada una espera la revisión de Martín, así que van en secuencia. Hay dos excepciones. La primera es el paquete de caché (entrega 3), que no toca la interfaz y pudo avanzar mientras se revisaba la entrega 2. La segunda es la entrega 5, que se divide en dos PRs (decisión de Martín, 30/11/2026). `feat/motion` lleva A2 a A5 y avanza en paralelo con la entrega 4, porque no cambia el layout del detalle ni el de la card: A3 y A5 animan escala, opacidad y relleno dentro de los componentes existentes. `feat/motion-hero` lleva A1, sale de `main` después del merge de la 4 y es lo último de la entrega, porque el Hero tiene que funcionar en el layout apilado y en el lado a lado. El orden de merge entre la 4 y `feat/motion` es indistinto; la rama que entra segunda trae `main` y pasa `make check` antes del merge.
+**Trabajo en paralelo:** las entregas dependen una de otra y cada una espera la revisión de Martín, así que van en secuencia. Hay dos excepciones. La primera es el paquete de caché (entrega 3), que no toca la interfaz y pudo avanzar mientras se revisaba la entrega 2. La segunda es la entrega 5, que se divide en dos PRs (decisión de Martín, 30/11/2026). `feat/motion` lleva A2 a A5 y avanza en paralelo con la entrega 4, porque no cambia el layout del detalle ni el de la card: A3 y A5 animan escala, opacidad y relleno dentro de los componentes existentes. `feat/motion-hero` lleva A1, sale de `main` después del merge de la 4 y es lo último de la entrega, porque A1 tiene que funcionar en el layout apilado y en el lado a lado. El orden de merge entre la 4 y `feat/motion` es indistinto; la rama que entra segunda trae `main` y pasa `make check` antes del merge.
 
 **Registro de tiempo:** cada nota de `docs/features/` anota el esfuerzo real de su entrega, distinguiendo trabajo humano (dirección y revisión), ejecución automática del agente y esperas. El README publica esos datos junto con el tiempo de preparación (análisis, spec, diseño, configuración de IA), declarado por separado. No se afirma que Draftea excluya alguna de esas partes del día permitido.
 
@@ -338,7 +338,7 @@ El README está completo cuando tiene:
 4. Búsqueda por nombre.
 5. Español en la interfaz y tema claro.
 
-**Otras exclusiones:** verificación en Safari de iOS (mobile web se verifica solo en Chrome de Android) · favoritos · datos de especie y evoluciones · rutas con generación de código · revisión automática de PRs en GitHub Actions · tres detalles finos de animación del diseño (cross-fade del sprite al artwork, números que cuentan, rebote físico al soltar) · el pulido opcional que no llegue a hacerse · el fade de 150 ms del diseño con "reducir movimiento" (D22).
+**Otras exclusiones:** verificación en Safari de iOS (mobile web se verifica solo en Chrome de Android) · favoritos · datos de especie y evoluciones · rutas con generación de código · revisión automática de PRs en GitHub Actions · dos detalles finos de animación del diseño (números que cuentan, rebote físico al soltar; el cross-fade del sprite al artwork dejó de aplicar con D32) · el pulido opcional que no llegue a hacerse · el fade de 150 ms del diseño con "reducir movimiento" (D22).
 
 ## 10. Supuestos
 
