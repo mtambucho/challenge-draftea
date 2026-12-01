@@ -1,99 +1,67 @@
-# Entrega 5b — Hero del sprite (A1)
+# Entrega 5b — A1: el Pokémon sale de la Pokébola
 
-**Rama:** `feat/motion-hero` · **Spec:** F7 (A1), F2 (navegación), sección 6 (Trabajo en paralelo) · **Diseño:** `V2_Motion` (fila "Card → detail hero"), `tokens.json → motion.heroTransition` · **Decisiones:** D13, D29, D32, D33.
+**Rama:** `feat/motion-hero` · **Spec:** F7 (A1), F2 (navegación), sección 6 (Trabajo en paralelo) · **Diseño:** `V2_Motion` (fila "Card → detail hero"), `tokens.json → motion` · **Decisiones:** D13, D29, D32, D33.
 
-Es la última parte de la entrega 5. Sale de `main` con las entregas 4 y 5a ya mergeadas. Martín aprobó el enfoque y eligió la opción "B" (D33) antes de empezar a escribir código.
+Es la última parte de la entrega 5. Sale de `main` con las entregas 4 y 5a ya mergeadas.
+
+## Historia de la entrega
+
+1. **Hero del sprite.** La primera versión hacía lo que pedía A1: el sprite de la card volaba al lugar del artwork. Tenía su PR (#9) y una revisión independiente, con todas las correcciones aplicadas.
+2. **Prueba en la web.** Martín vio dos problemas. El sprite aterrizaba y, mientras bajaba el artwork, aparecía un cuadrado oscuro. Además, el salto del pixel art al dibujo oficial se veía mal; como D13 excluye el cross-fade, no había cómo suavizarlo.
+3. **Cambio de alcance (D32).** Martín decidió reemplazar el `Hero` por la salida del Pokémon desde la Pokébola, como en los juegos, y aportó el PNG de la Pokébola. Primero se probó una versión con humo. Siguiendo sus referencias, la versión final la reemplaza por la apertura en dos mitades con luz. Antes del código se actualizaron el spec (A1) y las decisiones.
+
+Del `Hero` quedan dos cosas: la geometría compartida entre el skeleton y el hero cargado (D33), que ahora mantiene quieta a la Pokébola, y la clave global del cuadro del artwork. Se revirtieron el componente `PokemonHero`, el envoltorio del sprite en la card y la duración fija de las transiciones de página (la antigua D32).
 
 ## Qué se hizo
 
-- **`PokemonHero`** (`design_system/components/`) arma los dos extremos del vuelo:
-  - el tag `mon-<id>`, la curva `AppMotion.standard` (easeOutCubic) y un `HeroMode` que lo apaga con "reducir movimiento";
-  - `transitionOnUserGestures`: el sprite también sigue el gesto de volver deslizando (iOS, macOS) y el back predictivo (Android);
-  - la card envuelve su sprite y el detalle envuelve el espacio del artwork con `landing: true`;
-  - el extremo del detalle define el `flightShuttleBuilder`, que toma siempre el sprite de la card. En los dos sentidos vuela el sprite.
-- **Sin cross-fade (D13):** al llegar, el sprite se reemplaza de golpe por lo que muestra el destino (el artwork o su skeleton). Al volver, el artwork pasa a sprite en el primer frame.
-- **Duración (D32):** en Flutter el vuelo dura lo que dura la transición de la ruta. `ReducedMotionPageTransitionsBuilder` ahora usa `AppMotion.heroTransition` (420 ms) al ir y al volver. Se mantiene el tipo de transición de cada plataforma.
-- **El mismo destino en loading y loaded (D33):**
-  - `PokemonDetailHeroFrame` (apilado) y `PokemonDetailSideHeroFrame` (lado a lado) definen la geometría del hero, y la usan tanto el hero cargado como su skeleton;
-  - el espacio del artwork lleva una `GlobalObjectKey` por página: sigue siendo el mismo elemento cuando el estado pasa de loading a loaded, o cuando el ancho cruza 600 dp en pleno vuelo. Sin ella, Flutter aborta el vuelo con un fundido (lo comprueban tres tests);
-  - el skeleton del cuadro usa el mismo radio que el placeholder del artwork cargado, así nada cambia en el cuadro si los datos llegan antes que la imagen;
-  - el contenido del skeleton arranca donde arranca el contenido cargado. El borde del sheet ahora es parte del marco en los dos layouts.
-- **Layouts:** en el apilado el sprite aterriza en el cuadro de 276 dp sobre el borde del sheet. En el lado a lado aterriza en el mismo cuadro, escalado dentro del panel del hero (D29). La card no cambió de layout: solo envuelve el sprite.
-
-## Comportamiento
-
-| Caso | Qué pasa |
-|---|---|
-| Tap en una card | El sprite vuela al espacio del artwork. Los datos se muestran apenas llegan, también durante el vuelo |
-| Datos que llegan en pleno vuelo | El vuelo sigue al mismo rectángulo, sin fundido |
-| Error o 404 en pleno vuelo | El destino desaparece (la vista de error y "not found" no tienen artwork) y Flutter desvanece el sprite donde está. La vista de error y el botón de volver funcionan |
-| Cambio de ancho en pleno vuelo | El vuelo sigue al cuadro en su nueva posición. Flutter sigue la posición del destino, no su tamaño: si el nuevo ancho escala el cuadro (por ejemplo, de 390 × 844 a 844 × 390, donde mide 270 dp), el sprite aterriza en 276 y salta al tamaño final |
-| Volver (botón de la app, atrás del navegador o gesto) | El sprite vuela de vuelta a su card, si la card está construida; si no, se vuelve sin vuelo. Si el detalle apilado estaba scrolleado, o la card quedó bajo el header o fuera de la pantalla pero construida, el vuelo arranca o termina fuera de la vista |
-| Adelante del navegador | Como un tap: hay vuelo |
-| Entrada directa por URL | No hay vuelo de entrada; al volver, hay vuelo si la card de ese id ya está en el listado |
-| "Reducir movimiento" | No hay vuelo: `HeroMode` lo apaga en los dos extremos y la página aparece de golpe. Además, Flutter ya acorta cualquier `AnimationController` al 5 % (21 ms), por eso los tests miran el primer frame |
-| Listado (F2) | Conserva sus ítems, su scroll y la posición de la card. El Hero solo oculta el sprite de la card mientras vuela |
-
-Lo único que el vuelo oculta durante 420 ms es el artwork, al que representa el sprite que vuela, aunque ya esté en caché: es lo que hace un `Hero` y queda registrado como costo en D33. Texto, tipos y stats no esperan.
-
-El tamaño del sprite en vuelo lo fija el rectángulo del `Hero` (layout de una sola imagen), no un `Transform`. A la vista solo cambian posición y escala. En el primer frame el sprite se ve sin el recorte de la card: son píxeles transparentes, casi no se nota.
+- **`PokeballReveal`** (`design_system/components/`):
+  - **Mientras espera:** la Pokébola hace un vaivén horizontal (`AppMotion.pokeballWobble`, 1,4 s, con pausa).
+  - **Cuando llega el hijo,** en `AppMotion.pokeballOpen` (1 s):
+    - las dos mitades, cortadas por la franja de la imagen, se separan y se desvanecen;
+    - sale un destello con 8 orbes de luz que se alejan del centro;
+    - el hijo crece desde el centro: primero como silueta blanca, una copia teñida que se desvanece;
+    - un anillo se expande y tres destellos de estrella cierran la animación.
+  - Solo se animan posición, escala y opacidad: nada gira.
+  - Con "reducir movimiento", la Pokébola queda quieta y el hijo aparece de una vez, sin luz. Si "reducir movimiento" se activa a mitad de la apertura, salta al final.
+- **`PokemonDetailArtwork`:** el cuadro del artwork, en el skeleton y en el hero cargado.
+  - Resuelve la imagen por su cuenta (con `CachedNetworkImageProvider` y la caché de la app; en mobile se decodifica al tamaño mostrado) y le pasa a `PokeballReveal` el artwork cuando está listo.
+  - Si no hay artwork o falla la descarga, pasa "Artwork unavailable", que sale sin silueta.
+  - Lleva una `GlobalObjectKey` por página: es el mismo elemento en loading y loaded, apilado y lado a lado. Así la Pokébola no se reinicia cuando llegan los datos ni cuando cambia el ancho.
+- **Skeleton del hero (D33):** misma geometría que el hero cargado. En el cuadro de 276 dp está la Pokébola, no el bloque de skeleton.
+- **Asset:** `assets/images/pokeball.png`, reducido de 1044 × 1280 a 384 × 471 px (85 KB). Su proporción está en `PokeballReveal.assetAspectRatio`, así la Pokébola ocupa su lugar antes de que cargue la imagen.
+- **Sin cambios:** la card no se anima al tocarla y las transiciones de página usan la duración de cada plataforma.
 
 ## Tests
 
-**Tests existentes que cambiaron (ninguno se colgó):**
-
-- `pokemon_detail_view_test`: el Cubit simulado ahora devuelve `id`, porque la vista lo usa para el tag.
-- `app_motion_test`: "keeps the platform durations" pasa a "lasts the hero transition, both ways (D32)", porque la conducta cambió a propósito.
-
-**Tests nuevos (17). Ninguno usa `pumpAndSettle` con un skeleton en pantalla: durante el vuelo se avanza con `pump(duración)`, y `pumpAndSettle` llega recién con el detalle cargado:**
-
-- **Componente (5):** el tag y la curva; el sprite vuela al ir y al volver, y en el destino aparece su propio contenido; sin vuelo con "reducir movimiento".
-- **App (12):**
-  - apilado y lado a lado: el vuelo va al cuadro de 276 dp del skeleton, los datos llegan en pleno vuelo, el cuadro no se mueve, la opacidad sigue en 1 y un frame antes del final el sprite está sobre el cuadro;
-  - la vuelta en los dos layouts: un frame antes del final el sprite está sobre su card;
-  - el vuelo dura 420 ms;
-  - sin vuelo con "reducir movimiento", al ir y al volver;
-  - vuelta con vuelo después de entrar por URL;
-  - cambio de ancho a través de 600 dp en pleno vuelo, sin fundido;
-  - error en pleno vuelo: el vuelo se desvanece y la vista de error funciona;
-  - gesto de volver deslizando en iOS: el sprite sigue al dedo;
-  - el listado conserva ítems, scroll y posición de la card.
+- **Componente (7):** el vaivén mueve solo en horizontal; la apertura (las mitades se separan, hay luz, el hijo crece y queda a escala y opacidad 1); la silueta que se desvanece; un placeholder sin silueta; la apertura cuando el hijo está desde el principio; "reducir movimiento" quieta y al instante; "reducir movimiento" a mitad de la apertura.
+- **Detalle (5, en lugar de los 2 del artwork):** la URL va por la caché de imágenes y se decodifica al tamaño; la Pokébola espera mientras baja el artwork; el Pokémon sale cuando el artwork está listo; una descarga fallida muestra el placeholder; la Pokébola espera mientras carga el detalle. Las imágenes se reemplazan en los tests por `PokemonDetailArtwork.imageFor`: una que no termina, una que falla y un PNG de 1 × 1.
+- **Navegación (4):** en los dos layouts, la Pokébola espera en el cuadro y se abre en el mismo lugar y con el mismo estado al llegar los datos; sigue esperando al cambiar el ancho; ningún `Hero` en el listado.
+- **Revertidos a `main`:** el test de duraciones de `ReducedMotionPageTransitionsBuilder` y los tests de navegación del `Hero`.
+- **Shimmer y vaivén:** los dos son infinitos, así que ningún test llama a `pumpAndSettle` mientras se ve un skeleton o la Pokébola esperando. Los tests existentes no se colgaron.
 
 ## Cómo se verificó
 
 | Verificación | Resultado |
 |---|---|
-| `make check` | Pasa: formato sin cambios, análisis sin observaciones; app 265, cliente 71, caché 33, repositorio 53 |
-| Mutaciones (se deshace la conducta, se corre el test y se restaura el código) | Sin la `GlobalKey`: fallan los dos tests de "datos en pleno vuelo" (opacidad 0,2 en lugar de 1). Sin `HeroMode`: fallan los dos tests de "reducir movimiento". Después de la revisión: sin la `GlobalKey` falla también el de cambio de ancho, y sin `transitionOnUserGestures` falla el del gesto de iOS. En la primera versión de los tests ninguna de las dos mutaciones hacía fallar nada; se corrigieron hasta que fallaran |
-| Web real: `flutter build web --release` en Chrome headless, manejado por DevTools Protocol (clics y capturas a 60, 140, 220 y 320 ms) | 390 × 844 y 1440 × 900: el sprite vuela sobre el skeleton y sobre el hero cargado, con los datos ya visibles; aterriza en el artwork; vuelve con atrás del navegador y vuela de nuevo con adelante. Con `prefers-reduced-motion: reduce`, a los 60 ms el detalle ya está completo, sin sprite en vuelo, y al volver pasa lo mismo |
+| `make check` | Pasa: formato sin cambios, análisis sin observaciones; app 262, cliente 71, caché 33, repositorio 53 |
+| Mutación: sin la `GlobalKey` del cuadro | Fallan los tres tests de "misma Pokébola" (dos layouts y cambio de ancho) |
+| Cuadros renderizados en un test temporal (borrado), cada 70 a 100 ms | Apertura, orbes, silueta blanca, colores con anillo y estrellas; sirvió para ajustar la intensidad de la luz y el orden de las capas |
+| Web, por Martín (`make run-web` y después `--profile`) | Vio el `Hero` y pidió el cambio. Con la Pokébola en modo profile: "así anda muy bien la velocidad" |
 
 ## Qué no se verificó
 
-- No se miró a ojo en tiempo real con `make run-web` ni en un dispositivo: las capturas muestran cuadros sueltos, no la fluidez del vuelo.
-- iOS (el gesto de volver deslizando solo se probó en un widget test), back predictivo de Android y lector de pantalla reales.
+- iOS, Android y lector de pantalla reales.
+- La animación con "reducir movimiento" en un navegador real (está cubierta por tests).
 
 ## Fuera de esta entrega
 
-- El resto de la fila "Card → detail hero" de `V2_Motion`: el cross-fade del sprite al artwork (D13), el degradado que crece desde la card y el número gigante que entra deslizándose. A1 es solo el `Hero` del sprite.
-- La subida del sheet (`motion.sheetRise`), que no está en F7.
-
-## Revisión del PR
-
-Un agente independiente, de solo lectura, revisó el PR #9 con el skill `pr-review`. No encontró nada bloqueante. Se corrigió en la misma rama:
-
-- **Importante, la nota decía que un test cubría el cambio de ancho en pleno vuelo, y no había ninguno:** ahora hay un test. La nota describe qué pasa cuando el cuadro se escala.
-- **Importante, había aserciones que pasaban aunque la conducta estuviera rota:** comparar el sprite con su card después de `pumpAndSettle` (ahí ya no hay vuelo) y "no hay vuelo al entrar por URL" (Flutter nunca anima la primera ruta). Se reemplazaron por: el sprite está sobre el cuadro o la card un frame antes del final, y la vuelta tiene vuelo después de entrar por URL.
-- **Importante, el error o 404 en pleno vuelo no estaba documentado ni probado:** ahora está en la tabla de comportamiento y tiene test.
-- **Menor, sin vuelo con el gesto de volver:** se activó `transitionOnUserGestures`, con test en iOS.
-- **Menor, el radio del skeleton del cuadro (12) era distinto del radio del placeholder del artwork (28):** ahora es el mismo.
-- **Menor, tests que llamaban a `pumpAndSettle` justo después del tap, con el skeleton en pantalla:** ahora avanzan primero los 420 ms con `pump`.
-- **Menor, "reducir movimiento" al volver no tenía test:** ahora tiene.
-- **Menor, quedaban sin documentar:** el artwork oculto durante el vuelo (ahora es costo de D33), el vuelo fuera de la vista con el detalle scrolleado, el tamaño fijado por layout y el recorte en el primer frame.
+- El resto de `V2_Motion` "Card → detail hero" (el degradado que crece desde la card y el número que entra deslizándose) y la subida del sheet.
+- **Imagen del listado:** Martín preguntó por una imagen menos pixelada. No hay versión intermedia en el repositorio de sprites. El artwork y HOME pesan entre 80 y 145 KB por imagen, contra 0,6 a 3 KB del sprite, y en Web no se pueden decodificar más chicos. Se deja el sprite, que es el estilo del diseño.
 
 ## Esfuerzo real
 
 | Tipo | Tiempo |
 |---|---|
-| Ejecución automática del agente | Lectura y propuesta: 30/11/2026 (no se midió). Implementación y documentación: desde 2026-12-01 08:13:38 -03 hasta 08:24:18 -03 (`date`). Commits, PR y revisión con un agente independiente (unos 5 min): no medidos con `date`. Correcciones de la revisión: hasta 08:58:29 -03 (`date`, último `make check`). El tiempo entre el resumen y el OK de Martín fue espera, no ejecución |
-| Trabajo humano (dirección y revisión) | A completar por Martín |
-| Esperas | Build de Web (unos 22 s) y capturas en Chrome (unos 4 × 20 s), incluidos en el tiempo anterior |
+| Ejecución automática del agente | Hero, PR y revisión: de 08:13 a 08:58 (`date`, 01/12/2026). Arreglo del sprite y Pokébola, con docs: de las 09:00 aproximadamente (sin `date` al empezar) a 09:39:31 -03 (`date`). La lectura y la propuesta del 30/11 no se midieron |
+| Trabajo humano (dirección y revisión) | A completar por Martín: incluye la revisión en la web y las referencias de la animación |
+| Esperas | Builds de Web (unos 25 s cada uno), capturas y respuestas de Martín |
