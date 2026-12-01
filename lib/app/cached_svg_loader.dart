@@ -8,6 +8,15 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pokedex/app/image_cache.dart';
 
+/// How many compiled SVGs stay in memory (`svg.cache`), set in `main`.
+///
+/// The default, 100, is about five pages of the list: scrolling back past
+/// them read, parsed and compiled each SVG again. The cache keeps its
+/// default byte limit (32 MB), which bounds the memory either way (D43).
+abstract final class SvgCacheLimits {
+  static const maxEntries = 500;
+}
+
 /// The loader of each remote SVG the app draws (list cards and the detail).
 /// Tests replace it to load without a cache or a network.
 BytesLoader Function(String url) svgLoaderFor = cachedSvgLoader;

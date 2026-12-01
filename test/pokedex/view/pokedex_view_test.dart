@@ -307,6 +307,27 @@ void main() {
       expect(find.text('Loading more…'), findsOneWidget);
     });
 
+    testWidgets('does not rebuild the cards when only the next-page status '
+        'changes', (tester) async {
+      final loaded = _loaded(_items(2));
+      final loading = loaded.copyWith(
+        nextPageStatus: PokedexNextPageStatus.loading,
+      );
+      whenListen(cubit, Stream.fromIterable([loading]), initialState: loaded);
+      await tester.pumpApp(
+        BlocProvider.value(
+          value: cubit,
+          child: const PokedexView(showRefreshButton: false),
+        ),
+      );
+      final before = tester.widget(find.byType(PokemonCard).first);
+
+      await tester.pump();
+
+      expect(find.text('Loading more…'), findsOneWidget);
+      expect(tester.widget(find.byType(PokemonCard).first), same(before));
+    });
+
     testWidgets('asks for the next page near the end of the list', (
       tester,
     ) async {
