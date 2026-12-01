@@ -1,0 +1,41 @@
+lib/app/images/pokemon_images.dart
+  18912311a017bfc5 9,17-19,28,31,35-42
+test/app/images/pokemon_images_test.dart
+  18912311a017bfc5 22
+test/flutter_test_config.dart
+  18912311a017bfc5 7-8,11-12,20
+lib/pokedex/view/widgets/pokemon_card.dart
+  18912311a017bfc5 143
+lib/pokedex/view/widgets/pokemon_list_image.dart
+  18912311a017bfc5 6-8,11,13,15,25-29,32-37
+test/pokedex/view/widgets/pokemon_list_image_test.dart
+  18912311a017bfc5 6,9,21,26,29,33,40-45,50-52,54,57,60,63,67,74-75
+packages/pokemon_repository/lib/src/models/pokemon_detail.dart
+  18912311a017bfc5 45
+test/helpers/test_pokemon_images.dart
+  18912311a017bfc5 6-8,10,12
+packages/pokemon_repository/lib/src/models/pokemon_list_item.dart
+  18912311a017bfc5 14-16,25-26,29-31
+packages/pokemon_repository/test/src/pokemon_repository_test.dart
+  18912311a017bfc5 131
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "512c9add61b9443b3a8d3b4ccc448f866d1166ee",
+  "prompts": {
+    "18912311a017bfc5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "488f009f-34b9-4dcb-840d-87d88a4d3a40",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 75,
+      "total_deletions": 1100,
+      "accepted_lines": 75,
+      "overriden_lines": 0
+    }
+  }
+}
