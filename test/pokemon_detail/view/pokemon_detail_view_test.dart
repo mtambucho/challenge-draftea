@@ -11,6 +11,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:pokedex/app/browser_svg/browser_svg_image.dart';
 import 'package:pokedex/app/cached_svg_loader.dart';
 import 'package:pokedex/app/failure/failure.dart';
 import 'package:pokedex/app/image_cache.dart';
@@ -21,6 +22,8 @@ import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_artwork.dart'
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_hero.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_layout.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_loading.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../../flutter_test_config.dart';
 import '../../helpers/helpers.dart';
@@ -62,10 +65,12 @@ void main() {
   final defaultImageFor = PokemonDetailArtwork.imageFor;
   final defaultAnimatedImageFor = PokemonDetailArtwork.animatedImageFor;
   final defaultSvgLoaderFor = svgLoaderFor;
+  final defaultBrowserSvgImageFor = browserSvgImageFor;
   tearDown(() {
     PokemonDetailArtwork.imageFor = defaultImageFor;
     PokemonDetailArtwork.animatedImageFor = defaultAnimatedImageFor;
     svgLoaderFor = defaultSvgLoaderFor;
+    browserSvgImageFor = defaultBrowserSvgImageFor;
   });
 
   group(PokemonDetailView, () {
@@ -466,6 +471,20 @@ void main() {
         expect(svg, findsOneWidget);
       });
 
+      testWidgets('draws the SVG as a bitmap at the size of the square', (
+        tester,
+      ) async {
+        await pump(
+          tester,
+          PokemonDetailLoaded(pokemonDetailFixture(artworkUrl: artworkUrl)),
+        );
+        await settle(tester);
+        final picture = tester.widget<SvgPicture>(svg);
+        expect(picture.renderingStrategy, RenderingStrategy.raster);
+        expect(picture.width, PokemonDetailHeroFrame.artworkSize);
+        expect(picture.height, PokemonDetailHeroFrame.artworkSize);
+      });
+
       testWidgets('without a network, shows the SVG at once, without trying '
           'the animated model', (tester) async {
         final animated = useAnimated(const _PendingImage());
@@ -637,6 +656,57 @@ void main() {
         failure.completeError(Exception('404'));
         await tester.pump();
         expect(tester.takeException(), isNull);
+      });
+
+      group('on Web', () {
+        /// Has the browser draw every SVG with [image]; records each URL and
+        /// size.
+        List<(String, int)> useBrowserSvg(ImageProvider image) {
+          final requested = <(String, int)>[];
+          browserSvgImageFor = (url, size) {
+            requested.add((url, size));
+            return image;
+          };
+          return requested;
+        }
+
+        testWidgets('shows the SVG drawn by the browser, at the decode size, '
+            'without flutter_svg', (tester) async {
+          final compiled = <String>[];
+          svgLoaderFor = (url) {
+            compiled.add(url);
+            return const _FailingSvg();
+          };
+          final svgs = useBrowserSvg(MemoryImage(_transparentPng));
+          final stills = useImage(const _FailingImage());
+          final detail = pokemonDetailFixture(artworkUrl: artworkUrl);
+          await pump(tester, PokemonDetailLoaded(detail));
+          await settle(tester);
+
+          final ratio = MediaQuery.devicePixelRatioOf(
+            tester.element(find.byType(PokemonDetailArtwork)),
+          );
+          final pixels = (PokemonDetailHeroFrame.artworkSize * ratio).round();
+          expect(svgs, [(detail.imageUrl, pixels)]);
+          expect(shown<MemoryImage>(), findsOneWidget);
+          expect(svg, findsNothing);
+          expect(compiled, isEmpty);
+          expect(stills, isEmpty);
+        });
+
+        testWidgets('shows the official artwork when the browser cannot draw '
+            'the SVG', (tester) async {
+          useBrowserSvg(const _FailingImage());
+          final stills = useImage(MemoryImage(_transparentPng));
+          await pump(
+            tester,
+            PokemonDetailLoaded(pokemonDetailFixture(artworkUrl: artworkUrl)),
+          );
+          await settle(tester);
+
+          expect(stills, [artworkUrl]);
+          expect(shown<MemoryImage>(), findsOneWidget);
+        });
       });
 
       testWidgets('without an SVG, shows the official artwork', (tester) async {
