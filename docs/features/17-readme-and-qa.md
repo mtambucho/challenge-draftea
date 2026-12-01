@@ -2,7 +2,7 @@
 
 **Branch:** `docs/readme-and-qa` · **Spec:** section 8 (R15, R16), delivery 6 of section 6 · **Decisions:** none new.
 
-The number follows the order of the notes, not the spec's delivery number: `06` was already taken, and `16` belongs to the open PR #23.
+The number follows the order of the notes, not the spec's delivery number: `06` was already taken, and `16` belongs to PR #23.
 
 ## What was done
 
@@ -14,7 +14,7 @@ The number follows the order of the notes, not the spec's delivery number: `06` 
 
 | Check | Result |
 |---|---|
-| `make check` on this branch | Passes: format with no changes (139 files), analysis with no issues, app 401, client 77, cache 33, repository 62 (573) |
+| `make check` on this branch | Passes: format, analysis and the app and package test suites |
 | Relative links of the README | Every target exists in the repository |
 | Claims against the repository | File paths, class names, cache keys, schema version, TTL, timeouts, and test counts were read from the code and the delivery notes, not written from memory |
 
@@ -26,7 +26,7 @@ The number follows the order of the notes, not the spec's delivery number: `06` 
 ## What was left out
 
 - **A table of times in the README.** The brief asks for the trade-offs of the timebox, not for a time log. The effort of each delivery stays in its note; the "to be filled in" rows of the earlier notes are unchanged.
-- **PR #23** (stop honoring "reduce motion") is open. The README does not describe "reduce motion"; if #23 is merged, the pending list gains its cost (users who ask for reduced motion see the animations) and the test count drops by 28.
+- **Reduced motion:** PR #23 was merged. The README notes that restoring support is pending.
 
 ## Real effort
 

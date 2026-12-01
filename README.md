@@ -5,7 +5,7 @@ A Flutter Pokédex for iOS, Android and Web (Chrome) on top of [PokéAPI](https:
 | Document | What it holds |
 |---|---|
 | [docs/spec.md](docs/spec.md) | Scope and acceptance criteria. It is the contract the code was written against |
-| [docs/decisions.md](docs/decisions.md) | Every trade-off (D1 to D44): what was chosen, why, and what it costs |
+| [docs/decisions.md](docs/decisions.md) | Trade-offs and their costs: what was chosen, why, and what it costs |
 | [docs/features/](docs/features/) | One note per delivery: what was done, how it was verified, what was left out |
 | [docs/qa-mobile.md](docs/qa-mobile.md) | Manual QA on emulators and on two physical phones |
 | [design/README.md](design/README.md) | Design reference and tokens |
@@ -222,7 +222,7 @@ Also worth a look: no style literals in screens (every color, size, spacing and 
 
 ## 8. Testing
 
-`make check` runs **573 tests**: 401 in the app, 77 in the API client, 33 in the cache and 62 in the repository.
+`make check` runs the app and package test suites, along with formatting and static analysis.
 
 | Priority | What | Why |
 |---|---|---|
@@ -266,6 +266,8 @@ In priority order, with how each would be done.
 | 6 | **Error reporting** | The `BlocObserver` only logs in development (D34); send unexpected errors to a crash reporter |
 | 7 | **Spanish and a light theme** | A second ARB file; a second palette in the theme. No widget changes (D11, D12) |
 | 8 | **Ordered cache writes** | A per-key sequence number in the repository, if the race in D36 ever shows up in practice |
+
+The app currently does not honor the system reduce-motion setting (D45); restoring that accessibility support is pending.
 
 Also out: favorites, species data and evolutions, two fine animation details of the design (counting numbers, physical bounce on release), and typed routes with code generation.
 
