@@ -1,0 +1,38 @@
+docs/decisions.md
+  3d09fd292834a07c 13
+README.md
+  a4f0490dff4811db 1,3,5-11,13-39,45,47,49-52,54,56,58-62,64,66-68,70,72,75-204,206-361,363,365-371
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "b63aa837e65ce92f296cf02e9c1788e9de02c8bf",
+  "prompts": {
+    "3d09fd292834a07c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9d9fb0fc-154c-414b-8149-4650e8e78d64",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 1,
+      "total_deletions": 1,
+      "accepted_lines": 1,
+      "overriden_lines": 0
+    },
+    "a4f0490dff4811db": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aad7b350-c378-4e6b-99a4-3a77708743d1",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 0,
+      "total_deletions": 0,
+      "accepted_lines": 212,
+      "overriden_lines": 0
+    }
+  }
+}
