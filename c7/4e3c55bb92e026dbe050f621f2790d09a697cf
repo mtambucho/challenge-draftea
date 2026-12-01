@@ -1,0 +1,23 @@
+README.md
+  a4f0490dff4811db 1,3,5,7,10-13,16,18,20,22,24,26,28,30,32-34,36,38-41,44,46,48,50,52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "c74e3c55bb92e026dbe050f621f2790d09a697cf",
+  "prompts": {
+    "a4f0490dff4811db": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aad7b350-c378-4e6b-99a4-3a77708743d1",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 30,
+      "total_deletions": 278,
+      "accepted_lines": 30,
+      "overriden_lines": 0
+    }
+  }
+}
