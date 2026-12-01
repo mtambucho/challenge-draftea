@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/painting.dart';
@@ -11,12 +9,11 @@ import 'package:pokedex/app/images/image_cache.dart';
 
 /// Where every remote Pokémon image of the app comes from, and how it is
 /// kept: the single place that knows the image cache and what changes
-/// between Web and the phones (spec, F3 and F6; decisions D18, D40, D41 and
-/// D43).
+/// between Web and the phones (spec, F3 and F6; decisions D18, D40, D43
+/// and D46).
 ///
 /// `main` creates it once and provides it; the widgets ask it for the image
-/// to draw and the artwork Cubit asks it whether an image loads. Tests
-/// provide their own.
+/// to draw. Tests provide their own.
 class PokemonImages {
   /// Creates the images over [cacheManager], the disk cache of iOS and
   /// Android; without one, nothing is kept by the app.
@@ -65,54 +62,12 @@ class PokemonImages {
     size,
   );
 
-  /// The animated image at [url]. Kept in memory only, never on disk.
+  /// The animated image at [url]. Kept in memory only, never on disk: it
+  /// weighs 1 to 3 MB (D46).
   ImageProvider animated(String url, int size) =>
       _resized(NetworkImage(url), size);
-
-  /// Whether the animated image at [url] delivers its first frame.
-  Future<bool> loadsAnimated(String url, int size) =>
-      _loads(animated(url, size));
-
-  /// Whether the still bitmap at [url] loads.
-  Future<bool> loadsBitmap(String url, int size) => _loads(bitmap(url, size));
-
-  /// Whether the SVG at [url] loads, drawn by the browser or by
-  /// `flutter_svg`. It fails for an SVG that does not exist and for one
-  /// never saved when there is no network.
-  Future<bool> loadsSvg(String url, int size) async {
-    if (browserSvg(url, size) case final image?) return await _loads(image);
-    try {
-      await svgLoader(url).loadBytes(null);
-      return true;
-    } on Object {
-      return false;
-    }
-  }
 
   ImageProvider _resized(ImageProvider image, int size) => decodesAtDisplaySize
       ? ResizeImage(image, width: size, height: size)
       : image;
-
-  /// Whether [image] delivers its first frame. The image cache keeps it, so
-  /// the widget that shows it next does not load it again.
-  static Future<bool> _loads(ImageProvider image) {
-    final done = Completer<bool>();
-    final stream = image.resolve(ImageConfiguration.empty);
-    late final ImageStreamListener listener;
-    listener = ImageStreamListener(
-      // The stream hands each listener its own copy of the frame, which the
-      // listener must release; the widget decodes and holds its own.
-      (info, _) {
-        info.dispose();
-        if (!done.isCompleted) done.complete(true);
-        stream.removeListener(listener);
-      },
-      onError: (_, _) {
-        if (!done.isCompleted) done.complete(false);
-        stream.removeListener(listener);
-      },
-    );
-    stream.addListener(listener);
-    return done.future;
-  }
 }
