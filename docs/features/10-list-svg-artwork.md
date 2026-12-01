@@ -21,7 +21,7 @@
 
 ## What was left out
 
-- **Not verified on a device:** the airplane mode check on iOS and Android (section 7, "Mobile, persistence"). Covered by the loader tests, not on a real phone.
+- **Not verified on a device:** the airplane mode check on iOS and Android (section 7, "Mobile, persistence"). The loader tests cover the cache logic with a mocked `CacheManager` (a valid saved SVG, one past its `max-age` with no network, one never saved, a 404), not the real file cache on a phone.
 - The fallback to the artwork was checked in tests, not on screen: the ids without an SVG are far down the list.
 - The animated image of the detail is the next PR.
 
@@ -29,3 +29,11 @@
 
 - Agent execution: about 40 minutes (code, tests, screenshots and docs), plus the earlier analysis of the API images.
 - Human work: direction and review by Martín (to be completed).
+
+## Fixes after the PR review (in PR #18)
+
+| Finding | Fix |
+|---|---|
+| On mobile, a seen SVG stopped loading offline 5 minutes after its download: `getSingleFile` downloads again once the file is past its `max-age`, and GitHub sends `max-age=300` | `CachedSvgLoader` reads `getFileFromCache` first and uses the saved file even if stale, refreshing it in the background; only an SVG never saved waits for `downloadFile` |
+| `CachedSvgLoader` had no `==`: each rebuild of a card (hover, focus) loaded the SVG again, and for the ids with no SVG it asked for the 404 again | `==` and `hashCode` on the URL and the cache manager |
+| Card and list tests built the real loader, with cache and network | `test/flutter_test_config.dart` gives every test a local SVG loader |

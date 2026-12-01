@@ -246,7 +246,7 @@ The design's animations ([`V2_Motion`](../design/source/V2_Motion.dc.html) and `
 
 | # | Animation | Estimate |
 |---|---|---|
-| A1 | The Pokémon comes out of the Poké Ball when opening the detail. The Poké Ball waits in the place of the artwork while it loads. When the artwork is ready, it opens into two halves, a burst of light comes out (flash and orbs), the Pokémon appears growing as a white silhouette that takes on its colors, and a ring and some star sparkles close the animation. It replaces the sprite's `Hero` transition (D32) | 20 min |
+| A1 | The Pokémon comes out of the Poké Ball when opening the detail. The Poké Ball waits in the place of the artwork while it loads, and always at least until the page transition ends and 700 ms more, so the opening is seen even with the artwork in the cache. When the artwork is ready, it opens into two halves, a burst of light comes out (flash and orbs), the Pokémon appears growing as a white silhouette that takes on its colors, and a ring and some star sparkles close the animation. It replaces the sprite's `Hero` transition (D32) | 20 min |
 | A2 | Shimmer on the skeletons, with a single shared controller | 15 min |
 | A3 | Animated press and hover on the cards (scale and elevation) | 15 min |
 | A4 | Large "Pokédex" header that collapses on scroll | 20 min |
@@ -269,7 +269,7 @@ Criteria for every animation:
 - Only position, scale and opacity are animated.
 - Durations and curves come from the tokens.
 - With "reduce motion" active it does not run: the change is instant.
-- It does not block interaction or delay showing data that is already available.
+- It does not block interaction or delay showing data that is already available. One exception: the artwork waits for the A1 minimum wait (D32); the text, types and stats do not.
 
 ## 6. Deliveries and time
 
@@ -289,6 +289,8 @@ One branch and one PR per delivery. Each delivery leaves a short note in `docs/f
 **Intermediate delivery `feat/design-v2-states`** (requested by Martín on 2026-11-30, between deliveries 3 and 4): it incorporates the v2 design update (`design/CHANGELOG.md`): a single failure classifier, states, footer, saved data notice and failed refresh notice with the icon and color of each case, refresh button on Web, card with a minimum height and page transitions without animation with "reduce motion". It does not change the scope: it adjusts what was done in delivery 3 to the new design and prepares delivery 5 (centralized durations). The notice locations in landscape and desktop arrive with the layouts of delivery 4.
 
 **Intermediate delivery `feat/list-svg-artwork`** (requested by Martín on 2026-12-01, after the deliveries): the list image changes from the pixelated sprite to the SVG illustration, with the official artwork as fallback (D40). It does not change the scope: R2 and R13 are still met, with no additional requests to the API. It goes before the animated image of the detail, which is a separate PR.
+
+**Intermediate delivery `feat/pokeball-min-wait`** (requested by Martín on 2026-12-01): the Poké Ball of A1 always waits until the page transition ends and 700 ms more before opening, so the opening is seen with the artwork in the cache (D32). It also carries the review fixes of `feat/list-svg-artwork`.
 
 **Timebox:** the maximum of one day of effective development set by the challenge is respected. The estimates are indicative and do not set an additional hour limit. The real time spent is recorded. Functional requirements, tests and documentation are prioritized; visual polish is done with the available time.
 
