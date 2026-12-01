@@ -119,7 +119,7 @@ function kindOf(rawUrl) {
     url.hostname === 'raw.githubusercontent.com' &&
     url.pathname.startsWith('/PokeAPI/sprites/') &&
     // The animated models of the detail (1 to 3 MB) are never saved: without
-    // a network the detail shows the saved SVG instead (decision D41).
+    // a network the detail shows the saved artwork instead (decision D46).
     !url.pathname.endsWith('.webp')
   ) {
     return 'image';

@@ -9,7 +9,8 @@ import 'package:pokedex/app/images/image_cache.dart';
 
 /// Where every remote Pokémon image of the app comes from, and how it is
 /// kept: the single place that knows the image cache and what changes
-/// between Web and the phones (spec, F3 and F6; decisions D18, D40 and D43).
+/// between Web and the phones (spec, F3 and F6; decisions D18, D40, D43
+/// and D46).
 ///
 /// `main` creates it once and provides it; the widgets ask it for the image
 /// to draw. Tests provide their own.
@@ -60,6 +61,11 @@ class PokemonImages {
     CachedNetworkImageProvider(url, cacheManager: cacheManager),
     size,
   );
+
+  /// The animated image at [url]. Kept in memory only, never on disk: it
+  /// weighs 1 to 3 MB (D46).
+  ImageProvider animated(String url, int size) =>
+      _resized(NetworkImage(url), size);
 
   ImageProvider _resized(ImageProvider image, int size) => decodesAtDisplaySize
       ? ResizeImage(image, width: size, height: size)

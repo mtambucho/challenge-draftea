@@ -358,6 +358,57 @@ void main() {
         );
       });
 
+      group('with an animated model', () {
+        const animatedUrl = 'https://example.com/scarlet-violet/25.webp';
+        final animatedDetail = PokemonDetailLoaded(
+          pokemonDetailFixture(
+            artworkUrl: artworkUrl,
+            animatedArtworkUrl: animatedUrl,
+          ),
+        );
+
+        testWidgets('the animated model comes out of the Pokéball', (
+          tester,
+        ) async {
+          final animated = <String>[];
+          images.animatedFor = (url, _) {
+            if (!animated.contains(url)) animated.add(url);
+            return MemoryImage(_transparentPng);
+          };
+          // The artwork never loads: what comes out is the model.
+          final still = _CountingImage();
+          images.bitmapFor = (_, _) => still;
+          await pump(tester, animatedDetail);
+          await settle(tester);
+          expect(animated, [animatedUrl]);
+          // The artwork is downloaded too, for the next visit offline.
+          expect(still.loads, 1);
+          expect(ball(), findsNothing);
+          expect(shown<MemoryImage>(), findsOneWidget);
+        });
+
+        testWidgets('when it does not load, as without a network, the '
+            'official artwork comes out', (tester) async {
+          images.animatedFor = (_, _) => const _FailingImage();
+          final stills = useImage(MemoryImage(_transparentPng));
+          await pump(tester, animatedDetail);
+          await settle(tester);
+          expect(stills, [artworkUrl]);
+          expect(shown<MemoryImage>(), findsOneWidget);
+          expect(find.text('Artwork unavailable'), findsNothing);
+        });
+
+        testWidgets('the Pokéball waits while it loads', (tester) async {
+          images.animatedFor = (_, _) => const _PendingImage();
+          useImage(MemoryImage(_transparentPng));
+          await pump(tester, animatedDetail);
+          await tester.pump(const Duration(seconds: 2));
+          // The artwork is not tried while the model may still load.
+          expect(ball(), findsOneWidget);
+          expect(shown<MemoryImage>(), findsNothing);
+        });
+      });
+
       testWidgets('without an artwork in the detail, asks for the official '
           'artwork by id', (tester) async {
         final requested = useImage(MemoryImage(_transparentPng));
@@ -846,4 +897,22 @@ class _FailingImage extends ImageProvider<_FailingImage> {
   ) => OneFrameImageStreamCompleter(
     Future<ImageInfo>.error(Exception('download failed')),
   );
+}
+
+/// An image that never finishes and counts how many times it is loaded.
+class _CountingImage extends ImageProvider<_CountingImage> {
+  int loads = 0;
+
+  @override
+  Future<_CountingImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture(this);
+
+  @override
+  ImageStreamCompleter loadImage(
+    _CountingImage key,
+    ImageDecoderCallback decode,
+  ) {
+    loads++;
+    return OneFrameImageStreamCompleter(Completer<ImageInfo>().future);
+  }
 }
