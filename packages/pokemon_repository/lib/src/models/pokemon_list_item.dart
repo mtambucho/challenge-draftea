@@ -11,12 +11,9 @@ final class PokemonListItem extends Equatable {
   /// The API name, in lower case. The view formats it for display.
   final String name;
 
-  /// URL of the vector illustration (SVG), derived from [id] without calling
-  /// the detail endpoint. Not every Pokémon has one: see [fallbackImageUrl].
-  String get imageUrl => listImageUrlFor(id);
-
-  /// URL of the official artwork (PNG), shown when [imageUrl] does not load.
-  String get fallbackImageUrl => listFallbackImageUrlFor(id);
+  /// URL of the official artwork (PNG), derived from [id] without calling
+  /// the detail endpoint.
+  String get imageUrl => artworkUrlFor(id);
 
   @override
   List<Object?> get props => [id, name];
@@ -25,17 +22,10 @@ final class PokemonListItem extends Equatable {
 const _spritesBase =
     'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon';
 
-/// The single place that builds the URL of the list image: the "dream
-/// world" SVG illustration.
+/// The single place that builds the URL of the official artwork of a
+/// Pokémon, shown in the list and in the detail.
 ///
 /// It follows the file layout of the PokéAPI sprites repository, which is a
-/// convention and not part of the API contract. About a
-/// quarter of the ids, mostly above 10000, have no SVG: the view then shows
-/// [listFallbackImageUrlFor].
-String listImageUrlFor(int id) => '$_spritesBase/other/dream-world/$id.svg';
-
-/// The single place that builds the URL of the list fallback image: the
-/// official artwork, which almost every id has. Without it either, the view
-/// shows a placeholder.
-String listFallbackImageUrlFor(int id) =>
-    '$_spritesBase/other/official-artwork/$id.png';
+/// convention and not part of the API contract (decision D2). Almost every
+/// id has one (1,347 of 1,351); without it, the view shows a placeholder.
+String artworkUrlFor(int id) => '$_spritesBase/other/official-artwork/$id.png';

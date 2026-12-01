@@ -19,7 +19,7 @@ Code, commits and documentation in English. UI text in English. Commits without 
 - Flutter pinned with FVM (`.fvmrc`): every command goes with `fvm flutter` or `fvm dart`.
 - Material is imported from `package:material_ui/material_ui.dart`, not from `package:flutter/material.dart`.
 - State: `flutter_bloc`, Cubit only. Navigation: `go_router` without code generation.
-- Network: `dio`. Persistence: `sembast` (`sembast_web` in the browser). Images: `cached_network_image`, and `flutter_svg` for the SVGs on iOS and Android; on Web the browser draws them (D43).
+- Network: `dio`. Persistence: `sembast` (`sembast_web` in the browser). Images: `cached_network_image`, the official artwork in the list and the detail (D47).
 - No code generation, except localizations (`gen-l10n`).
 
 ## Structure and layers

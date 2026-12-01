@@ -46,7 +46,7 @@ Notes:
 
 - Without FVM, the same commands work with a system Flutter 3.50.1: `make check FLUTTER=flutter DART=dart` (this is what CI runs).
 - The service worker that makes the Web app open without a network is **not registered under `flutter run`**. To try offline on Web, use the release build.
-- To judge scrolling performance on a phone, use `fvm flutter run --profile` or `--release`: a debug build parses SVGs on the UI thread.
+- To judge scrolling performance on a phone, use `fvm flutter run --profile` or `--release`: a debug build is much slower.
 
 ## 2. Architecture and scalability
 
@@ -105,7 +105,7 @@ The brief allows at most one day of effective development and values a small sco
 | D36 | Cache writes between simultaneous requests for the same data are not ordered | A known race, declared in the spec (F3) |
 | D38 | The service worker is hand-written and has no automated tests | Verified with a scripted Chrome walkthrough only |
 
-Scope that **grew** during the work, by decision: the design's animations became mandatory (D13), full offline on Web was done (D6, D38), stale data is shown at once and updated behind (D39), and the list and detail images were upgraded to SVG and to the animated model (D40, D46) with a rendering fix that followed from it (D43).
+Scope that **grew** during the work, by decision: the design's animations became mandatory (D13), full offline on Web was done (D6, D38), stale data is shown at once and updated behind (D39), and the detail image was upgraded to the animated model (D46). The SVG list image of the same period, with its rendering pipeline (D40, D43), was later replaced by the official artwork (D47).
 
 ## 4. State and side effects
 
@@ -150,7 +150,7 @@ gesture → View → Cubit method → repository stream → Cubit emits a state 
 |---|---|---|---|
 | List page | `sembast` store `pages` | offset (page size fixed at 40) | `{id, name}` per item, whether there are more pages, fetch date |
 | Detail | `sembast` store `details` | Pokémon id | Only the fields shown, fetch date (D4) |
-| Images, mobile | Disk cache of `cached_network_image` (SVGs go through the same cache, D40) | URL | Up to 2,000 files, 30 days (D18) |
+| Images, mobile | Disk cache of `cached_network_image`; the list and the detail share one file per Pokémon (D47) | URL | Up to 2,000 files, 30 days (D18) |
 | Images, app and engine, Web | Service worker caches ([`web/pokedex_sw.js`](web/pokedex_sw.js), D38) | URL | Target of 2,000 images |
 
 `sembast` stores a file on iOS and Android and uses IndexedDB on Web, with the same API (D5). The database has a **schema version** (`PokemonCache.schemaVersion`): an incompatible change raises it and the cache is cleared at startup; adding an optional field with a default is compatible (D17). If the storage cannot be opened, the app starts with an in-memory cache (D26).
@@ -188,7 +188,7 @@ The TTL matches the `cache-control: max-age=86400` the API sent when it was meas
 |---|---|
 | **Responsive** | Layout by available width, with four list breakpoints (2, 4, 5 and 6 columns; content capped at 1280 dp) and two detail layouts (stacked under 600 dp, side by side from 600 dp, centered and capped at 1120 dp from 840 dp). With text scaled above 1.5 the list drops to 1, 2 or 3 columns. Orientation is never queried: a phone in landscape gets the layout of its width. Resizing keeps the state and the scroll |
 | **Navigation** | `go_router` with two declared routes, the detail as a child of the list. The URL reflects the screen; browser back and forward work; a detail URL can be opened or reloaded directly; an invalid id or unknown route shows "not found" with a link to the list. Hash URLs (`/#/pokemon/25`) so any static host works without rewrite rules (D8, D9) |
-| **Performance** | Lazy grids build only visible cards. The list image is an SVG of 15 to 60 KB instead of the 120 KB artwork (D40). On Web the browser rasterizes each SVG natively and the drawings are paced one per frame, newest first, so a fast scroll never blocks the UI thread (D43). Only position, scale and opacity are animated; no blur or large shadows |
+| **Performance** | Lazy grids build only visible cards. The list image is the official artwork, about 120 KB, decoded at the size shown on iOS and Android (D47). Only position, scale and opacity are animated; no blur or large shadows |
 | **Desktop interaction** | Hover state on cards, an always-visible scrollbar, full keyboard use (Tab through cards and buttons, Enter or Space to activate, visible focus ring), PageUp and PageDown in the detail, and a refresh button next to the title because there is no pull-to-refresh |
 | **Mobile web** | Same code path as any other width. Refresh with the button; pressed state instead of hover; 48 × 48 dp touch targets |
 | **Offline** | A hand-written service worker stores the app, the engine and the images seen (section 5) |
@@ -197,12 +197,12 @@ The TTL matches the `cache-control: max-age=86400` the API sent when it was meas
 
 | Limitation | Mitigation |
 |---|---|
-| Verified in desktop Chrome only. Mobile web was checked with Chrome's Android emulation, not on a phone; Safari and Firefox were not run, including the canvas fallback for SVGs | Run the manual checklist on those browsers; BrowserStack or Playwright for a repeatable pass |
+| Verified in desktop Chrome only. Mobile web was checked with Chrome's Android emulation, not on a phone; Safari and Firefox were not run | Run the manual checklist on those browsers; BrowserStack or Playwright for a repeatable pass |
 | The app's back button adds a history entry (after it, browser back returns to the detail) | Use `history.back()` on Web when the previous entry is the list |
 | With a network the service worker revalidates every own file, and a very slow network has no timeout toward the cache | Hashed file names with cache-first, plus a "new version available" notice |
 | Browser storage can be evicted | `navigator.storage.persist()` |
 | The first detail of a session shows one or two slow frames (code run for the first time) | Deferred loading or a warm-up; measured, judged not worth it for now |
-| On Web, images are not decoded at display size as on mobile | The SVG source already keeps list images small; a resizing image proxy for the artwork fallback |
+| On Web, images are not decoded at display size as on mobile | A resizing image proxy, or a smaller source, for the list artwork (D47) |
 | The service worker has no automated tests | A small Playwright suite against the release build |
 
 ## 7. Code quality
@@ -258,7 +258,7 @@ In priority order, with how each would be done.
 
 | # | Pending | How |
 |---|---|---|
-| 1 | **Web QA on the current build, and other browsers.** The Web walkthrough was last run before the SVG pipeline; Safari, Firefox and Chrome on a physical phone were never run | Repeat the Web checklist of the spec (section 7) on the release build; then the same on Safari and Firefox, including the canvas path of the SVG rasterizer |
+| 1 | **Web QA on the current build, and other browsers.** The Web walkthrough was last run before the image changes of D46 and D47; Safari, Firefox and Chrome on a physical phone were never run | Repeat the Web checklist of the spec (section 7) on the release build; then the same on Safari and Firefox |
 | 2 | **Integration tests and goldens** | `integration_test` with a fake HTTP adapter for list → detail → offline; `matchesGoldenFile` per state and width, run in CI on one fixed platform |
 | 3 | **Web offline hardening** | `navigator.storage.persist()` on first visit; a "new version" notice driven by the worker's `updatefound`; hashed assets with cache-first |
 | 4 | **On-demand refresh beyond the first page, and an "updating" indicator** | Give `watchPokemon` the `forceRefresh` parameter `watchPage` already has, behind a refresh action in the detail; a flag already exists in the result (`Fetched.isRevalidating`) for the indicator once the design has one |
