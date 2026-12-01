@@ -1,21 +1,75 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pokedex/design_system/design_system.dart';
 
-/// A static base-stat meter. Pokémon base stats have a maximum of 255.
-class StatBar extends StatelessWidget {
+/// A base-stat meter. Pokémon base stats have a maximum of 255.
+///
+/// When it appears, its bar fills from empty to [value] (spec, F7 A5),
+/// [order] steps of `AppMotion.statFillStagger` after the first bar. Only
+/// the bar moves: the number and what screen readers announce are the final
+/// value from the start. With "reduce motion" on, the bar is drawn full.
+class StatBar extends StatefulWidget {
   const new({
     required this.label,
     required this.value,
     required this.color,
+    this.order = 0,
     super.key,
   });
   final String label;
   final int value;
   final Color color;
+
+  /// Position among the bars that fill together, from the top.
+  final int order;
+
   static const maximum = 255;
 
   @override
+  State<StatBar> createState() => _StatBarState();
+}
+
+class _StatBarState extends State<StatBar> with SingleTickerProviderStateMixin {
+  late final AnimationController _fill;
+  late final Animation<double> _progress;
+
+  @override
+  void initState() {
+    super.initState();
+    final delay = AppMotion.statFillStagger * widget.order;
+    final total = delay + AppMotion.statFill;
+    _fill = AnimationController(vsync: this, duration: total);
+    _progress = CurvedAnimation(
+      parent: _fill,
+      curve: Interval(
+        delay.inMicroseconds / total.inMicroseconds,
+        1,
+        curve: AppMotion.standard,
+      ),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_fill.isCompleted || _fill.isAnimating) return;
+    if (AppMotion.reduced(context)) {
+      _fill.value = 1;
+    } else {
+      _fill.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _fill.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final label = widget.label;
+    final value = widget.value;
+    final color = widget.color;
     final theme = Theme.of(context).textTheme;
     final largeText =
         MediaQuery.textScalerOf(context).scale(1) >
@@ -43,8 +97,20 @@ class StatBar extends StatelessWidget {
             child: Align(
               alignment: Alignment.centerLeft,
               child: FractionallySizedBox(
-                widthFactor: (value / maximum).clamp(0, 1),
-                child: ColoredBox(color: color, child: const SizedBox.expand()),
+                widthFactor: (value / StatBar.maximum).clamp(0, 1),
+                child: AnimatedBuilder(
+                  animation: _progress,
+                  builder: (context, child) => Transform.scale(
+                    scaleX: _progress.value,
+                    alignment: Alignment.centerLeft,
+                    child: child,
+                  ),
+                  child: ColoredBox(
+                    key: const Key('statBar_fill'),
+                    color: color,
+                    child: const SizedBox.expand(),
+                  ),
+                ),
               ),
             ),
           ),
