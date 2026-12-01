@@ -68,16 +68,6 @@
       "official-artwork": {
         "front_default": null
       }
-    },
-    "versions": {
-      "generation-ix": {
-        "legends-za": {
-          "front_default": null
-        },
-        "scarlet-violet": {
-          "front_default": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-ix/scarlet-violet/10264.webp"
-        }
-      }
     }
   }
 }

@@ -25,8 +25,6 @@ void main() {
       repository = _MockPokemonRepository();
       networkStatus = _MockNetworkStatus();
       when(() => networkStatus.isOffline()).thenAnswer((_) async => false);
-      when(() => networkStatus.watchOffline())
-          .thenAnswer((_) => const Stream.empty());
       when(
         () => repository.watchPage(
           offset: any(named: 'offset'),

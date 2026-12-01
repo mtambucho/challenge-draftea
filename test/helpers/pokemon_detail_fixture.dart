@@ -2,7 +2,6 @@ import 'package:pokemon_repository/pokemon_repository.dart';
 
 PokemonDetail pokemonDetailFixture({
   String? artworkUrl,
-  String? animatedArtworkUrl,
   List<PokemonAbility> abilities = const [
     PokemonAbility(name: 'static', isHidden: false),
     PokemonAbility(name: 'lightning-rod', isHidden: true),
@@ -23,5 +22,4 @@ PokemonDetail pokemonDetailFixture({
   },
   abilities: abilities,
   artworkUrl: artworkUrl,
-  animatedArtworkUrl: animatedArtworkUrl,
 );

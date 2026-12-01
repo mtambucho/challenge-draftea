@@ -1,23 +1,17 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pokedex/app/images/pokemon_images.dart';
-import 'package:pokedex/app/network/network_cubit.dart';
 import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/l10n/l10n.dart';
-import 'package:pokedex/pokemon_detail/cubit/pokemon_artwork_cubit.dart';
 import 'package:pokedex/pokemon_detail/view/widgets/pokemon_detail_hero.dart';
 import 'package:pokemon_repository/pokemon_repository.dart';
-import 'package:vector_graphics/vector_graphics_compat.dart'
-    show RenderingStrategy;
 
 /// The artwork square of the detail, in the loading skeleton and in the
-/// loaded hero (spec, F2 and F7, A1; D32, D41).
+/// loaded hero (spec, F2 and F7, A1; D32, D46).
 ///
-/// The Pokéball waits in it while the detail and then the image load; the
-/// Pokémon comes out of it as soon as the image is ready. Which image that
-/// is, the [PokemonArtworkCubit] of the page decides: this widget tells it
-/// the Pokémon and the network, and draws its state.
+/// The Pokéball waits in it while the detail and then the official artwork
+/// load; the Pokémon comes out of it as soon as the image is ready, or the
+/// "Artwork unavailable" placeholder if it does not load.
 ///
 /// The views give it one global key per page, so it is the same element in
 /// loading and loaded, stacked or side by side, and the Pokéball does not
@@ -33,75 +27,81 @@ class PokemonDetailArtwork extends StatefulWidget {
 }
 
 class _PokemonDetailArtworkState extends State<PokemonDetailArtwork> {
-  late final PokemonArtworkCubit _artwork = context.read<PokemonArtworkCubit>();
-  bool _started = false;
-
-  int get _decodeSize =>
-      (PokemonDetailHeroFrame.artworkSize *
-              MediaQuery.devicePixelRatioOf(context))
-          .round();
+  ImageProvider? _image;
+  ImageStream? _stream;
+  late final _listener = ImageStreamListener(
+    // The stream hands each listener its own copy of the frame, which the
+    // listener must release; [Image] decodes and holds its own.
+    (info, _) {
+      info.dispose();
+      _settle(ready: true);
+    },
+    onError: (_, _) => _settle(failed: true),
+  );
+  bool _ready = false;
+  bool _failed = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_started) {
-      _started = true;
-      _artwork
-        ..networkChanged(context.read<NetworkCubit>().state)
-        ..show(widget.pokemon, decodeSize: _decodeSize);
-    }
+    _load();
   }
 
   @override
   void didUpdateWidget(PokemonDetailArtwork oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.pokemon?.id != widget.pokemon?.id ||
-        oldWidget.pokemon?.animatedArtworkUrl !=
-            widget.pokemon?.animatedArtworkUrl ||
-        oldWidget.pokemon?.artworkUrl != widget.pokemon?.artworkUrl) {
-      _artwork.show(widget.pokemon, decodeSize: _decodeSize);
-    }
+    _load();
+  }
+
+  /// Starts loading the artwork of the Pokémon, unless it is the image
+  /// already loading or shown.
+  void _load() {
+    final pokemon = widget.pokemon;
+    final size =
+        (PokemonDetailHeroFrame.artworkSize *
+                MediaQuery.devicePixelRatioOf(context))
+            .round();
+    final next = pokemon == null
+        ? null
+        : context.read<PokemonImages>().bitmap(
+            pokemon.artworkUrl ?? pokemon.fallbackImageUrl,
+            size,
+          );
+    if (next == _image) return;
+    _stream?.removeListener(_listener);
+    _image = next;
+    _ready = false;
+    _failed = false;
+    _stream = next?.resolve(createLocalImageConfiguration(context))
+      ?..addListener(_listener);
+  }
+
+  void _settle({bool ready = false, bool failed = false}) {
+    if (!mounted || (_ready == ready && _failed == failed)) return;
+    setState(() {
+      _ready = ready;
+      _failed = failed;
+    });
   }
 
   @override
-  Widget build(BuildContext context) {
-    final state = context.watch<PokemonArtworkCubit>().state;
-    final images = context.read<PokemonImages>();
-    final size = _decodeSize;
-    final child = switch (state) {
-      PokemonArtworkLoading() => null,
-      PokemonArtworkAnimated(:final url) => _image(images.animated(url, size)),
-      PokemonArtworkBitmap(:final url) => _image(images.bitmap(url, size)),
-      PokemonArtworkIllustration(:final url) =>
-        // On Web the browser draws the SVG, as in the list (D43).
-        switch (images.browserSvg(url, size)) {
-          final image? => _image(image),
-          // A bitmap drawn once at the size of the square, as in the list
-          // (D43); the size is given so it is not drawn at the SVG's own
-          // size and then stretched.
-          null => ExcludeSemantics(
-            child: SvgPicture(
-              images.svgLoader(url),
-              width: PokemonDetailHeroFrame.artworkSize,
-              height: PokemonDetailHeroFrame.artworkSize,
-              renderingStrategy: RenderingStrategy.raster,
-            ),
-          ),
-        },
-      PokemonArtworkUnavailable() => ImageUnavailable(
-        label: context.l10n.artworkUnavailable,
-      ),
-    };
-    return BlocListener<NetworkCubit, DeviceNetwork>(
-      listener: (context, network) => _artwork.networkChanged(network),
-      child: PokeballReveal(
-        size: PokemonDetailHeroFrame.artworkSize,
-        silhouette: state is! PokemonArtworkUnavailable,
-        child: child,
-      ),
-    );
+  void dispose() {
+    _stream?.removeListener(_listener);
+    super.dispose();
   }
 
-  Widget _image(ImageProvider image) =>
-      ExcludeSemantics(child: Image(image: image, gaplessPlayback: true));
+  @override
+  Widget build(BuildContext context) => PokeballReveal(
+    size: PokemonDetailHeroFrame.artworkSize,
+    silhouette: !_failed,
+    child: switch (_image) {
+      _ when _failed => ImageUnavailable(
+        label: context.l10n.artworkUnavailable,
+      ),
+      final image? when _ready => ExcludeSemantics(
+        child: Image(image: image, gaplessPlayback: true),
+      ),
+      _ => null,
+    },
+  );
 }

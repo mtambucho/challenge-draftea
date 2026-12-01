@@ -117,10 +117,7 @@ function kindOf(rawUrl) {
   if (url.hostname === 'fonts.gstatic.com') return 'font';
   if (
     url.hostname === 'raw.githubusercontent.com' &&
-    url.pathname.startsWith('/PokeAPI/sprites/') &&
-    // The animated models of the detail (1 to 3 MB) are never saved: without
-    // a network the detail shows the saved SVG instead (decision D41).
-    !url.pathname.endsWith('.webp')
+    url.pathname.startsWith('/PokeAPI/sprites/')
   ) {
     return 'image';
   }

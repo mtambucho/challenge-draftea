@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,8 +33,6 @@ void main() {
       repository = _MockRepository();
       networkStatus = _MockNetworkStatus();
       when(() => networkStatus.isOffline()).thenAnswer((_) async => false);
-      when(() => networkStatus.watchOffline())
-          .thenAnswer((_) => const Stream.empty());
       when(() => repository.watchPage(offset: any(named: 'offset'))).thenAnswer(
         (_) => Stream.value(
           const Fetched(
@@ -256,10 +253,16 @@ void main() {
           expect(artwork(tester), same(waiting));
           expect(tester.getRect(find.byType(PokemonDetailArtwork)), square);
 
-          // No animated model in the fixture: the SVG of the card comes out.
+          // The artwork comes out of the Pokéball.
           await tester.pumpAndSettle();
           expect(ball, findsNothing);
-          expect(find.byType(SvgPicture), findsOneWidget);
+          expect(
+            find.descendant(
+              of: find.byType(PokemonDetailArtwork),
+              matching: find.byType(Image),
+            ),
+            findsOneWidget,
+          );
         });
       }
 
