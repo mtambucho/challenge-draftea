@@ -1,0 +1,31 @@
+lib/app/network/network_cubit.dart
+  47c1a71606af840c 36-43
+docs/features/12-detail-animated-artwork.md
+  47c1a71606af840c 24,40-53
+test/app/network/network_cubit_test.dart
+  47c1a71606af840c 73-84
+lib/pokemon_detail/view/widgets/pokemon_detail_artwork.dart
+  47c1a71606af840c 106-114,130-132,179-193,202-205,220,223-225,236,245-246
+test/pokemon_detail/view/pokemon_detail_view_test.dart
+  47c1a71606af840c 25,35-49,544-639
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "8611b5fe273418203c947d7b7e8086a184d27f6d",
+  "prompts": {
+    "47c1a71606af840c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "df50b682-6998-4a37-801b-edce9e4a16cd",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 188,
+      "total_deletions": 8,
+      "accepted_lines": 188,
+      "overriden_lines": 0
+    }
+  }
+}
