@@ -20,15 +20,17 @@ void main() {
     setUp(() {
       repository = _MockPokemonRepository();
       when(
-        () => repository.fetchPage(
+        () => repository.watchPage(
           offset: any(named: 'offset'),
           forceRefresh: any(named: 'forceRefresh'),
         ),
       ).thenAnswer(
-        (_) async => const Fetched(
-          PokemonPage(
-            items: [PokemonListItem(id: 25, name: 'pikachu')],
-            hasMore: false,
+        (_) => Stream.value(
+          const Fetched(
+            PokemonPage(
+              items: [PokemonListItem(id: 25, name: 'pikachu')],
+              hasMore: false,
+            ),
           ),
         ),
       );
@@ -55,7 +57,7 @@ void main() {
       expect(find.byType(PokedexPage), findsOneWidget);
       expect(find.text('Pokédex'), findsOneWidget);
       expect(find.text('Pikachu'), findsOneWidget);
-      verify(() => repository.fetchPage(offset: 0)).called(1);
+      verify(() => repository.watchPage(offset: 0)).called(1);
     });
 
     testWidgets('provides one list Cubit above the MaterialApp', (

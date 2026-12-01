@@ -28,11 +28,11 @@ void main() {
       ).thenAnswer((_) => response());
     }
 
-    group('fetchPage', () {
+    group('watchPage', () {
       test('asks the client for a page of 40 at the given offset', () async {
         answer(() async => const PokemonListResponse(results: [], next: null));
 
-        await repository.fetchPage(offset: 80);
+        await repository.watchPage(offset: 80).drain<void>();
 
         verify(() => apiClient.getPokemonList(limit: 40, offset: 80)).called(1);
       });
@@ -48,7 +48,7 @@ void main() {
           ),
         );
 
-        final page = (await repository.fetchPage(offset: 0)).value;
+        final page = (await repository.watchPage(offset: 0).single).value;
 
         expect(
           page,
@@ -70,7 +70,7 @@ void main() {
           ),
         );
 
-        final page = (await repository.fetchPage(offset: 1320)).value;
+        final page = (await repository.watchPage(offset: 1320).single).value;
 
         expect(page.hasMore, isFalse);
       });
@@ -103,7 +103,7 @@ void main() {
         test('translates $name', () {
           answer(() => Future.error(failure));
 
-          expect(repository.fetchPage(offset: 0), throwsA(matcher));
+          expect(repository.watchPage(offset: 0).first, throwsA(matcher));
         });
       }
 
@@ -112,7 +112,7 @@ void main() {
         answer(() => Future.error(failure));
 
         expect(
-          repository.fetchPage(offset: 0),
+          repository.watchPage(offset: 0).first,
           throwsA(
             isA<PokemonRepositoryException>().having(
               (error) => error.cause,

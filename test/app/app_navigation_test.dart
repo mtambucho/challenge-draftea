@@ -28,16 +28,18 @@ void main() {
     late GoRouter router;
     setUp(() {
       repository = _MockRepository();
-      when(() => repository.fetchPage(offset: any(named: 'offset'))).thenAnswer(
-        (_) async => const Fetched(
-          PokemonPage(
-            items: [PokemonListItem(id: 25, name: 'pikachu')],
-            hasMore: false,
+      when(() => repository.watchPage(offset: any(named: 'offset'))).thenAnswer(
+        (_) => Stream.value(
+          const Fetched(
+            PokemonPage(
+              items: [PokemonListItem(id: 25, name: 'pikachu')],
+              hasMore: false,
+            ),
           ),
         ),
       );
-      when(() => repository.fetchPokemon(any()))
-          .thenAnswer((_) async => Fetched(pokemonDetailFixture()));
+      when(() => repository.watchPokemon(any()))
+          .thenAnswer((_) => Stream.value(Fetched(pokemonDetailFixture())));
     });
     Future<void> pump(WidgetTester tester, String location) async {
       router = createAppRouter(initialLocation: location);
@@ -62,7 +64,7 @@ void main() {
       await pump(tester, '/pokemon/25');
       expect(find.byType(PokemonDetailPage), findsOneWidget);
       expect(find.text('Pikachu'), findsOneWidget);
-      verify(() => repository.fetchPokemon(25)).called(1);
+      verify(() => repository.watchPokemon(25)).called(1);
       await tester.tap(find.byTooltip('Back to Pokédex'));
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.path, '/');
@@ -81,7 +83,7 @@ void main() {
         await pump(tester, path);
         expect(find.text('Pokémon not found'), findsOneWidget);
         expect(find.text('Retry'), findsNothing);
-        verifyNever(() => repository.fetchPokemon(any()));
+        verifyNever(() => repository.watchPokemon(any()));
         await tester.tap(find.text('Back to Pokédex'));
         await tester.pumpAndSettle();
         expect(router.routeInformationProvider.value.uri.path, '/');
@@ -89,8 +91,8 @@ void main() {
       });
     }
     testWidgets('404 offers a working list link and no Retry', (tester) async {
-      when(() => repository.fetchPokemon(99999))
-          .thenThrow(const PokemonNotFoundException());
+      when(() => repository.watchPokemon(99999))
+          .thenAnswer((_) => Stream.error(const PokemonNotFoundException()));
       await pump(tester, '/pokemon/99999');
       expect(find.text('Pokémon not found'), findsOneWidget);
       expect(find.text('Retry'), findsNothing);
@@ -122,15 +124,19 @@ void main() {
     testWidgets('retains list scroll position when returning from detail', (
       tester,
     ) async {
-      when(() => repository.fetchPage(offset: 0)).thenAnswer(
-        (_) async => Fetched(
-          PokemonPage(
-            items: List.generate(
-              40,
-              (index) =>
-                  PokemonListItem(id: index + 1, name: 'pokemon-${index + 1}'),
+      when(() => repository.watchPage(offset: 0)).thenAnswer(
+        (_) => Stream.value(
+          Fetched(
+            PokemonPage(
+              items: List.generate(
+                40,
+                (index) => PokemonListItem(
+                  id: index + 1,
+                  name: 'pokemon-${index + 1}',
+                ),
+              ),
+              hasMore: false,
             ),
-            hasMore: false,
           ),
         ),
       );
@@ -168,8 +174,8 @@ void main() {
       expect(after, isNot(same(before)));
       expect(after.id, 6);
       expect(before.isClosed, isTrue);
-      verify(() => repository.fetchPokemon(25)).called(1);
-      verify(() => repository.fetchPokemon(6)).called(1);
+      verify(() => repository.watchPokemon(25)).called(1);
+      verify(() => repository.watchPokemon(6)).called(1);
     });
 
     testWidgets(
@@ -199,7 +205,7 @@ void main() {
         expect(after, same(before));
         expect(after.state.items, same(items));
         expect(find.text('Pikachu'), findsOneWidget);
-        verify(() => repository.fetchPage(offset: 0)).called(1);
+        verify(() => repository.watchPage(offset: 0)).called(1);
       },
     );
 
@@ -221,8 +227,8 @@ void main() {
             'opens in the same place when the data arrives', (tester) async {
           setSize(tester, size);
           final detail = Completer<Fetched<PokemonDetail>>();
-          when(() => repository.fetchPokemon(25))
-              .thenAnswer((_) => detail.future);
+          when(() => repository.watchPokemon(25))
+              .thenAnswer((_) => Stream.fromFuture(detail.future));
           await pump(tester, '/');
           await tester.tap(find.byType(PokemonCard));
           await tester.pump();
@@ -250,8 +256,8 @@ void main() {
       testWidgets('keeps waiting across a width change', (tester) async {
         setSize(tester, const Size(390, 844));
         final detail = Completer<Fetched<PokemonDetail>>();
-        when(() => repository.fetchPokemon(25))
-            .thenAnswer((_) => detail.future);
+        when(() => repository.watchPokemon(25))
+            .thenAnswer((_) => Stream.fromFuture(detail.future));
         await pump(tester, '/');
         await tester.tap(find.byType(PokemonCard));
         await tester.pump();

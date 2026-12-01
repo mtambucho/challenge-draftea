@@ -124,28 +124,53 @@ void main() {
   /// clock by [age].
   Future<void> saveOldPage(Duration age, {int offset = 0}) async {
     answerList(() async => _oldResponse);
-    await repository.fetchPage(offset: offset);
+    await repository.watchPage(offset: offset).drain<void>();
     now = now.add(age);
   }
 
   Future<void> saveOldDetail(Duration age) async {
     answerDetail(() async => _detailResponse(name: 'old-pikachu'));
-    await repository.fetchPokemon(25);
+    await repository.watchPokemon(25).drain<void>();
     now = now.add(age);
   }
+
+  Future<List<Fetched<PokemonPage>>> page({
+    int offset = 0,
+    bool forceRefresh = false,
+  }) =>
+      repository.watchPage(offset: offset, forceRefresh: forceRefresh).toList();
+
+  Future<List<Fetched<PokemonDetail>>> detail() =>
+      repository.watchPokemon(25).toList();
+
+  /// Lets the requests and cache writes started by a cancelled stream end.
+  Future<void> settle() =>
+      Future<void>.delayed(const Duration(milliseconds: 1));
 
   const fresh = Duration(hours: 23, minutes: 59);
   const expired = Duration(hours: 25);
 
+  final failures = <String, (Object, Matcher)>{
+    'no response': (
+      const PokemonApiConnectionException('offline'),
+      isA<PokemonNoResponseException>(),
+    ),
+    'a 500': (PokemonApiHttpException(500), isA<PokemonBadResponseException>()),
+    'a 429': (PokemonApiHttpException(429), isA<PokemonBadResponseException>()),
+    'an invalid response': (
+      const PokemonApiFormatException('no results'),
+      isA<PokemonBadResponseException>(),
+    ),
+  };
+
   group('PokemonRepository cache policy', () {
-    group('fetchPage', () {
-      test('returns a current saved page without using the network', () async {
+    group('watchPage', () {
+      test('delivers a current saved page once, without using the '
+          'network', () async {
         await saveOldPage(fresh);
         answerList(() async => _newResponse);
 
-        final result = await repository.fetchPage(offset: 0);
-
-        expect(result, const Fetched(_oldPage, isFromCache: true));
+        expect(await page(), const [Fetched(_oldPage, isFromCache: true)]);
         verify(() => apiClient.getPokemonList(limit: 40, offset: 0))
             .called(1); // Only the call that saved it.
       });
@@ -154,104 +179,142 @@ void main() {
         await saveOldPage(PokemonRepository.cacheTtl);
         answerList(() async => _newResponse);
 
-        expect(await repository.fetchPage(offset: 0), const Fetched(_newPage));
+        expect(await page(), const [
+          Fetched(_oldPage, isRevalidating: true),
+          Fetched(_newPage),
+        ]);
       });
 
       test('a page saved in the future (clock went back) is expired', () async {
         await saveOldPage(const Duration(hours: -1));
         answerList(() async => _newResponse);
 
-        expect(await repository.fetchPage(offset: 0), const Fetched(_newPage));
+        expect(await page(), const [
+          Fetched(_oldPage, isRevalidating: true),
+          Fetched(_newPage),
+        ]);
       });
 
-      test('replaces an expired page with a valid response', () async {
+      test('delivers an expired page at once, then the valid response, and '
+          'saves it', () async {
         await saveOldPage(expired);
-        answerList(() async => _newResponse);
+        final response = Completer<PokemonListResponse>();
+        answerList(() => response.future);
+        final results = <Fetched<PokemonPage>>[];
 
-        final result = await repository.fetchPage(offset: 0);
+        final done = repository
+            .watchPage(offset: 0)
+            .listen(results.add)
+            .asFuture<void>();
+        await pumpEventQueue();
 
-        expect(result, const Fetched(_newPage));
+        // The saved page is there before the network answers.
+        expect(results, const [Fetched(_oldPage, isRevalidating: true)]);
+        response.complete(_newResponse);
+        await done;
+
+        expect(results, const [
+          Fetched(_oldPage, isRevalidating: true),
+          Fetched(_newPage),
+        ]);
         final saved = await cache.readPage(0);
         expect(saved!.items.single.name, 'ivysaur');
         expect(saved.fetchedAt, now);
       });
 
-      final fallbacks = <String, (Object, Matcher)>{
-        'no response': (
-          const PokemonApiConnectionException('offline'),
-          isA<PokemonNoResponseException>(),
-        ),
-        'a 500': (
-          PokemonApiHttpException(500),
-          isA<PokemonBadResponseException>(),
-        ),
-        'an invalid response': (
-          const PokemonApiFormatException('no results'),
-          isA<PokemonBadResponseException>(),
-        ),
-      };
+      test('marks only the first of the two results as revalidating and '
+          'from the cache', () async {
+        await saveOldPage(expired);
+        answerList(() async => _newResponse);
+
+        final [saved, updated] = await page();
+
+        expect(saved.isRevalidating, isTrue);
+        expect(saved.isFromCache, isTrue);
+        expect(saved.isStale, isFalse);
+        expect(updated.isRevalidating, isFalse);
+        expect(updated.isFromCache, isFalse);
+      });
+
       for (final MapEntry(key: name, value: (failure, matcher))
-          in fallbacks.entries) {
-        test('returns the expired page, marked, after $name', () async {
+          in failures.entries) {
+        test('delivers the expired page, then the same page marked, after '
+            '$name', () async {
           await saveOldPage(expired);
           answerList(() => Future.error(failure));
 
-          final result = await repository.fetchPage(offset: 0);
+          final results = await page();
 
-          expect(result.value, _oldPage);
-          expect(result.isStale, isTrue);
-          expect(result.staleBecause, matcher);
+          expect(results, hasLength(2));
+          expect(results.first, const Fetched(_oldPage, isRevalidating: true));
+          expect(results.last.value, _oldPage);
+          expect(results.last.isRevalidating, isFalse);
+          expect(results.last.staleBecause, matcher);
           // The last valid data is kept.
           expect((await cache.readPage(0))!.items.single.name, 'bulbasaur');
         });
       }
-
-      test('returns the expired page, marked, after a 429', () async {
-        await saveOldPage(expired);
-        answerList(() => Future.error(PokemonApiHttpException(429)));
-
-        final result = await repository.fetchPage(offset: 0);
-
-        expect(result.value, _oldPage);
-        expect(result.staleBecause, isA<PokemonBadResponseException>());
-      });
 
       test('a 404 on the list does not fall back to saved data', () async {
         await saveOldPage(expired);
         answerList(() => Future.error(PokemonApiHttpException(404)));
 
         await expectLater(
-          repository.fetchPage(offset: 0),
-          throwsA(isA<PokemonNotFoundException>()),
+          repository.watchPage(offset: 0),
+          emitsInOrder(<Object>[
+            const Fetched(_oldPage, isRevalidating: true),
+            emitsError(isA<PokemonNotFoundException>()),
+            emitsDone,
+          ]),
         );
       });
 
-      test('a request slower than the timeout is no response', () async {
+      test('the timeout applies to the update of an expired page', () async {
         await saveOldPage(expired);
         answerList(() => Completer<PokemonListResponse>().future);
 
-        final result = await repository.fetchPage(offset: 0);
+        final results = await page();
 
-        expect(result.value, _oldPage);
-        expect(result.staleBecause, isA<PokemonNoResponseException>());
+        expect(results.first, const Fetched(_oldPage, isRevalidating: true));
+        expect(results.last.value, _oldPage);
+        expect(results.last.staleBecause, isA<PokemonNoResponseException>());
       });
 
-      test('without a saved page, a valid response is returned and '
+      test('a page that arrives after the listener left is still '
           'saved', () async {
+        await saveOldPage(expired);
+        final response = Completer<PokemonListResponse>();
+        answerList(() => response.future);
+
+        expect(
+          await repository.watchPage(offset: 0).first,
+          const Fetched(_oldPage, isRevalidating: true),
+        );
+        response.complete(_newResponse);
+        await settle();
+
+        expect((await cache.readPage(0))!.items.single.name, 'ivysaur');
+      });
+
+      test('without a saved page, delivers the valid response once and '
+          'saves it', () async {
         answerList(() async => _newResponse);
 
-        expect(await repository.fetchPage(offset: 0), const Fetched(_newPage));
+        expect(await page(), const [Fetched(_newPage)]);
         expect(await cache.readPage(0), isNotNull);
       });
 
-      test('without a saved page, a failure is thrown', () async {
+      test('without a saved page, fails without a result', () async {
         answerList(
           () => Future.error(const PokemonApiConnectionException('offline')),
         );
 
         await expectLater(
-          repository.fetchPage(offset: 0),
-          throwsA(isA<PokemonNoResponseException>()),
+          repository.watchPage(offset: 0),
+          emitsInOrder(<Object>[
+            emitsError(isA<PokemonNoResponseException>()),
+            emitsDone,
+          ]),
         );
       });
 
@@ -259,44 +322,46 @@ void main() {
         await saveOldPage(fresh, offset: 40);
         answerList(() async => _newResponse);
 
-        expect(await repository.fetchPage(offset: 0), const Fetched(_newPage));
+        expect(await page(), const [Fetched(_newPage)]);
       });
 
       test('forceRefresh uses the network for a current page', () async {
         await saveOldPage(fresh);
         answerList(() async => _newResponse);
 
-        final result = await repository.fetchPage(
-          offset: 0,
-          forceRefresh: true,
-        );
-
-        expect(result, const Fetched(_newPage));
+        expect(await page(forceRefresh: true), const [Fetched(_newPage)]);
         expect((await cache.readPage(0))!.items.single.name, 'ivysaur');
       });
 
-      test('a failed forceRefresh returns the saved page, marked', () async {
+      test('forceRefresh does not deliver an expired page before the '
+          'network', () async {
+        await saveOldPage(expired);
+        answerList(() async => _newResponse);
+
+        expect(await page(forceRefresh: true), const [Fetched(_newPage)]);
+      });
+
+      test('a failed forceRefresh delivers only the saved page, '
+          'marked', () async {
         await saveOldPage(fresh);
         answerList(
           () => Future.error(const PokemonApiConnectionException('offline')),
         );
 
-        final result = await repository.fetchPage(
-          offset: 0,
-          forceRefresh: true,
-        );
+        final results = await page(forceRefresh: true);
 
-        expect(result.value, _oldPage);
-        expect(result.staleBecause, isA<PokemonNoResponseException>());
+        expect(results, hasLength(1));
+        expect(results.single.value, _oldPage);
+        expect(results.single.staleBecause, isA<PokemonNoResponseException>());
       });
 
-      test('a failed forceRefresh without a saved page throws', () async {
+      test('a failed forceRefresh without a saved page fails', () async {
         answerList(
           () => Future.error(const PokemonApiConnectionException('offline')),
         );
 
         await expectLater(
-          repository.fetchPage(offset: 0, forceRefresh: true),
+          repository.watchPage(offset: 0, forceRefresh: true).first,
           throwsA(isA<PokemonNoResponseException>()),
         );
       });
@@ -304,29 +369,32 @@ void main() {
       test('marks a current saved page as coming from the cache', () async {
         await saveOldPage(fresh);
 
-        final result = await repository.fetchPage(offset: 0);
+        final result = (await page()).single;
 
         expect(result.isFromCache, isTrue);
         expect(result.isStale, isFalse);
+        expect(result.isRevalidating, isFalse);
       });
 
       test('marks a page from the network as not coming from the '
           'cache', () async {
         answerList(() async => _newResponse);
 
-        expect((await repository.fetchPage(offset: 0)).isFromCache, isFalse);
+        expect((await page()).single.isFromCache, isFalse);
       });
 
-      test('returns the remote page when saving it fails', () async {
+      test('delivers the remote page when saving it fails', () async {
         final failing = _MockPokemonCache();
         when(() => failing.readPage(any())).thenAnswer((_) async => null);
         when(() => failing.writePage(any()))
             .thenThrow(const PokemonCacheException('disk full'));
         answerList(() async => _newResponse);
 
-        final result = await build(withCache: failing).fetchPage(offset: 0);
+        final results = await build(withCache: failing)
+            .watchPage(offset: 0)
+            .toList();
 
-        expect(result, const Fetched(_newPage));
+        expect(results, const [Fetched(_newPage)]);
       });
 
       test('uses the network when reading the cache fails', () async {
@@ -336,25 +404,24 @@ void main() {
         when(() => failing.writePage(any())).thenAnswer((_) async {});
         answerList(() async => _newResponse);
 
-        final result = await build(withCache: failing).fetchPage(offset: 0);
+        final results = await build(withCache: failing)
+            .watchPage(offset: 0)
+            .toList();
 
-        expect(result, const Fetched(_newPage));
+        expect(results, const [Fetched(_newPage)]);
       });
     });
 
-    group('fetchPokemon', () {
+    group('watchPokemon', () {
       test(
-        'returns a current saved detail without using the network',
+        'delivers a current saved detail once, without using the network',
         () async {
           await saveOldDetail(fresh);
           answerDetail(() async => _detailResponse());
 
-          final result = await repository.fetchPokemon(25);
-
-          expect(
-            result,
+          expect(await detail(), [
             Fetched(_detail(name: 'old-pikachu'), isFromCache: true),
-          );
+          ]);
           verify(() => apiClient.getPokemon(25)).called(1);
         },
       );
@@ -362,7 +429,7 @@ void main() {
       test('saves every displayed field', () async {
         await saveOldDetail(fresh);
 
-        final saved = (await repository.fetchPokemon(25)).value;
+        final saved = (await detail()).single.value;
 
         expect(saved, _detail(name: 'old-pikachu'));
         expect(saved.stats.keys, [
@@ -375,62 +442,49 @@ void main() {
         ]);
       });
 
-      test('replaces an expired detail with a valid response', () async {
+      test('delivers an expired detail at once, then the valid response, '
+          'and saves it', () async {
         await saveOldDetail(expired);
         answerDetail(() async => _detailResponse());
 
-        expect(await repository.fetchPokemon(25), Fetched(_detail()));
+        expect(await detail(), [
+          Fetched(_detail(name: 'old-pikachu'), isRevalidating: true),
+          Fetched(_detail()),
+        ]);
         now = now.add(const Duration(hours: 1));
-        expect(
-          await repository.fetchPokemon(25),
-          Fetched(_detail(), isFromCache: true),
-        );
+        expect(await detail(), [Fetched(_detail(), isFromCache: true)]);
         verify(() => apiClient.getPokemon(25)).called(2);
       });
 
-      test('returns the expired detail, marked, after no response', () async {
+      for (final MapEntry(key: name, value: (failure, matcher))
+          in failures.entries) {
+        test('delivers the expired detail, then the same detail marked, '
+            'after $name', () async {
+          await saveOldDetail(expired);
+          answerDetail(() => Future.error(failure));
+
+          final results = await detail();
+
+          expect(results, hasLength(2));
+          expect(
+            results.first,
+            Fetched(_detail(name: 'old-pikachu'), isRevalidating: true),
+          );
+          expect(results.last.value, _detail(name: 'old-pikachu'));
+          expect(results.last.staleBecause, matcher);
+          // The last valid data is kept.
+          expect(await cache.readDetail(25), isNotNull);
+        });
+      }
+
+      test('the timeout applies to the update of an expired detail', () async {
         await saveOldDetail(expired);
-        answerDetail(
-          () => Future.error(const PokemonApiConnectionException('offline')),
-        );
+        answerDetail(() => Completer<PokemonDetailResponse>().future);
 
-        final result = await repository.fetchPokemon(25);
+        final results = await detail();
 
-        expect(result.value, _detail(name: 'old-pikachu'));
-        expect(result.staleBecause, isA<PokemonNoResponseException>());
-      });
-
-      test('returns the expired detail after an invalid response and keeps '
-          'it', () async {
-        await saveOldDetail(expired);
-        answerDetail(
-          () => Future.error(const PokemonApiFormatException('no stats')),
-        );
-
-        final result = await repository.fetchPokemon(25);
-
-        expect(result.staleBecause, isA<PokemonBadResponseException>());
-        expect(await cache.readDetail(25), isNotNull);
-      });
-
-      test('returns the expired detail, marked, after a 500', () async {
-        await saveOldDetail(expired);
-        answerDetail(() => Future.error(PokemonApiHttpException(500)));
-
-        final result = await repository.fetchPokemon(25);
-
-        expect(result.value, _detail(name: 'old-pikachu'));
-        expect(result.staleBecause, isA<PokemonBadResponseException>());
-      });
-
-      test('returns the expired detail, marked, after a 429', () async {
-        await saveOldDetail(expired);
-        answerDetail(() => Future.error(PokemonApiHttpException(429)));
-
-        final result = await repository.fetchPokemon(25);
-
-        expect(result.value, _detail(name: 'old-pikachu'));
-        expect(result.staleBecause, isA<PokemonBadResponseException>());
+        expect(results.last.value, _detail(name: 'old-pikachu'));
+        expect(results.last.staleBecause, isA<PokemonNoResponseException>());
       });
 
       test('uses the network when reading the saved detail fails', () async {
@@ -440,55 +494,86 @@ void main() {
         when(() => failing.writeDetail(any())).thenAnswer((_) async {});
         answerDetail(() async => _detailResponse());
 
-        final result = await build(withCache: failing).fetchPokemon(25);
+        final results = await build(withCache: failing)
+            .watchPokemon(25)
+            .toList();
 
-        expect(result, Fetched(_detail()));
+        expect(results, [Fetched(_detail())]);
       });
 
-      test('a 404 wins over the saved detail and deletes it', () async {
+      test('a 404 after an expired detail fails the stream and deletes the '
+          'detail', () async {
         await saveOldDetail(expired);
         answerDetail(() => Future.error(PokemonApiHttpException(404)));
 
         await expectLater(
-          repository.fetchPokemon(25),
-          throwsA(isA<PokemonNotFoundException>()),
+          repository.watchPokemon(25),
+          emitsInOrder(<Object>[
+            Fetched(_detail(name: 'old-pikachu'), isRevalidating: true),
+            emitsError(isA<PokemonNotFoundException>()),
+            emitsDone,
+          ]),
         );
         expect(await cache.readDetail(25), isNull);
       });
 
-      test('a 404 without a saved detail throws not found', () async {
+      test('a 404 that arrives after the listener left still deletes the '
+          'detail, without an unhandled error', () async {
+        await saveOldDetail(expired);
+        final response = Completer<PokemonDetailResponse>();
+        answerDetail(() => response.future);
+
+        await repository.watchPokemon(25).first;
+        response.completeError(PokemonApiHttpException(404));
+        await settle();
+
+        expect(await cache.readDetail(25), isNull);
+      });
+
+      test('a 404 without a saved detail fails with not found', () async {
         answerDetail(() => Future.error(PokemonApiHttpException(404)));
 
         await expectLater(
-          repository.fetchPokemon(25),
+          repository.watchPokemon(25).first,
           throwsA(isA<PokemonNotFoundException>()),
         );
       });
 
-      test('a 404 is thrown even if deleting the saved detail fails', () async {
+      test('a 404 fails the stream even if deleting the saved detail '
+          'fails', () async {
+        await saveOldDetail(expired);
+        final saved = await cache.readDetail(25);
         final failing = _MockPokemonCache();
-        when(() => failing.readDetail(25)).thenAnswer(
-          (_) async => CachedDetail(id: 25, fields: const {}, fetchedAt: start),
-        );
+        when(() => failing.readDetail(25)).thenAnswer((_) async => saved);
         when(() => failing.deleteDetail(25))
             .thenThrow(const PokemonCacheException('locked'));
         answerDetail(() => Future.error(PokemonApiHttpException(404)));
 
         await expectLater(
-          build(withCache: failing).fetchPokemon(25),
-          throwsA(isA<PokemonNotFoundException>()),
+          build(withCache: failing).watchPokemon(25),
+          emitsInOrder([
+            isA<Fetched<PokemonDetail>>().having(
+              (result) => result.isRevalidating,
+              'isRevalidating',
+              isTrue,
+            ),
+            emitsError(isA<PokemonNotFoundException>()),
+          ]),
         );
         verify(() => failing.deleteDetail(25)).called(1);
       });
 
-      test('without a saved detail, a failure is thrown', () async {
+      test('without a saved detail, fails without a result', () async {
         answerDetail(
           () => Future.error(const PokemonApiConnectionException('offline')),
         );
 
         await expectLater(
-          repository.fetchPokemon(25),
-          throwsA(isA<PokemonNoResponseException>()),
+          repository.watchPokemon(25),
+          emitsInOrder(<Object>[
+            emitsError(isA<PokemonNoResponseException>()),
+            emitsDone,
+          ]),
         );
       });
 
@@ -506,21 +591,23 @@ void main() {
         );
 
         await expectLater(
-          repository.fetchPokemon(25),
+          repository.watchPokemon(25).first,
           throwsA(isA<PokemonNoResponseException>()),
         );
       });
 
-      test('returns the remote detail when saving it fails', () async {
+      test('delivers the remote detail when saving it fails', () async {
         final failing = _MockPokemonCache();
         when(() => failing.readDetail(25)).thenAnswer((_) async => null);
         when(() => failing.writeDetail(any()))
             .thenThrow(const PokemonCacheException('disk full'));
         answerDetail(() async => _detailResponse());
 
-        final result = await build(withCache: failing).fetchPokemon(25);
+        final results = await build(withCache: failing)
+            .watchPokemon(25)
+            .toList();
 
-        expect(result, Fetched(_detail()));
+        expect(results, [Fetched(_detail())]);
       });
     });
   });
