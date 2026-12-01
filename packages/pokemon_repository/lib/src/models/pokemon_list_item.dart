@@ -29,7 +29,7 @@ const _spritesBase =
 /// world" SVG illustration.
 ///
 /// It follows the file layout of the PokéAPI sprites repository, which is a
-/// convention and not part of the API contract (decision D2). About a
+/// convention and not part of the API contract. About a
 /// quarter of the ids, mostly above 10000, have no SVG: the view then shows
 /// [listFallbackImageUrlFor].
 String listImageUrlFor(int id) => '$_spritesBase/other/dream-world/$id.svg';

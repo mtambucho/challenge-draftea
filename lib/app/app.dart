@@ -52,7 +52,7 @@ class _AppState extends State<App> {
         theme: AppTheme.dark,
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        // One shimmer for every skeleton of the app (spec, F7 A2).
+        // One shimmer for every skeleton of the app.
         builder: (context, child) => SkeletonShimmer(child: child!),
       ),
     );

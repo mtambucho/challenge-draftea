@@ -9,7 +9,7 @@ import 'package:pokemon_repository/pokemon_repository.dart';
 
 part 'pokedex_state.dart';
 
-/// Loads the Pokédex list page by page (spec, F1).
+/// Loads the Pokédex list page by page.
 ///
 /// Concurrency rules:
 /// - there is never more than one page request at a time; the background
@@ -19,14 +19,14 @@ part 'pokedex_state.dart';
 ///   applies its result if no refresh happened since ([PageRequests]);
 /// - "load more" while refreshing is ignored, not queued.
 ///
-/// Stale-while-revalidate (spec, F3): an expired saved page, first or next,
+/// Stale-while-revalidate: an expired saved page, first or next,
 /// is shown at once and the next page can be requested while the
 /// repository updates it. When the update arrives, a fresh page replaces
 /// the items that page put in the list, in place ([LoadedPages]); a failed
 /// one sets the saved-data notice. A refresh cancels the pending updates.
 ///
 /// Every failure goes through [FailureClassifier], which tells "offline"
-/// from "can't reach the server" (spec, F3).
+/// from "can't reach the server".
 class PokedexCubit extends Cubit<PokedexState> {
   new({required this._repository, required this._classifier})
     : super(const PokedexState());
@@ -86,7 +86,7 @@ class PokedexCubit extends Cubit<PokedexState> {
   Future<void> refresh() async {
     if (state.isRefreshing) return;
     // Cancelling them leaves expired pages on screen with no outcome: if the
-    // refresh fails too, they get the saved-data notice (spec, F3).
+    // refresh fails too, they get the saved-data notice.
     final cancelsUpdates = _requests.hasPendingUpdates;
     final generation = _requests.invalidate();
 
@@ -309,7 +309,7 @@ class PokedexCubit extends Cubit<PokedexState> {
 
   /// The state with the items of the page at [offset] replaced by those of
   /// [result], in the same place. Items whose id is elsewhere in the list
-  /// are dropped, so ids stay unique (spec, F1).
+  /// are dropped, so ids stay unique.
   PokedexState _withPageReplaced(int offset, Fetched<PokemonPage> result) {
     _pages = _pages.replaced(offset, result.value.items);
     final isLastPage = offset + PokemonRepository.pageSize == state.nextOffset;

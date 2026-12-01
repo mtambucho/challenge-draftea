@@ -29,7 +29,7 @@ class PokemonImages {
 
   /// The images of the running platform: through a disk cache on iOS and
   /// Android; on Web the browser fetches them and the service worker keeps
-  /// the ones already seen (decision D38).
+  /// the ones already seen.
   factory platform() => PokemonImages(
     cacheManager: kIsWeb ? null : createPokemonImageCacheManager(),
   );
@@ -40,7 +40,7 @@ class PokemonImages {
   /// Whether the browser draws the SVGs (Web, D43).
   final bool drawsSvgInBrowser;
 
-  /// Whether bitmaps are decoded at the size they are shown (spec, F6). On
+  /// Whether bitmaps are decoded at the size they are shown. On
   /// Web the browser decodes the image and resizing does not apply.
   final bool decodesAtDisplaySize;
 
@@ -50,7 +50,7 @@ class PokemonImages {
       drawsSvgInBrowser ? BrowserSvgImage(url, size) : null;
 
   /// The loader of the SVG at [url] for `flutter_svg`: through the image
-  /// cache, so an SVG already seen shows without a network (D40).
+  /// cache, so an SVG already seen shows without a network.
   BytesLoader svgLoader(String url) => switch (cacheManager) {
     final cacheManager? => CachedSvgLoader(url, cacheManager: cacheManager),
     null => SvgNetworkLoader(url),

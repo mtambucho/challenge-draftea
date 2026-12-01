@@ -5,7 +5,7 @@ import 'package:pokedex/design_system/tokens/app_breakpoints.dart';
 import 'package:pokedex/design_system/tokens/app_spacing.dart';
 
 /// A lazily built grid whose column count follows the available width and the
-/// text scale (spec, F4), with its content limited to
+/// text scale, with its content limited to
 /// [AppBreakpoints.maxListWidth] and centred.
 ///
 /// Cell height is a minimum, never a fixed value: each row is as tall as its

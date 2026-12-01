@@ -19,7 +19,7 @@ class PrimaryButton extends StatelessWidget {
   final IconData? icon;
 
   /// The smaller pill of inline notices, such as the load-more error: 48 dp
-  /// tall instead of 52, with less horizontal padding (`V2_List`).
+  /// tall instead of 52, with less horizontal padding.
   final bool compact;
 
   static const double _compactPadding = 18;
