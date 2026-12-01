@@ -12,7 +12,7 @@
   - **`pokeapi.co` no se intercepta.** Los datos siguen en IndexedDB, a cargo del repositorio.
   - Cachés con versión (`pokedex-app-v1`, `-engine-v1`, `-images-v1`). Al activarse borra las de otra versión y toma el control de inmediato.
 - **`web/flutter_bootstrap.js`:** bootstrap propio. No registra el `flutter_service_worker.js` de Flutter (que da de baja al worker de la página) y registra el nuestro. En la primera visita, o cuando cambia el worker, le envía la lista de lo ya cargado para que lo guarde: no hay lista de archivos que mantener. En `flutter run` no se registra.
-- **Sin cambios en `lib/` ni en `packages/`.**
+- **`lib/`:** solo el comentario de `lib/app/image_cache.dart`. `packages/` sin cambios.
 
 ## Cómo se verificó
 
@@ -29,9 +29,23 @@ Build `fvm flutter build web --release`, servidor estático local, Chrome 158 he
 | 6 | Pedidos a `pokeapi.co/api` | 11 respuestas, 0 marcadas como servidas por el worker; 0 URLs de la API en las cachés |
 | — | Tope con una copia de prueba (60 imágenes) | Quedaron 60 o 61; se borraron las primeras guardadas |
 | — | Versión `v2` en una copia de prueba | Una recarga: cachés `v1` borradas y `v2` completas |
-| — | `make check` | Pasa: app 262, cliente 71, caché 33, repositorio 53 |
+| — | `make check` | Pasa con la rama principal integrada: app 272, cliente 71, caché 33, repositorio 51 |
 
 En el punto 2b, 12 sprites nunca vistos mostraron el placeholder, como define F3. El scroll de la prueba pidió 9 páginas del listado, no 2: el script bajó unos 13.000 dp. Una prueba aparte con el Cubit real a 1280 × 900 confirmó que "cargar más" pide una página cada 1.600 dp de scroll, sin encadenar pedidos. Capturas y `results.json` en `build/qa/` (ignorado por git).
+
+### Correcciones durante la revisión del PR
+
+Probadas en Chrome headless contra el build release, con un servidor que redirige, falla o corta a pedido.
+
+| Hallazgo | Corrección | Resultado |
+|---|---|---|
+| Navegar a otro archivo del sitio (`/version.json`) pisaba el `index.html` guardado | Solo el documento de la app usa la clave del shell | El shell sigue siendo el HTML; sin red la app abre |
+| Una navegación redirigida por el servidor (`/index.html` → `/`) fallaba con `ERR_FAILED` | Se devuelve la redirección al navegador | Termina en `/` con la app cargada |
+| El tope de imágenes no se aplicaba si el navegador detenía el worker entre tandas | La primera escritura tras cada arranque también limpia | Con tope 60 y cuatro tandas de 45: 69, 104, 104, 104 (antes 69, 114, 159, 204) |
+| Un 503 del servidor no usaba la copia guardada | Los 5xx caen en la caché | `main.dart.js` con 503 se sirve desde la caché |
+| Más de 40 fuentes de respaldo podían desplazar al motor | Caché propia para las fuentes; el motor no tiene tope | Sin prueba propia: hoy la app pide una sola fuente |
+
+Quedan declarados en D38, sin corregir: la mezcla de builds si la red se corta a mitad de carga, y la primera visita cerrada antes de dibujar.
 
 ## Qué no se verificó
 
@@ -49,6 +63,6 @@ En el punto 2b, 12 sprites nunca vistos mostraron el placeholder, como define F3
 
 | Tipo | Tiempo |
 |---|---|
-| Ejecución automática del agente | De 11:01:03 a 11:13:00 -03 (`date`, 01/12/2026), más el cierre de esta nota |
+| Ejecución automática del agente | 01/12/2026 (`date`, -03): de 11:01 a 11:13 la implementación; después, la revisión del PR y sus correcciones, hasta las 13:01 |
 | Trabajo humano (dirección y revisión) | A completar por Martín |
 | Esperas | Tres builds de Web (unos 25 s cada uno) y las corridas de Chrome |
