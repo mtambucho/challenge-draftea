@@ -27,8 +27,9 @@ class PokemonDetailLayout extends StatefulWidget {
 
   final Widget content;
 
-  /// The saved-data pill: in the navigation row when stacked, at the top
-  /// of the content pane when side by side.
+  /// The saved-data pill: right of the back button when stacked (in its
+  /// own row with enlarged text), at the top of the content pane when side
+  /// by side.
   final Widget? banner;
 
   static const scrollKey = PageStorageKey<String>('pokemon-detail-scroll');
@@ -59,56 +60,77 @@ class _PokemonDetailLayoutState extends State<PokemonDetailLayout> {
     builder: (context, constraints) =>
         AppBreakpoints.detailIsSideBySide(constraints.maxWidth)
         ? _sideBySide(context, constraints.maxWidth)
-        : _stacked(),
+        : _stacked(context),
   );
 
-  Widget _stacked() => Column(
-    children: [
-      // The view owns the back button to preserve its focus across states
-      // and widths. Reserve its row outside the clipped scroll viewport so
-      // text never paints underneath it. A wrapped notice can grow the row.
-      Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          AppSpacing.md,
-          AppSpacing.lg,
-          AppSpacing.md,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox.square(dimension: AppSizes.minTouchTarget),
-            if (banner case final banner?) ...[
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minHeight: AppSizes.minTouchTarget,
-                  ),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    heightFactor: 1,
-                    child: banner,
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
+  Widget _stacked(BuildContext context) {
+    final scroll = KeyedSubtree(
+      key: PokemonDetailLayout.scrollKey,
+      child: SingleChildScrollView(
+        key: _scrollViewKey,
+        // Primary, so PageDown and PageUp scroll it on desktop even when
+        // the focus is on the back button, outside the scroll view.
+        primary: true,
+        child: Column(children: [hero(sideBySide: false), content]),
       ),
-      Expanded(
-        child: KeyedSubtree(
-          key: PokemonDetailLayout.scrollKey,
-          child: SingleChildScrollView(
-            key: _scrollViewKey,
-            // Primary, so PageDown and PageUp scroll it on desktop even when
-            // the focus is on the back button, outside the scroll view.
-            primary: true,
-            child: Column(children: [hero(sideBySide: false), content]),
+    );
+    // At the default text size the hero is full bleed and the back button
+    // floats over it, as designed (`V2_Detail`). Enlarged text makes the
+    // content long enough to rest under the button (spec, F6), so the
+    // navigation gets its own row outside the scroll viewport instead.
+    // The scroll view keeps its global key, so switching keeps the offset.
+    if (MediaQuery.textScalerOf(context).scale(1) > 1) {
+      return Column(
+        children: [
+          _navigationRow(),
+          Expanded(child: scroll),
+        ],
+      );
+    }
+    return Stack(
+      children: [
+        scroll,
+        if (banner case final banner?)
+          Positioned(
+            top: AppSpacing.md,
+            // Leave room for the back button, owned by the view so it can
+            // keep keyboard focus independently of this responsive subtree.
+            left: AppSpacing.md + AppSizes.minTouchTarget + AppSpacing.md,
+            right: AppSpacing.lg,
+            child: _bannerSlot(banner),
           ),
-        ),
-      ),
-    ],
+      ],
+    );
+  }
+
+  /// The row reserved for the back button, owned by the view, and the
+  /// saved-data notice. A wrapped notice makes the row taller.
+  Widget _navigationRow() => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      AppSpacing.md,
+      AppSpacing.md,
+      AppSpacing.lg,
+      AppSpacing.md,
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox.square(dimension: AppSizes.minTouchTarget),
+        if (banner case final banner?) ...[
+          const SizedBox(width: AppSpacing.md),
+          Expanded(child: _bannerSlot(banner)),
+        ],
+      ],
+    ),
+  );
+
+  Widget _bannerSlot(Widget banner) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
+    child: Align(
+      alignment: Alignment.centerLeft,
+      heightFactor: 1,
+      child: banner,
+    ),
   );
 
   Widget _sideBySide(BuildContext context, double width) {
