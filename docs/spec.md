@@ -47,9 +47,9 @@ Cuatro capas. Cada una depende solo de la que tiene debajo.
 
 - No hay capas que solo deleguen: no hay casos de uso ni interfaces con una única implementación.
 - **Estado (R7):** el estado de las features (datos, carga, errores, paginación) se maneja con Cubit. El estado efímero de la interfaz (posición de scroll, foco, hover, animaciones) queda local en los widgets.
-- **Inyección:** `main` abre la base local, crea los dos clientes y el repositorio, y lo expone con `RepositoryProvider`. Los Cubits reciben el repositorio por constructor.
+- **Inyección:** `main` abre la caché local (`PokemonCache.open`), crea el cliente HTTP y el repositorio, y lo expone con `RepositoryProvider`. Los Cubits reciben el repositorio por constructor.
 - **Estado de la red:** saber si el dispositivo tiene alguna red usa un plugin de Flutter (`connectivity_plus`), así que no vive en los paquetes. Un servicio chico de `lib/app/` lo envuelve; `main` lo crea y los Cubits lo reciben por constructor. Solo se consulta después de una falla sin respuesta, para elegir el mensaje (F3).
-- **Persistencia por plataforma:** abrir la base es lo único que cambia entre plataformas (archivo en mobile, IndexedDB en Web) y se hace en `main`. Los paquetes reciben la base ya abierta.
+- **Persistencia por plataforma:** lo único que cambia entre plataformas es dónde se guarda la base: un archivo en mobile e IndexedDB en Web. `main` pasa cómo obtener el directorio (`path_provider`), sin distinguir plataformas; `pokemon_cache` elige el almacenamiento de cada plataforma, abre la base y aplica la versión de esquema (D25).
 - Los paquetes de datos y repositorio no dependen de Flutter. Eso no garantiza que funcionen en Web: se verifica corriendo la app en Chrome (sección 7).
 
 ## 4. Alcance obligatorio
@@ -142,7 +142,7 @@ Reglas:
 
 - Solo una respuesta remota **válida** (HTTP 200 con la forma esperada) reemplaza la entrada guardada. Una falla de red o de validación conserva el último dato válido.
 - Si falla la escritura en la caché, la respuesta remota válida se muestra igual.
-- **Un 404 tiene precedencia sobre el dato guardado.** Si al actualizar un detalle vencido el servidor responde 404, se muestra "not found" y la entrada guardada se elimina. El dato guardado se usa como respaldo solo ante fallas de transporte, errores del servidor (5xx) y respuestas inválidas.
+- **Un 404 tiene precedencia sobre el dato guardado.** Si al actualizar un detalle vencido el servidor responde 404, se muestra "not found" y la entrada guardada se elimina. Ante cualquier otra falla, el dato guardado se usa como respaldo: fallas de transporte, errores HTTP (5xx y también otros 4xx, como un 429 por exceso de pedidos) y respuestas inválidas.
 - **La app dice "offline" solo cuando el sistema lo informa.** Si un pedido falla sin respuesta, se consulta el estado de la red del dispositivo (`connectivity_plus`; en Web, `navigator.onLine`). Una falla sin respuesta con red disponible no prueba falta de conexión: puede estar caído el servidor o haber un portal cautivo. Cuatro casos:
   - sin respuesta y el sistema informa que no hay ninguna red (modo avión, WiFi y datos apagados): los estados "offline" del diseño ("No signal in the tall grass" en el listado, "Not in your saved Pokédex" en el detalle);
   - sin respuesta con red disponible (error de conexión o timeout): "Can't reach the server", con "Check your connection and try again.";

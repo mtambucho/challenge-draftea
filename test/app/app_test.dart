@@ -3,11 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokedex/app/app.dart';
+import 'package:pokedex/app/network_status.dart';
 import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/pokedex/pokedex.dart';
 import 'package:pokemon_repository/pokemon_repository.dart';
 
 class _MockPokemonRepository extends Mock implements PokemonRepository;
+
+class _MockNetworkStatus extends Mock implements NetworkStatus;
 
 void main() {
   group(App, () {
@@ -21,16 +24,26 @@ void main() {
           forceRefresh: any(named: 'forceRefresh'),
         ),
       ).thenAnswer(
-        (_) async => const PokemonPage(
-          items: [PokemonListItem(id: 25, name: 'pikachu')],
-          hasMore: false,
+        (_) async => const Fetched(
+          PokemonPage(
+            items: [PokemonListItem(id: 25, name: 'pikachu')],
+            hasMore: false,
+          ),
         ),
       );
     });
 
     Future<void> pumpApp(WidgetTester tester) async {
       await tester.pumpWidget(
-        RepositoryProvider.value(value: repository, child: const App()),
+        MultiRepositoryProvider(
+          providers: [
+            RepositoryProvider.value(value: repository),
+            RepositoryProvider<NetworkStatus>.value(
+              value: _MockNetworkStatus(),
+            ),
+          ],
+          child: const App(),
+        ),
       );
       await tester.pump();
     }

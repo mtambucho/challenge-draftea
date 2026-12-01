@@ -1,5 +1,6 @@
 import 'package:mocktail/mocktail.dart';
 import 'package:pokemon_api_client/pokemon_api_client.dart';
+import 'package:pokemon_cache/pokemon_cache.dart';
 import 'package:pokemon_repository/pokemon_repository.dart';
 import 'package:test/test.dart';
 
@@ -10,9 +11,12 @@ void main() {
     late PokemonApiClient apiClient;
     late PokemonRepository repository;
 
-    setUp(() {
+    setUp(() async {
       apiClient = _MockPokemonApiClient();
-      repository = PokemonRepository(apiClient: apiClient);
+      repository = PokemonRepository(
+        apiClient: apiClient,
+        cache: await PokemonCache.openInMemory(),
+      );
     });
 
     void answer(Future<PokemonListResponse> Function() response) {
@@ -44,7 +48,7 @@ void main() {
           ),
         );
 
-        final page = await repository.fetchPage(offset: 0);
+        final page = (await repository.fetchPage(offset: 0)).value;
 
         expect(
           page,
@@ -66,7 +70,7 @@ void main() {
           ),
         );
 
-        final page = await repository.fetchPage(offset: 1320);
+        final page = (await repository.fetchPage(offset: 1320)).value;
 
         expect(page.hasMore, isFalse);
       });

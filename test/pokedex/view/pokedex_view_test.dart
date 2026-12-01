@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:pokedex/design_system/design_system.dart';
 import 'package:pokedex/pokedex/pokedex.dart';
 import 'package:pokedex/pokedex/view/pokedex_view.dart';
 import 'package:pokedex/pokedex/view/widgets/pokemon_card.dart';
@@ -214,6 +215,78 @@ void main() {
         findsOneWidget,
       );
       expect(find.byType(PokemonCard), findsNWidgets(2));
+    });
+
+    testWidgets('shows the offline state with Retry', (tester) async {
+      await pumpView(
+        tester,
+        const PokedexState(
+          status: PokedexStatus.failure,
+          failure: PokedexFailure.offline,
+        ),
+      );
+
+      expect(find.text('No signal in the tall grass'), findsOneWidget);
+      await tester.ensureVisible(find.text('Retry'));
+      await tester.pump();
+      await tester.tap(find.text('Retry'));
+      verify(() => cubit.retry()).called(1);
+    });
+
+    for (final (savedData, message) in [
+      (PokedexSavedData.offline, 'Offline — showing saved data'),
+      (PokedexSavedData.couldNotUpdate, "Showing saved data — couldn't update"),
+    ]) {
+      testWidgets('shows the ${savedData.name} banner above saved items', (
+        tester,
+      ) async {
+        await pumpView(
+          tester,
+          _loaded(_items(2)).copyWith(savedData: () => savedData),
+        );
+
+        expect(find.text(message), findsOneWidget);
+        expect(find.byType(PokemonCard), findsNWidgets(2));
+      });
+    }
+
+    testWidgets('shows no banner for current items', (tester) async {
+      await pumpView(tester, _loaded(_items(2)));
+
+      expect(find.byType(NoticeBanner), findsNothing);
+    });
+
+    testWidgets('says offline at the bottom when the next page failed '
+        'without network', (tester) async {
+      await pumpView(
+        tester,
+        _loaded(_items(2)).copyWith(
+          nextPageStatus: PokedexNextPageStatus.failure,
+          nextPageFailure: () => PokedexFailure.offline,
+        ),
+      );
+
+      expect(find.text("You're offline."), findsOneWidget);
+      expect(find.text("Couldn't load more"), findsOneWidget);
+    });
+
+    testWidgets('says offline in the notice of a failed refresh', (
+      tester,
+    ) async {
+      final items = _items(2);
+      whenListen(
+        cubit,
+        Stream.fromIterable([
+          _loaded(items).copyWith(refreshFailure: () => PokedexFailure.offline),
+        ]),
+        initialState: _loaded(items).copyWith(isRefreshing: true),
+      );
+      await tester.pumpApp(
+        BlocProvider.value(value: cubit, child: const PokedexView()),
+      );
+      await tester.pump();
+
+      expect(find.text("Couldn't refresh: you're offline."), findsOneWidget);
     });
 
     testWidgets('the refresh button calls refresh', (tester) async {

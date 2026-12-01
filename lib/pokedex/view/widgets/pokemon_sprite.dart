@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pokedex/app/image_cache.dart';
 import 'package:pokedex/design_system/design_system.dart';
 
 /// The 96 px pixel-art sprite of a Pokémon, drawn at 2× with no filtering so
@@ -25,6 +26,7 @@ class PokemonSprite extends StatelessWidget {
     return ExcludeSemantics(
       child: CachedNetworkImage(
         imageUrl: url,
+        cacheManager: pokemonImageCacheManager,
         width: size,
         height: size,
         fit: BoxFit.contain,

@@ -1,0 +1,56 @@
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:pokedex/app/network_status.dart';
+
+class _MockConnectivity extends Mock implements Connectivity;
+
+void main() {
+  group(NetworkStatus, () {
+    late Connectivity connectivity;
+    late NetworkStatus status;
+
+    setUp(() {
+      connectivity = _MockConnectivity();
+      status = NetworkStatus(connectivity: connectivity);
+    });
+
+    void reports(List<ConnectivityResult> results) {
+      when(() => connectivity.checkConnectivity())
+          .thenAnswer((_) async => results);
+    }
+
+    group('isOffline', () {
+      test('is true when the system reports no network', () async {
+        reports([ConnectivityResult.none]);
+
+        expect(await status.isOffline(), isTrue);
+      });
+
+      test('is false with Wi-Fi, even without Internet access', () async {
+        reports([ConnectivityResult.wifi]);
+
+        expect(await status.isOffline(), isFalse);
+      });
+
+      test('is false when any network is available', () async {
+        reports([ConnectivityResult.none, ConnectivityResult.mobile]);
+
+        expect(await status.isOffline(), isFalse);
+      });
+
+      test('is false when the system reports nothing', () async {
+        reports([]);
+
+        expect(await status.isOffline(), isFalse);
+      });
+
+      test('is false when the system cannot be asked', () async {
+        when(() => connectivity.checkConnectivity())
+            .thenThrow(Exception('plugin missing'));
+
+        expect(await status.isOffline(), isFalse);
+      });
+    });
+  });
+}

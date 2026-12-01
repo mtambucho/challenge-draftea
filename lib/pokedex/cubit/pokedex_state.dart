@@ -20,11 +20,25 @@ enum PokedexNextPageStatus { idle, loading, failure }
 
 /// Why a request failed, as far as the view needs to know (spec, F3).
 enum PokedexFailure {
-  /// No response: connection error or timeout. Not "offline".
+  /// No response, and the system reports that the device has no network.
+  offline,
+
+  /// No response, with a network available: connection error or timeout.
+  /// Not "offline".
   noResponse,
 
   /// The server answered with an error or with an invalid body.
   badResponse,
+}
+
+/// Why the list shows saved data that could not be updated (spec, F3).
+enum PokedexSavedData {
+  /// The update got no response and the system reports no network.
+  offline,
+
+  /// Any other failure: no response with a network, server error or
+  /// invalid response.
+  couldNotUpdate,
 }
 
 /// State of the Pokédex list.
@@ -42,6 +56,7 @@ final class PokedexState extends Equatable {
     this.nextPageFailure,
     this.isRefreshing = false,
     this.refreshFailure,
+    this.savedData,
   });
 
   final PokedexStatus status;
@@ -72,6 +87,11 @@ final class PokedexState extends Equatable {
   /// cleared when the next one starts; the view shows it as a notice.
   final PokedexFailure? refreshFailure;
 
+  /// Set when some loaded page is saved data that could not be updated; the
+  /// view shows a banner. Cleared by a successful refresh. "Offline" turns
+  /// into "couldn't update" once a page arrives from the network.
+  final PokedexSavedData? savedData;
+
   bool get isEmpty => status == PokedexStatus.success && items.isEmpty;
 
   PokedexState copyWith({
@@ -84,6 +104,7 @@ final class PokedexState extends Equatable {
     PokedexFailure? Function()? nextPageFailure,
     bool? isRefreshing,
     PokedexFailure? Function()? refreshFailure,
+    PokedexSavedData? Function()? savedData,
   }) {
     return PokedexState(
       status: status ?? this.status,
@@ -99,6 +120,7 @@ final class PokedexState extends Equatable {
       refreshFailure: refreshFailure != null
           ? refreshFailure()
           : this.refreshFailure,
+      savedData: savedData != null ? savedData() : this.savedData,
     );
   }
 
@@ -113,5 +135,6 @@ final class PokedexState extends Equatable {
     nextPageFailure,
     isRefreshing,
     refreshFailure,
+    savedData,
   ];
 }
