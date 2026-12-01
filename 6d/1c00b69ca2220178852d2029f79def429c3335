@@ -1,0 +1,27 @@
+docs/spec.md
+  47a2acdd2dc09710 341
+docs/features/05b-motion-hero.md
+  47a2acdd2dc09710 37-38,61-75,80
+docs/decisiones.md
+  47a2acdd2dc09710 69,76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "6d1c00b69ca2220178852d2029f79def429c3335",
+  "prompts": {
+    "47a2acdd2dc09710": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bfb970fc-2cb9-4d96-a046-c676f233a03a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 21,
+      "total_deletions": 6,
+      "accepted_lines": 21,
+      "overriden_lines": 0
+    }
+  }
+}
