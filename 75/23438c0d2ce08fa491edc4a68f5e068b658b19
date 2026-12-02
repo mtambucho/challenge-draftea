@@ -1,0 +1,27 @@
+.gitignore
+  87d3105376c2a50c 24-26
+docs/spec.md
+  87d3105376c2a50c 3
+README.md
+  87d3105376c2a50c 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "7523438c0d2ce08fa491edc4a68f5e068b658b19",
+  "prompts": {
+    "87d3105376c2a50c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "08964ac8-414a-4471-935e-c7bf7c901423",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 5,
+      "total_deletions": 1407,
+      "accepted_lines": 5,
+      "overriden_lines": 0
+    }
+  }
+}
