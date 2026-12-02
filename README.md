@@ -59,9 +59,9 @@ What it costs: the boundaries are folders in one package, so they are kept by re
 
 ## 2. Timebox trade-offs
 
-Requirements, tests and documentation came first; polish used the time left.
+Requirements, tests and documentation came first.
 
-The work took about a day and a half, more than the one-day timebox, and that was a choice. The required scope (list, detail, offline cache, states and responsive layouts) was merged on the first day, in pull requests #1 to #8. I spent the extra time mostly on UX and UI, the first focus of the brief and the part I enjoy most: I wanted an app that is a pleasure to use, not only one that meets the list. That is the motion, the artwork reveal in the detail and saved data shown at once; the rest went to hardening, Web offline startup and device QA. My four-year-old was the first tester and would not give the phone back.
+The work took about a day and a half, more than the one-day timebox, and that was a choice. The required scope (list, detail, offline cache, states and responsive layouts) was merged on the first day, in pull requests #1 to #8. I spent the extra time mostly on UX and UI, the first focus listed in the brief and the part I enjoy most: I wanted an app that is a pleasure to use, not just one that meets the requirements. That time went to the artwork reveal and the animated model in the detail and to showing saved data at once; the rest went to hardening, Web offline startup and device QA. My four-year-old was the first tester and would not give the phone back.
 
 | Decision | Instead of | Cost accepted |
 |---|---|---|
