@@ -1,7 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pokedex/app/images/pokemon_images.dart';
 import 'package:pokedex/design_system/design_system.dart';
+import 'package:pokedex/images/pokemon_images.dart';
 
 /// The image of a list card: the official artwork, through the image cache,
 /// or a placeholder when it does not load. Decorative: the card already

@@ -1,8 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pokedex/app/images/pokemon_images.dart';
 import 'package:pokedex/design_system/design_system.dart';
+import 'package:pokedex/images/pokemon_images.dart';
 import 'package:pokedex/l10n/l10n.dart';
 
 import 'test_pokemon_images.dart';

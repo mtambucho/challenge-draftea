@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:pokedex/app/failure/saved_data_notice.dart';
 import 'package:pokedex/design_system/design_system.dart';
+import 'package:pokedex/failure/saved_data_notice.dart';
 import 'package:pokedex/l10n/l10n.dart';
 
 /// The saved-data banner for a [notice]: "Offline — showing saved data"

@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:pokedex/app/failure/failure.dart';
 import 'package:pokedex/data/repository/repository.dart';
+import 'package:pokedex/failure/failure.dart';
 
 part 'pokemon_detail_state.dart';
 

@@ -1,7 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pokedex/app/failure/failure.dart';
 import 'package:pokedex/design_system/design_system.dart';
+import 'package:pokedex/failure/failure_view.dart';
 import 'package:pokedex/l10n/l10n.dart';
 import 'package:pokedex/pokemon_detail/pokemon_detail.dart';
 import 'package:pokedex/pokemon_detail/view/not_found_view.dart';

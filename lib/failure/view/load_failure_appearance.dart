@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:pokedex/app/failure/load_failure.dart';
 import 'package:pokedex/design_system/design_system.dart';
+import 'package:pokedex/failure/load_failure.dart';
 
 /// Icon and colour of each failure case, shared by every place that shows a
 /// failure so the three cases never look alike (`design/README.md`, States).

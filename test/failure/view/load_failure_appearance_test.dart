@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pokedex/app/failure/failure.dart';
 import 'package:pokedex/design_system/design_system.dart';
+import 'package:pokedex/failure/failure_view.dart';
 
 void main() {
   group('LoadFailureAppearance', () {
