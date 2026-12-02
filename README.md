@@ -2,11 +2,16 @@
 
 A Flutter app for iOS, Android and Chrome using [PokéAPI](https://pokeapi.co/). Browse a paginated list, open a Pokémon's detail and revisit saved data offline.
 
-| List, wide window | Detail, wide window | List, narrow | Detail, narrow |
-|---|---|---|---|
-| <img src="docs/screenshots/list-desktop.png" width="300" alt="Pokédex list in six columns"> | <img src="docs/screenshots/detail-desktop.png" width="300" alt="Pikachu detail, side by side"> | <img src="docs/screenshots/list-mobile.png" width="130" alt="Pokédex list in two columns"> | <img src="docs/screenshots/detail-mobile.png" width="130" alt="Pikachu detail, stacked"> |
+<p>
+  <img src="docs/screenshots/list-desktop.png" width="49%" alt="Pokédex list in six columns">
+  <img src="docs/screenshots/detail-desktop.png" width="49%" alt="Pikachu detail, side by side">
+</p>
+<p>
+  <img src="docs/screenshots/list-mobile.png" width="24%" alt="Pokédex list in two columns">
+  <img src="docs/screenshots/detail-mobile.png" width="24%" alt="Pikachu detail, stacked">
+</p>
 
-Captured from the Chrome release build at 1440 and 390 dp wide.
+List and detail in the Chrome release build, at 1440 dp wide (top) and 390 dp wide (bottom).
 
 Sections 1 to 9 answer the questions of the [brief](docs/challenge.pdf), in its order.
 
@@ -85,7 +90,7 @@ How coupling is avoided:
 - Side effects have one owner each: HTTP in `lib/data/api/`, storage in `lib/data/cache/`, cache policy in `lib/data/repository/`, navigation in [`app_router.dart`](lib/app/app_router.dart). Scroll, focus and hover stay in the widget.
 - The clock and the network timeout are injected, so the TTL is tested without waiting.
 
-Pagination never runs two page requests at once, advances the offset only on success (a retry asks for the same page) and lets a refresh invalidate loads in flight.
+Pagination never runs two new page loads at once (a background revalidation of an already loaded page can overlap one), advances the offset only on success (a retry asks for the same page) and lets a refresh invalidate loads in flight.
 
 ## 4. Offline and cache
 
