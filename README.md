@@ -13,7 +13,7 @@ A Flutter app for iOS, Android and Chrome using [PokéAPI](https://pokeapi.co/).
 
 List and detail in the Chrome release build, at 1440 dp wide (top) and 390 dp wide (bottom).
 
-Sections 1 to 9 answer the questions of the [brief](docs/challenge.pdf), in its order.
+Sections 1 to 9 answer the questions of the brief, in its order.
 
 ## Run
 
