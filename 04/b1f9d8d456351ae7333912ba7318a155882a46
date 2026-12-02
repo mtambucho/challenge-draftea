@@ -1,0 +1,75 @@
+lib/failure/failure.dart
+  87d3105376c2a50c 1-4,7
+lib/pokedex/view/widgets/pokedex_footer.dart
+  87d3105376c2a50c 4
+test/pokedex/cubit/pokedex_cubit_test.dart
+  87d3105376c2a50c 7
+lib/pokemon_detail/view/widgets/pokemon_detail_artwork.dart
+  87d3105376c2a50c 8
+lib/main.dart
+  87d3105376c2a50c 9-10
+lib/pokedex/view/widgets/pokemon_list_image.dart
+  87d3105376c2a50c 4
+CLAUDE.md
+  87d3105376c2a50c 30-32,50-51
+test/pokemon_detail/view/pokemon_detail_view_test.dart
+  87d3105376c2a50c 12
+lib/app/app.dart
+  87d3105376c2a50c 9
+test/pokedex/view/pokedex_view_test.dart
+  87d3105376c2a50c 8
+lib/app/app_router.dart
+  87d3105376c2a50c 3
+lib/pokedex/view/pokedex_view.dart
+  87d3105376c2a50c 9,11
+lib/pokemon_detail/view/widgets/pokemon_detail_layout.dart
+  87d3105376c2a50c 5
+lib/pokemon_detail/view/pokemon_detail_page.dart
+  87d3105376c2a50c 6
+lib/pokemon_detail/cubit/pokemon_detail_cubit.dart
+  87d3105376c2a50c 6
+lib/pokedex/cubit/pokedex_cubit.dart
+  87d3105376c2a50c 6
+lib/pokemon_detail/view/pokemon_detail_view.dart
+  87d3105376c2a50c 4
+test/helpers/test_pokemon_images.dart
+  87d3105376c2a50c 3
+lib/navigation/app_routes.dart
+  87d3105376c2a50c 1-6
+test/app/app_navigation_test.dart
+  87d3105376c2a50c 12-14
+test/helpers/pump_app.dart
+  87d3105376c2a50c 5
+.claude/skills/pr-review/SKILL.md
+  87d3105376c2a50c 26
+test/app/app_test.dart
+  87d3105376c2a50c 8-9
+README.md
+  87d3105376c2a50c 56,58,133
+test/pokemon_detail/cubit/pokemon_detail_cubit_test.dart
+  87d3105376c2a50c 7
+lib/failure/failure_view.dart
+  87d3105376c2a50c 1-6
+lib/pokemon_detail/view/not_found_view.dart
+  87d3105376c2a50c 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "04b1f9d8d456351ae7333912ba7318a155882a46",
+  "prompts": {
+    "87d3105376c2a50c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "08964ac8-414a-4471-935e-c7bf7c901423",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 66,
+      "total_deletions": 54,
+      "accepted_lines": 66,
+      "overriden_lines": 0
+    }
+  }
+}
