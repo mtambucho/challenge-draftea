@@ -159,7 +159,7 @@ Tests I would add first:
 - Squash and merge: one commit per reviewed change, revertible on its own.
 - [Conventional Commits](https://www.conventionalcommits.org) in English (`feat:`, `fix:`, `refactor:`, `docs:`…). Tests go in the same pull request as the code they cover.
 - CI runs the three checks on every pull request.
-- Known inconsistency: some older squash commits have the generic subject `squash: integrate pull request #N`; the detail is in their pull requests.
+- The subjects of the early merge commits were reworded afterwards to follow the convention; their content and dates did not change.
 
 ## 9. Pending
 
