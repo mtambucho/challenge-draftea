@@ -1,6 +1,6 @@
 # Pokédex specification
 
-This describes the current delivery. The original requirements are in [challenge.pdf](challenge.pdf); trade-offs are in [decisions.md](decisions.md).
+This describes the current delivery. The original requirements are in the challenge brief, which is not part of this repository; trade-offs are in [decisions.md](decisions.md).
 
 ## List
 

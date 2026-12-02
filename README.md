@@ -13,7 +13,7 @@ A Flutter app for iOS, Android and Chrome using [PokéAPI](https://pokeapi.co/).
 
 List and detail in the Chrome release build, at 1440 dp wide (top) and 390 dp wide (bottom).
 
-Sections 1 to 9 answer the questions of the [brief](docs/challenge.pdf), in its order.
+Sections 1 to 9 answer the questions of the brief, in its order.
 
 ## Run
 
@@ -59,7 +59,9 @@ What it costs: the boundaries are folders in one package, so they are kept by re
 
 ## 2. Timebox trade-offs
 
-Requirements, tests and documentation came first; polish used the time left.
+Requirements, tests and documentation came first.
+
+The work took about a day and a half, more than the one-day timebox, and that was a choice. The required scope (list, detail, offline cache, states and responsive layouts) was merged on the first day, in pull requests #1 to #8. I spent the extra time mostly on UX and UI, the first focus listed in the brief and the part I enjoy most: I wanted an app that is a pleasure to use, not just one that meets the requirements. That time went to the artwork reveal and the animated model in the detail and to showing saved data at once; the rest went to hardening, Web offline startup and device QA. My four-year-old was the first tester and would not give the phone back.
 
 | Decision | Instead of | Cost accepted |
 |---|---|---|
@@ -67,7 +69,7 @@ Requirements, tests and documentation came first; polish used the time left.
 | Only the displayed detail fields are saved | The whole response | A new field means requesting saved details again |
 | An incompatible schema change clears the cache | Migrations | Offline data is lost until visited again |
 | Manual refresh reloads only the first page | Refreshing every page and the detail | Later pages can come from a cache up to 24 hours old |
-| A hand-written service worker without automated tests | A tested offline layer | Covered by manual QA on the Chrome release build only |
+| A hand-written service worker without automated tests, based on an approach I had used in a previous project | A tested offline layer | Covered by manual QA on the Chrome release build only |
 | English and dark theme only | Translations and a light theme | Both are additive: one more ARB file, one more palette |
 | Animations ignore the system reduce-motion setting | Honoring it | An accessibility gap; see [Pending](#9-pending) |
 
@@ -157,7 +159,7 @@ Tests I would add first:
 - Squash and merge: one commit per reviewed change, revertible on its own.
 - [Conventional Commits](https://www.conventionalcommits.org) in English (`feat:`, `fix:`, `refactor:`, `docs:`…). Tests go in the same pull request as the code they cover.
 - CI runs the three checks on every pull request.
-- Known inconsistency: some older squash commits have the generic subject `squash: integrate pull request #N`; the detail is in their pull requests.
+- The subjects of the early merge commits were reworded afterwards to follow the convention; their content and dates did not change.
 
 ## 9. Pending
 
