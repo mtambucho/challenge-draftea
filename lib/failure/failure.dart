@@ -1,4 +1,4 @@
-/// Failure types and their classification. No Flutter: this is what the
+/// Failure types and their classification. No widgets: this is what the
 /// Cubits import. The widgets that draw a failure are in `failure_view.dart`.
 library;
 
