@@ -50,9 +50,9 @@ Feature folders (`lib/pokedex/`, `lib/pokemon_detail/`) over a shared data layer
 
 Why it scales:
 
-- **A new feature is a new folder** with its own Cubit and views, built from `lib/design_system/` components. Existing features are not edited.
+- **A new feature is a new folder** with its own Cubit and views, built from `lib/design_system/` components. It adds a route to the router and, when it needs new data, methods to the repository; the other features' Cubits and views stay untouched.
 - **The data layer is plain Dart.** `lib/data/` imports no Flutter, so it is tested without a widget tree and can become its own package.
-- **Each layer has a closed set of errors.** They are `sealed`, so a new failure case is a compile error wherever it must be handled.
+- **Each layer throws only its own errors.** The API and repository exceptions are `sealed` hierarchies, so a new failure case is a compile error wherever it must be handled; the cache has a single exception type.
 - **Web is the same code.** Platform differences live in two places: where the database is stored ([`database_factory.dart`](lib/data/cache/platform/database_factory.dart), a file or IndexedDB) and how images are cached ([`pokemon_images.dart`](lib/app/images/pokemon_images.dart)). Layouts depend on the available width, never on the platform.
 
 What it costs: the boundaries are folders in one package, so they are kept by review, not by the analyzer. Before growing it I would move the domain models out of `data/repository/` and the shared failure types out of `app/`.

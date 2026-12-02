@@ -21,7 +21,7 @@ On Chrome, the offline relaunch covers what the automated suite does not: the se
 
 ## Automated checks
 
-`make check`, `make test-web` and `make build-web` pass on the delivered revision, locally and in [CI](https://github.com/mtambucho/challenge-draftea/actions/runs/46764170047/job/143060307251). The Chrome tests cover the cache against real IndexedDB; they do not exercise the service worker or a full offline restart, which is why those are covered by the manual pass above.
+`make check`, `make test-web` and `make build-web` pass locally on the delivered code, and in the [CI run of the last code change](https://github.com/mtambucho/challenge-draftea/actions/runs/46764170047/job/143060307251). The Chrome tests cover the cache against real IndexedDB; they do not exercise the service worker or a full offline restart, which is why those are covered by the manual pass above.
 
 ## Limits
 
