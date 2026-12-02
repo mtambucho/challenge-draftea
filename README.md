@@ -69,7 +69,7 @@ The work took about a day and a half, more than the one-day timebox, and that wa
 | Only the displayed detail fields are saved | The whole response | A new field means requesting saved details again |
 | An incompatible schema change clears the cache | Migrations | Offline data is lost until visited again |
 | Manual refresh reloads only the first page | Refreshing every page and the detail | Later pages can come from a cache up to 24 hours old |
-| A hand-written service worker without automated tests | A tested offline layer | Covered by manual QA on the Chrome release build only |
+| A hand-written service worker without automated tests, based on an approach I had used in a previous project | A tested offline layer | Covered by manual QA on the Chrome release build only |
 | English and dark theme only | Translations and a light theme | Both are additive: one more ARB file, one more palette |
 | Animations ignore the system reduce-motion setting | Honoring it | An accessibility gap; see [Pending](#9-pending) |
 
