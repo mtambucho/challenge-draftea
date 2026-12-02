@@ -1,0 +1,25 @@
+README.md
+  87d3105376c2a50c 162
+docs/qa.md
+  87d3105376c2a50c 24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.3.4",
+  "base_commit_sha": "adf8f829f7e6559db35964ac86533f7e7ded2a72",
+  "prompts": {
+    "87d3105376c2a50c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "08964ac8-414a-4471-935e-c7bf7c901423",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Martin Tambucho",
+      "messages": [],
+      "total_additions": 2,
+      "total_deletions": 2,
+      "accepted_lines": 2,
+      "overriden_lines": 0
+    }
+  }
+}
