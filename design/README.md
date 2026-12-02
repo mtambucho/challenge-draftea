@@ -1,5 +1,7 @@
 # Pokédex — UI design (v2, dark)
 
+This is the original design reference, not a description of every detail in the delivered app. Some choices changed during implementation, including list artwork and the desktop navigation layout. For the current behavior, see [the specification](../docs/spec.md), which takes precedence over this reference.
+
 Live canvas (all frames, interactive): https://claude.ai/artifact/SU6NKDfGEms1qMeJfEu4zR — page **"v2 — Redesign (dark)"**.
 Page "v1 — Material baseline" is the earlier, discarded direction.
 

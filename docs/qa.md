@@ -21,7 +21,7 @@ On Chrome, the offline relaunch covers what the automated suite does not: the se
 
 ## Automated checks
 
-`make check`, `make test-web` and `make build-web` passed for the earlier manual pass. After extracting the cache write coordinator, `make check` passed again; the Web checks have not been rerun for that change. The Chrome tests cover the cache against real IndexedDB; they do not exercise the service worker or a full offline restart, which is why those are covered by the manual pass above.
+`make check`, `make test-web` and `make build-web` pass locally on the delivered code, and in the [CI run of the last code change](https://github.com/mtambucho/challenge-draftea/actions/runs/46764170047/job/143060307251). The Chrome tests cover the cache against real IndexedDB; they do not exercise the service worker or a full offline restart, which is why those are covered by the manual pass above.
 
 ## Limits
 
@@ -29,7 +29,3 @@ On Chrome, the offline relaunch covers what the automated suite does not: the se
 - There is no automated end-to-end offline test and no service-worker test.
 - Only Chrome was tested on the Web.
 - Reduced-motion support is not implemented.
-
-## Earlier sessions
-
-An earlier Android emulator session verified a subset of these flows and found an overlap at 200% text that was fixed. An earlier physical-device walkthrough ran on an unrecorded revision, and an earlier Web walkthrough on a build that predates the current image implementation. All of them are superseded by the final pass above.
