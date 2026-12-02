@@ -23,6 +23,7 @@ The reviewer did not write the code and does not assume it works. Each finding c
 - [ ] Code in `lib/data/` does not import Flutter.
 - [ ] The repository throws only its own errors.
 - [ ] `design_system/` does not import any feature.
+- [ ] Nothing outside `lib/app/` and `main` imports `lib/app/`; no Cubit imports `failure/failure_view.dart`.
 
 The compiler does not enforce this boundary: it is reviewed here.
 

@@ -53,9 +53,9 @@ Why it scales:
 - **A new feature is a new folder** with its own Cubit and views, built from `lib/design_system/` components. It adds a route to the router and, when it needs new data, methods to the repository; the other features' Cubits and views stay untouched.
 - **The data layer is plain Dart.** `lib/data/` imports no Flutter, so it is tested without a widget tree and can become its own package.
 - **Each layer throws only its own errors.** The API and repository exceptions are `sealed` hierarchies, so a new failure case is a compile error wherever it must be handled; the cache has a single exception type.
-- **Web is the same code.** Platform differences live in two places: where the database is stored ([`database_factory.dart`](lib/data/cache/platform/database_factory.dart), a file or IndexedDB) and how images are cached ([`pokemon_images.dart`](lib/app/images/pokemon_images.dart)). Layouts depend on the available width, never on the platform.
+- **Web is the same code.** Platform differences live in two places: where the database is stored ([`database_factory.dart`](lib/data/cache/platform/database_factory.dart), a file or IndexedDB) and how images are cached ([`pokemon_images.dart`](lib/images/pokemon_images.dart)). Layouts depend on the available width, never on the platform.
 
-What it costs: the boundaries are folders in one package, so they are kept by review, not by the analyzer. Before growing it I would move the domain models out of `data/repository/` and the shared failure types out of `app/`.
+What it costs: the boundaries are folders in one package, so they are kept by review, not by the analyzer. `lib/app/` only composes: features and shared modules never import it. Before growing it I would move the domain models out of `data/repository/`.
 
 ## 2. Timebox trade-offs
 
@@ -130,7 +130,7 @@ Only a valid response can replace a saved entry. When requests for the same entr
 ## 6. Code quality
 
 1. **Validation at the boundary.** [API parsers](lib/data/api/models/pokemon_list_response.dart) reject a malformed body before it reaches the UI, so no screen checks for a missing field.
-2. **A closed set of errors, translated once.** [Repository exceptions](lib/data/repository/pokemon_repository_exception.dart) are a `sealed` hierarchy that isolates higher layers from HTTP and storage; [`FailureClassifier`](lib/app/failure/failure_classifier.dart) maps them with a `switch` the compiler checks.
+2. **A closed set of errors, translated once.** [Repository exceptions](lib/data/repository/pokemon_repository_exception.dart) are a `sealed` hierarchy that isolates higher layers from HTTP and storage; [`FailureClassifier`](lib/failure/failure_classifier.dart) maps them with a `switch` the compiler checks.
 3. **Bookkeeping as a small immutable class.** [`LoadedPages`](lib/pokedex/cubit/loaded_pages.dart) keeps pagination and deduplication out of the Cubit, with [its own tests](test/pokedex/cubit/loaded_pages_test.dart).
 
 ## 7. Testing

@@ -2,7 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/painting.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
-import 'package:pokedex/app/images/image_cache.dart';
+import 'package:pokedex/images/image_cache.dart';
 
 /// Where every remote Pokémon image of the app comes from, and how it is
 /// kept: the single place that knows the image cache and what changes

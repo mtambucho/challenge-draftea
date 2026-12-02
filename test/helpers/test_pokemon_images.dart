@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
-import 'package:pokedex/app/images/pokemon_images.dart';
+import 'package:pokedex/images/pokemon_images.dart';
 
 import '../flutter_test_config.dart';
 

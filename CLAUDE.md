@@ -27,6 +27,9 @@ Code, commits and documentation in English. UI text in English. Commits without 
 ```
 lib/
   app/              startup, router, injection
+  failure/          failure types and classifier · view/ (how they look)
+  images/           where Pokémon images come from, per platform
+  navigation/       route names
   design_system/    tokens, theme and reusable components
   l10n/             texts (ARB)
   pokedex/          cubit/ · view/     (list)
@@ -44,6 +47,8 @@ Dependencies go one way: view → Cubit → repository → clients.
 - Code in `lib/data/` does not import Flutter.
 - The repository throws only its own errors; the Cubit turns them into states.
 - `design_system/` does not import any feature.
+- Nothing outside `app/` and `main` imports `app/`: features and shared modules do not know the composition.
+- A Cubit imports `failure/failure.dart`; only views import `failure/failure_view.dart`.
 
 ## Conventions
 

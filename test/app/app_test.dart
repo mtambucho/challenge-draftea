@@ -3,11 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokedex/app/app.dart';
-import 'package:pokedex/app/failure/failure.dart';
-import 'package:pokedex/app/images/pokemon_images.dart';
-import 'package:pokedex/app/network_status.dart';
 import 'package:pokedex/data/repository/repository.dart';
 import 'package:pokedex/design_system/design_system.dart';
+import 'package:pokedex/failure/failure.dart';
+import 'package:pokedex/images/pokemon_images.dart';
 import 'package:pokedex/pokedex/pokedex.dart';
 
 import '../helpers/test_pokemon_images.dart';

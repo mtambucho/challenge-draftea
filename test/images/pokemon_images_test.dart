@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:pokedex/app/images/pokemon_images.dart';
+import 'package:pokedex/images/pokemon_images.dart';
 
 class _MockCacheManager extends Mock implements BaseCacheManager;
 
