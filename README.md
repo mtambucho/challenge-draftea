@@ -22,21 +22,17 @@ Requires Flutter **3.50.1** (Dart 3.14), pinned in [`.fvmrc`](.fvmrc). No API ke
 ```sh
 fvm install
 make get
-make run       # iOS simulator or connected Android/iOS device
-make run-web   # Chrome
+make run         # iOS simulator or connected Android/iOS device
+make serve-web   # Web release build at http://localhost:8080 (needs python3)
 ```
+
+`make serve-web` is the way to try the Web app: it is the build a user gets. `make run-web` opens the debug build in Chrome, for development; it is slower, has no offline support and prints framework diagnostics to the terminal.
 
 For iOS, install Xcode and start a simulator with `open -a Simulator`. A physical iPhone also needs a signing team in `ios/Runner.xcworkspace`. Android requires the Android SDK and a running emulator or connected device. Use `fvm flutter devices` and `fvm flutter run -d <device-id>` to select a device.
 
 Without FVM, install Flutter 3.50.1 and add `FLUTTER=flutter DART=dart` to each `make` command.
 
-**Web offline:** the service worker is enabled in release builds, not `flutter run`. Visit the release app online once, then reload offline:
-
-```sh
-make build-web
-python3 -m http.server 8080 --directory build/web
-# Open http://localhost:8080
-```
+**Web offline:** the service worker is enabled in release builds, not `flutter run`. Open the app from `make serve-web` online once, then reload offline.
 
 **Checks:** `make check` (format, static analysis and VM tests), `make test-web` (IndexedDB tests in Chrome) and `make build-web` (Web release build). CI runs all three on pull requests and `main`.
 

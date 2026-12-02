@@ -72,7 +72,8 @@ Dependencies go one way: view → Cubit → repository → clients.
 - `make check` — format, analysis and all VM tests under `test/`. It must pass before proposing a commit.
 - `make test-web` — persistence tests against real IndexedDB in Chrome.
 - `make build-web` — compile the Web release, including the Web cache path.
-- `make run-web` / `make run` — the app in Chrome or on the connected device.
+- `make serve-web` — build the Web release and serve it at `http://localhost:8080`: the app as a user gets it.
+- `make run-web` / `make run` — the debug app in Chrome or on the connected device.
 - `make l10n` — regenerates the localizations from the ARB.
 
 ## Skills
